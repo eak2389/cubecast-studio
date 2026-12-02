@@ -1,43 +1,43 @@
 # CubeCast Studio
 
-เปลี่ยนสกิน Minecraft ให้เป็นอวาตาร์ VTuber 3D ที่ขยับตามใบหน้าผ่านเว็บแคม — ไฟล์เดียว เปิดในเบราว์เซอร์ หรือใช้เป็นแอปบน Windows ก็ได้
+Turn a Minecraft skin into a 3D VTuber avatar that follows your face through a webcam. It's a single HTML file: run it in the browser, or use it as a Windows app.
 
-*Turn a Minecraft skin into a 3D VTuber avatar driven by your webcam. One HTML file; runs in the browser or as a Windows app.*
+## Features
 
-## ทำอะไรได้บ้าง
+- **Skins:** 64×64, 64×32 (legacy) and HD 128–2048 · classic or slim arms · outer layer as flat panels or 3D voxels
+- **Face tracking** with MediaPipe: turn, look up/down, tilt, blink, open your mouth. Everything is processed on your computer; no video leaves it.
+- **Microphone:** mouth moves with your voice, optional hop when you start talking
+- **Eyes and mouth:** paint them on the 8×8 face, or add separate eyes-closed / mouth-open skins
+- **Expressions:** blush, tears, sweat drop, 💢, each on a hotkey you choose
+- **Ears and tails:** cat, fox, wolf, bunny, bear, with spring physics
+- **Figura / Blockbench models** (`.bbmodel`): Head/Body/Arm/Leg groups follow tracking automatically
+  - Hair, braid and tail physics: reads Figura's Swinging Physics script (`swingBody` / `swingOnHead`) from the avatar's `.lua` files so they swing like in-game, or uses the built-in "soft chain" that stays out of the body
+- **OBS:** stage mode hides the menus; green, transparent or image background, or a Browser Source with `?stage=1`
+- **Export:** Twitch-size emotes, full-body renders, 1920×1080 thumbnails
 
-- **สกิน** 64×64, 64×32 (แบบเก่า) และ HD 128–2048 · แขนปกติ/เรียว · ชั้นนอกแบบแผ่นแบนหรือวอกเซล 3D
-- **ติดตามใบหน้า** ด้วย MediaPipe — หัน เงย ก้ม เอียง กะพริบตา อ้าปาก (ประมวลผลในเครื่อง ไม่ส่งภาพออกไปไหน)
-- **ไมโครโฟน** ขยับปากตามเสียง เด้งตอนเริ่มพูด
-- **ตา/ปาก** ระบายช่องบนหน้า 8×8 หรือใส่สกินตาหลับ / ปากอ้าแยกได้
-- **อารมณ์** แก้มแดง น้ำตา เหงื่อ 💢 ตั้งปุ่มลัดได้
-- **หู/หาง** แมว จิ้งจอก หมาป่า กระต่าย หมี พร้อมฟิสิกส์สปริง
-- **โมเดล Figura / Blockbench** (`.bbmodel`) — ผูกกลุ่ม Head/Body/Arm/Leg กับการติดตามให้อัตโนมัติ
-  - ฟิสิกส์ผม/เปีย/หาง: อ่านสคริปต์ Swinging Physics (`swingBody` / `swingOnHead`) จาก `.lua` ของ Figura ให้แกว่งเหมือนในเกม หรือใช้โหมด “โซ่นุ่ม” ของแอปที่กันทะลุตัว
-- **ส่งเข้า OBS** โหมดเวที (ซ่อนเมนู) พื้นหลังสีเขียว/โปร่งใส/รูปภาพ หรือ Browser Source ด้วย `?stage=1`
-- **ส่งออก** อิโมตขนาด Twitch, ภาพเต็มตัว, ภาพปก
+## Getting it
 
-## ใช้งาน
+### Windows app
+Download `CubeCast-Studio.exe` from [Releases](../../releases) and run it. No install needed. It needs Microsoft Edge WebView2, which comes with Windows 10/11, and works offline. Settings are kept in `%APPDATA%\CubeCastStudio`.
 
-### แอป Windows
-ดาวน์โหลด `CubeCast Studio.exe` จากหน้า [Releases](../../releases) แล้วเปิดได้เลย (ต้องมี Microsoft Edge WebView2 ซึ่งมากับ Windows 10/11 อยู่แล้ว) ทำงานแบบออฟไลน์ได้ การตั้งค่าเก็บไว้ที่ `%APPDATA%\CubeCastStudio`
+Windows SmartScreen may warn because the app isn't signed: click **More info**, then **Run anyway**.
 
-### เปิดในเบราว์เซอร์
-กล้องต้องเปิดผ่าน `http://localhost` หรือ https จึงควรรันเซิร์ฟเวอร์ในเครื่อง:
+### In the browser
+The camera only works on `http://localhost` or https, so serve the folder locally:
 
 ```powershell
 python -m http.server 5173
 ```
 
-แล้วเปิด <http://localhost:5173> (three.js และ MediaPipe โหลดจาก CDN ต้องต่ออินเทอร์เน็ต)
+Then open <http://localhost:5173>. three.js and MediaPipe load from a CDN, so this needs an internet connection.
 
-### เริ่มใช้งานใน 4 ขั้น
-1. เลือกไฟล์สกิน PNG (หรือลากมาวาง)
-2. แท็บ 📷 กล้อง/ไมค์ → เริ่มกล้อง
-3. มองตรงแล้วกด **ปรับศูนย์** (ปุ่ม `C`)
-4. เข้าโหมดเวที (ปุ่ม `F`) แล้วจับหน้าต่างด้วย OBS
+### Get started in 4 steps
+1. Choose your skin PNG (or drop it on the window)
+2. In the 📷 Camera/mic tab, press **Start camera**
+3. Look straight ahead and press **Recenter** (hotkey `C`)
+4. Enter stage mode (hotkey `F`) and capture the window in OBS
 
-## สร้างไฟล์ .exe เอง
+## Building the .exe
 
 ```powershell
 python -m venv C:\cc\v
@@ -45,16 +45,20 @@ C:\cc\v\Scripts\pip install pywebview pyinstaller pillow
 C:\cc\v\Scripts\python.exe desktop\build.py
 ```
 
-ได้ไฟล์ที่ `desktop\dist\CubeCast Studio.exe` — สคริปต์จะดาวน์โหลด three.js และโมเดล MediaPipe มาใส่ในแอปให้เอง ให้ venv อยู่ในโฟลเดอร์ที่ path สั้น ๆ (Windows โหลด DLL จากโฟลเดอร์ลึก ๆ ไม่ได้)
+The result is `desktop\dist\CubeCast Studio.exe`. The script downloads three.js and the MediaPipe model and bundles them in. Keep the venv on a short path: Windows can't load DLLs from very deep folders.
 
-## โครงสร้าง
+## Layout
 
-| ไฟล์ | |
+| File | |
 |---|---|
-| `index.html` | ตัวแอปทั้งหมด (three.js r170 + MediaPipe Tasks Vision 0.10.14) |
-| `desktop/main.py` | เปิดแอปในหน้าต่างของตัวเองด้วย pywebview (Edge WebView2) |
-| `desktop/build.py` | รวมทุกอย่างเป็น `.exe` ด้วย PyInstaller |
+| `index.html` | The whole app (three.js r170 + MediaPipe Tasks Vision 0.10.14) |
+| `desktop/main.py` | Opens the app in its own window with pywebview (Edge WebView2) |
+| `desktop/build.py` | Packs everything into an `.exe` with PyInstaller |
+
+## License
+
+[MIT](LICENSE)
 
 ---
 
-Minecraft เป็นเครื่องหมายการค้าของ Mojang / Microsoft · Figura และ Blockbench เป็นโปรเจกต์ของผู้พัฒนาแต่ละราย — โปรเจกต์นี้ไม่ได้เกี่ยวข้องอย่างเป็นทางการ
+Minecraft is a trademark of Mojang / Microsoft. Figura and Blockbench belong to their respective developers. This project isn't affiliated with any of them.

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="th">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -144,239 +144,239 @@ body.stage-mode main{cursor:none}
 <aside>
   <div class="brand">
     <div class="logo"><i style="background:#8aa4ff"></i><i style="background:#6b86e6"></i><i style="background:#8aa4ff"></i><i style="background:#ffb86b"></i><i style="background:#e9b48f"></i><i style="background:#ffb86b"></i><i style="background:#4a5aa0"></i><i style="background:#8aa4ff"></i><i style="background:#4a5aa0"></i></div>
-    <div><b>CubeCast Studio</b><small>สกินบล็อก → อวาตาร์ VTuber 3D</small></div>
+    <div><b>CubeCast Studio</b><small>Block skin → 3D VTuber avatar</small></div>
   </div>
   <nav class="tabs">
-    <button data-tab="skin" class="on"><span class="ic">🧍</span>สกิน</button>
-    <button data-tab="model"><span class="ic">🧊</span>โมเดล 3D</button>
-    <button data-tab="face"><span class="ic">🙂</span>ตา/ปาก</button>
-    <button data-tab="track"><span class="ic">📷</span>กล้อง/ไมค์</button>
-    <button data-tab="expr"><span class="ic">😊</span>อารมณ์</button>
-    <button data-tab="acc"><span class="ic">🦊</span>หู/หาง</button>
-    <button data-tab="stage"><span class="ic">🎬</span>ฉาก/OBS</button>
-    <button data-tab="keys"><span class="ic">⌨️</span>ปุ่มลัด</button>
-    <button data-tab="export"><span class="ic">💾</span>บันทึก</button>
+    <button data-tab="skin" class="on"><span class="ic">🧍</span>Skin</button>
+    <button data-tab="model"><span class="ic">🧊</span>3D model</button>
+    <button data-tab="face"><span class="ic">🙂</span>Eyes/mouth</button>
+    <button data-tab="track"><span class="ic">📷</span>Camera/mic</button>
+    <button data-tab="expr"><span class="ic">😊</span>Expressions</button>
+    <button data-tab="acc"><span class="ic">🦊</span>Ears/tail</button>
+    <button data-tab="stage"><span class="ic">🎬</span>Scene/OBS</button>
+    <button data-tab="keys"><span class="ic">⌨️</span>Hotkeys</button>
+    <button data-tab="export"><span class="ic">💾</span>Save</button>
   </nav>
   <div class="panes">
 
   <!-- SKIN -->
   <section class="tab on" id="tab-skin">
     <div class="card steps" id="quickStart">
-      <b class="steps-title">เริ่มใช้งานใน 4 ขั้น</b>
-      <div class="step" id="qsSkin"><span class="num">1</span><div class="txt">เลือกสกิน<small>ไฟล์ PNG ของ Minecraft</small></div><button data-qs="skin">เลือก…</button></div>
-      <div class="step" id="qsCam"><span class="num">2</span><div class="txt">เปิดกล้อง<small>ให้ตัวละครขยับตามหน้าคุณ</small></div><button data-qs="cam">เปิด</button></div>
-      <div class="step" id="qsCalib"><span class="num">3</span><div class="txt">มองตรงแล้วปรับศูนย์<small>ปุ่มลัด <kbd>C</kbd></small></div><button data-qs="calib">ปรับศูนย์</button></div>
-      <div class="step" id="qsStage"><span class="num">4</span><div class="txt">เข้าโหมดเวที<small>ซ่อนเมนูไว้จับภาพใน OBS</small></div><button data-qs="stage">เข้า</button></div>
+      <b class="steps-title">Get started in 4 steps</b>
+      <div class="step" id="qsSkin"><span class="num">1</span><div class="txt">Choose a skin<small>Your Minecraft skin PNG</small></div><button data-qs="skin">Choose…</button></div>
+      <div class="step" id="qsCam"><span class="num">2</span><div class="txt">Turn on the camera<small>Your avatar follows your face</small></div><button data-qs="cam">Start</button></div>
+      <div class="step" id="qsCalib"><span class="num">3</span><div class="txt">Look straight and recenter<small>Hotkey <kbd>C</kbd></small></div><button data-qs="calib">Recenter</button></div>
+      <div class="step" id="qsStage"><span class="num">4</span><div class="txt">Enter stage mode<small>Hides the menus for OBS capture</small></div><button data-qs="stage">Enter</button></div>
     </div>
-    <h3>ไฟล์สกิน</h3>
-    <div class="drop" id="skinDrop"><b>เปิดไฟล์สกิน PNG</b><br>หรือลากไฟล์มาวางที่ไหนก็ได้<br><span style="font-size:12px">รองรับ 64×64, 64×32 (แบบเก่า) และ HD 128–2048</span></div>
+    <h3>Skin file</h3>
+    <div class="drop" id="skinDrop"><b>Open a skin PNG</b><br>or drop a file anywhere<br><span style="font-size:12px">Supports 64×64, 64×32 (legacy) and HD 128–2048</span></div>
     <input type="file" id="skinFile" accept="image/png" hidden>
-    <div class="row"><button id="btnDefaultSkin" style="flex:1">ใช้สกินตัวอย่าง</button></div>
+    <div class="row"><button id="btnDefaultSkin" style="flex:1">Use the sample skin</button></div>
     <p class="hint" id="skinInfo"></p>
-    <h3>รูปร่าง</h3>
-    <div class="row"><label>ขนาดแขน</label><select id="model"><option value="auto">อัตโนมัติ</option><option value="classic">ปกติ (4px)</option><option value="slim">เรียว (3px)</option></select></div>
-    <div class="row"><label>ชั้นนอก (หมวก/เสื้อคลุม)</label><select id="layerMode"><option value="flat">แผ่นแบน</option><option value="voxel">วอกเซล 3D</option><option value="off">ซ่อน</option></select></div>
-    <p class="hint">มีโมเดล Figura / Blockbench (ผม เปีย ฯลฯ)? ไปที่แท็บ <a href="#" data-goto="model">🧊 โมเดล 3D</a></p>
+    <h3>Body</h3>
+    <div class="row"><label>Arm width</label><select id="model"><option value="auto">Auto</option><option value="classic">Classic (4px)</option><option value="slim">Slim (3px)</option></select></div>
+    <div class="row"><label>Outer layer (hat/jacket)</label><select id="layerMode"><option value="flat">Flat</option><option value="voxel">3D voxels</option><option value="off">Hidden</option></select></div>
+    <p class="hint">Have a Figura / Blockbench model (hair, braids…)? Go to the <a href="#" data-goto="model">🧊 3D model</a> tab.</p>
   </section>
 
   <!-- FIGURA MODEL -->
   <section class="tab" id="tab-model">
-    <p class="hint">เปิดไฟล์ <kbd>.bbmodel</kbd> ของ Figura / Blockbench (เลือกไฟล์ .png และ .lua ที่ใช้คู่กันมาด้วยได้) หรือเลือกทั้งโฟลเดอร์อวาตาร์ — หัว ตัว แขน ขา จะขยับตามกล้องให้เอง</p>
-    <div class="grid2"><button id="btnFigFiles" class="primary">เลือกไฟล์…</button><button id="btnFigFolder">เลือกโฟลเดอร์…</button></div>
+    <p class="hint">Open a Figura / Blockbench <kbd>.bbmodel</kbd> (you can pick its .png and .lua files along with it) or a whole Figura avatar folder. Head, body, arms and legs follow the camera automatically.</p>
+    <div class="grid2"><button id="btnFigFiles" class="primary">Choose files…</button><button id="btnFigFolder">Choose folder…</button></div>
     <input type="file" id="figFiles" accept=".bbmodel,.png,.lua" multiple hidden>
     <input type="file" id="figFolder" webkitdirectory multiple hidden>
-    <p class="hint" id="figEmpty">ยังไม่ได้เปิดโมเดล — ถ้าไม่มี ใช้แค่สกินก็ได้</p>
+    <p class="hint" id="figEmpty">No model loaded. That's fine: the skin works on its own.</p>
     <div id="figBox" style="display:none">
       <div class="card"><p class="hint" id="figInfo" style="margin:0"></p></div>
-      <h3>การแสดงผล</h3>
-      <div class="row"><label>โมเดลกับสกิน</label><select id="figuraMode"><option value="combine">ใช้ร่วมกับสกิน</option><option value="replace">แทนสกินทั้งหมด</option><option value="off">ปิดโมเดล</option></select></div>
+      <h3>Display</h3>
+      <div class="row"><label>Model and skin</label><select id="figuraMode"><option value="combine">Use with the skin</option><option value="replace">Replace the skin</option><option value="off">Model off</option></select></div>
       <div id="figHideBox">
-        <p class="hint" style="margin-bottom:2px">ซ่อนส่วนของสกินที่โมเดลมีอยู่แล้ว (กันซ้อนกัน)</p>
+        <p class="hint" style="margin-bottom:2px">Hide skin parts the model already has (avoids overlap)</p>
         <div class="grid3">
-          <label><input type="checkbox" data-hide="head"> หัว</label>
-          <label><input type="checkbox" data-hide="body"> ลำตัว</label>
-          <label><input type="checkbox" data-hide="arms"> แขน</label>
-          <label><input type="checkbox" data-hide="legs"> ขา</label>
-          <label><input type="checkbox" data-hide="outer"> ชั้นนอก</label>
+          <label><input type="checkbox" data-hide="head"> Head</label>
+          <label><input type="checkbox" data-hide="body"> Body</label>
+          <label><input type="checkbox" data-hide="arms"> Arms</label>
+          <label><input type="checkbox" data-hide="legs"> Legs</label>
+          <label><input type="checkbox" data-hide="outer"> Outer layer</label>
         </div>
       </div>
-      <div class="row"><label><input type="checkbox" id="figuraFlip"> โมเดลหันผิดด้าน → กลับหน้า-หลัง</label></div>
+      <div class="row"><label><input type="checkbox" id="figuraFlip"> Model faces backwards → flip front/back</label></div>
 
-      <h3>ฟิสิกส์ (ผม เปีย หาง ริบบิ้น)</h3>
-      <div class="row"><label><input type="checkbox" id="figPhysOn"> ให้แกว่งได้</label></div>
-      <div class="row" id="figEngineRow"><label>แบบการแกว่ง</label><select id="figPhysEngine"><option value="script">ตามสคริปต์ Figura (เหมือนในเกม)</option><option value="chain">โซ่นุ่ม (ของแอป)</option></select></div>
+      <h3>Physics (hair, braids, tails, ribbons)</h3>
+      <div class="row"><label><input type="checkbox" id="figPhysOn"> Let them swing</label></div>
+      <div class="row" id="figEngineRow"><label>Swing style</label><select id="figPhysEngine"><option value="script">Figura script (like in-game)</option><option value="chain">Soft chain (built-in)</option></select></div>
       <p class="hint" id="figScriptInfo"></p>
-      <div class="row"><label>ไหวเบา ๆ ตอนอยู่นิ่ง</label><input type="range" id="figPhysIdle" min="0" max="2" step="0.05"><output></output></div>
-      <div class="row"><label>แรงเหวี่ยงตอนขยับ</label><input type="range" id="figPhysInertia" min="0" max="3" step="0.05"><output></output></div>
-      <details class="adv" data-chainonly><summary>ปรับโซ่นุ่มละเอียด</summary>
-        <div class="row"><label><input type="checkbox" id="figPhysCollide"> กันทะลุตัว</label></div>
-        <div class="row"><label><input type="checkbox" id="figPhysSoft"> โค้งงอได้ (ปลายสะบัด โคนติดแน่น)</label></div>
-        <div class="row"><label>ความพลิ้วปลาย</label><input type="range" id="figPhysTip" min="0" max="1.5" step="0.05"><output></output></div>
-        <div class="row"><label>ความแข็ง</label><input type="range" id="figPhysStiff" min="0.2" max="3" step="0.05"><output></output></div>
-        <div class="row"><label>แรงโน้มถ่วง</label><input type="range" id="figPhysGravity" min="0" max="1.5" step="0.05"><output></output></div>
-        <p class="hint">เลือกกลุ่มที่จะแกว่งได้ด้วยช่อง 〰 ใน “กลุ่มในโมเดล” ด้านล่าง</p>
-        <div class="row"><button id="btnPhysReset" style="flex:1">คืนค่าการเลือกกลุ่มที่แกว่ง</button></div>
+      <div class="row"><label>Idle sway</label><input type="range" id="figPhysIdle" min="0" max="2" step="0.05"><output></output></div>
+      <div class="row"><label>Swing when moving</label><input type="range" id="figPhysInertia" min="0" max="3" step="0.05"><output></output></div>
+      <details class="adv" data-chainonly><summary>Fine-tune the soft chain</summary>
+        <div class="row"><label><input type="checkbox" id="figPhysCollide"> Don't pass through the body</label></div>
+        <div class="row"><label><input type="checkbox" id="figPhysSoft"> Bendy (tip flicks, root stays put)</label></div>
+        <div class="row"><label>Tip flow</label><input type="range" id="figPhysTip" min="0" max="1.5" step="0.05"><output></output></div>
+        <div class="row"><label>Stiffness</label><input type="range" id="figPhysStiff" min="0.2" max="3" step="0.05"><output></output></div>
+        <div class="row"><label>Gravity</label><input type="range" id="figPhysGravity" min="0" max="1.5" step="0.05"><output></output></div>
+        <p class="hint">Choose which groups swing with the 〰 boxes under “Model groups” below.</p>
+        <div class="row"><button id="btnPhysReset" style="flex:1">Reset which groups swing</button></div>
       </details>
 
-      <details class="adv"><summary>กลุ่มในโมเดล (<span id="figCount">0</span>) — ตาหลับ ปากอ้า แกว่ง</summary>
-        <p class="hint">ตั้งกลุ่มตาหลับเป็น “แสดงตอนหลับตา”, กลุ่มปากอ้าเป็น “แสดงตอนพูด” · คลิกชื่อกลุ่มเพื่อเลื่อนตำแหน่ง</p>
+      <details class="adv"><summary>Model groups (<span id="figCount">0</span>): blink, talk, swing</summary>
+        <p class="hint">Set closed-eye groups to “Show when blinking” and open-mouth groups to “Show when talking”. Click a group name to move it.</p>
         <div id="figParts"></div>
       </details>
-      <details class="adv"><summary>เลื่อนตำแหน่ง</summary>
-        <p class="hint">คลิกชื่อกลุ่มใน “กลุ่มในโมเดล” หรือกดปุ่มนี้ แล้วเลื่อนซ้าย-ขวา ขึ้น-ลง หน้า-หลัง</p>
-        <div class="row"><button id="figOffWhole" style="flex:1">เลื่อนทั้งโมเดล</button></div>
+      <details class="adv"><summary>Move parts</summary>
+        <p class="hint">Click a group name under “Model groups”, or this button, then slide left/right, up/down, back/front.</p>
+        <div class="row"><button id="figOffWhole" style="flex:1">Move the whole model</button></div>
         <div class="card" id="figOffBox" style="display:none">
-          <div class="row"><b id="figOffName" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></b><button id="figOffReset">รีเซ็ต</button></div>
-          <div class="row"><label>ซ้าย ↔ ขวา</label><input type="range" id="figOffX" min="-6" max="6" step="0.1"><output></output></div>
-          <div class="row"><label>ลง ↕ ขึ้น</label><input type="range" id="figOffY" min="-6" max="6" step="0.1"><output></output></div>
-          <div class="row"><label>หลัง ↔ หน้า</label><input type="range" id="figOffZ" min="-6" max="6" step="0.1"><output></output></div>
+          <div class="row"><b id="figOffName" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></b><button id="figOffReset">Reset</button></div>
+          <div class="row"><label>Left ↔ right</label><input type="range" id="figOffX" min="-6" max="6" step="0.1"><output></output></div>
+          <div class="row"><label>Down ↕ up</label><input type="range" id="figOffY" min="-6" max="6" step="0.1"><output></output></div>
+          <div class="row"><label>Back ↔ front</label><input type="range" id="figOffZ" min="-6" max="6" step="0.1"><output></output></div>
         </div>
       </details>
-      <div class="row"><button id="btnFigRemove" class="danger" style="flex:1">ลบโมเดล</button></div>
+      <div class="row"><button id="btnFigRemove" class="danger" style="flex:1">Remove model</button></div>
     </div>
-    <p class="hint">สคริปต์ Lua: รองรับ Swinging Physics (swingBody / swingOnHead) — สคริปต์อื่นและแอนิเมชันของ Figura ยังไม่รองรับ</p>
+    <p class="hint">Lua scripts: Swinging Physics (swingBody / swingOnHead) is supported. Other scripts and Figura animations aren't yet.</p>
   </section>
 
   <!-- FACE -->
   <section class="tab" id="tab-face">
-    <p class="hint">ระบายบนหน้า 8×8 ว่าช่องไหนคือตาและปาก — ช่องเหล่านี้จะเปลี่ยนสีตอนกะพริบตาและพูด (ระบาย “น้ำตา” ตรงที่อยากให้น้ำตาไหล)</p>
+    <p class="hint">Paint the 8×8 face to mark the eyes and mouth. Those pixels change color when you blink and talk. Paint “Tears” where tears should run.</p>
     <canvas id="faceCanvas" width="256" height="256"></canvas>
     <div class="legend" id="brushes">
-      <button data-brush="1" class="on"><i style="background:#38bdf8"></i>ตาซ้ายจอ</button>
-      <button data-brush="2"><i style="background:#a78bfa"></i>ตาขวาจอ</button>
-      <button data-brush="3"><i style="background:#f87171"></i>ปาก</button>
-      <button data-brush="5"><i style="background:#5eead4"></i>น้ำตา</button>
-      <button data-brush="0"><i style="background:#555;outline:1px solid #888"></i>ลบ</button>
+      <button data-brush="1" class="on"><i style="background:#38bdf8"></i>Screen-left eye</button>
+      <button data-brush="2"><i style="background:#a78bfa"></i>Screen-right eye</button>
+      <button data-brush="3"><i style="background:#f87171"></i>Mouth</button>
+      <button data-brush="5"><i style="background:#5eead4"></i>Tears</button>
+      <button data-brush="0"><i style="background:#555;outline:1px solid #888"></i>Erase</button>
     </div>
-    <div class="row"><label><input type="checkbox" id="faceMirror" checked> วาดสะท้อนซ้าย-ขวา</label></div>
-    <div class="grid3"><button id="btnAutoFace">หาให้อัตโนมัติ</button><button id="btnUndoFace">ย้อนกลับ</button><button id="btnRedoFace">ทำซ้ำ</button></div>
-    <div class="grid2"><button id="btnTestBlink">▶ ทดสอบกะพริบ</button><button id="btnTestTalk">▶ ทดสอบพูด</button></div>
-    <h3>สี</h3>
-    <div class="row"><label>สีในปาก</label><input type="color" id="mouthColor"></div>
-    <div class="row"><label><input type="checkbox" id="lidAuto"> สีเปลือกตาอัตโนมัติ</label><input type="color" id="lidColor"></div>
-    <h3>สกินสลับ (ทางเลือก)</h3>
-    <p class="hint">มีสกินที่วาดตาหลับ / ปากอ้าไว้แล้ว? ใส่ตรงนี้ แอปจะสลับไปใช้แทนการระบายสีด้านบน</p>
-    <div class="talkslot"><canvas id="blinkThumb" width="48" height="48"></canvas><div class="info"><b>ตาหลับ (กะพริบ)</b><span id="blinkName">ยังไม่ได้เลือก</span></div><button id="btnBlinkSkin">เลือก…</button><button id="btnBlinkClear" title="ลบ">✕</button></div>
-    <div class="talkslot"><canvas id="talkThumb" width="48" height="48"></canvas><div class="info"><b>ปากอ้า</b><span id="talkName">ยังไม่ได้เลือก</span></div><button id="btnTalkSkin">เลือก…</button><button id="btnTalkClear" title="ลบ">✕</button></div>
+    <div class="row"><label><input type="checkbox" id="faceMirror" checked> Mirror left/right while painting</label></div>
+    <div class="grid3"><button id="btnAutoFace">Auto-detect</button><button id="btnUndoFace">Undo</button><button id="btnRedoFace">Redo</button></div>
+    <div class="grid2"><button id="btnTestBlink">▶ Test blink</button><button id="btnTestTalk">▶ Test talk</button></div>
+    <h3>Colors</h3>
+    <div class="row"><label>Inside of mouth</label><input type="color" id="mouthColor"></div>
+    <div class="row"><label><input type="checkbox" id="lidAuto"> Automatic eyelid color</label><input type="color" id="lidColor"></div>
+    <h3>Swap skins (optional)</h3>
+    <p class="hint">Already drew a skin with closed eyes or an open mouth? Add it here and it's used instead of the painted map above.</p>
+    <div class="talkslot"><canvas id="blinkThumb" width="48" height="48"></canvas><div class="info"><b>Eyes closed (blink)</b><span id="blinkName">Not set</span></div><button id="btnBlinkSkin">Choose…</button><button id="btnBlinkClear" title="Remove">✕</button></div>
+    <div class="talkslot"><canvas id="talkThumb" width="48" height="48"></canvas><div class="info"><b>Mouth open</b><span id="talkName">Not set</span></div><button id="btnTalkSkin">Choose…</button><button id="btnTalkClear" title="Remove">✕</button></div>
     <input type="file" id="talkFile" accept="image/png" hidden>
-    <div class="row"><label>สลับเฉพาะ</label><select id="talkScope"><option value="face">หน้า (ด้านหน้าหัว)</option><option value="whole">ทั้งสกิน</option></select></div>
+    <div class="row"><label>Swap only</label><select id="talkScope"><option value="face">Face (front of head)</option><option value="whole">Whole skin</option></select></div>
   </section>
 
   <!-- TRACKING -->
   <section class="tab" id="tab-track">
-    <h3>ตัวละครขยับตาม</h3>
-    <div class="seg" id="trackSeg"><button data-mode="camera">📷 กล้อง</button><button data-mode="demo">เดโม</button><button data-mode="off">อยู่นิ่ง</button></div>
+    <h3>Avatar moves with</h3>
+    <div class="seg" id="trackSeg"><button data-mode="camera">📷 Camera</button><button data-mode="demo">Demo</button><button data-mode="off">Still</button></div>
     <div id="camBox" class="card" style="display:none">
-      <div class="grid2"><button id="btnCam" class="primary">เริ่มกล้อง</button><button id="btnCalib" title="ปุ่มลัด C">ปรับศูนย์</button></div>
-      <p class="hint" id="camStatus">ภาพจากกล้องประมวลผลในเครื่องนี้เท่านั้น ไม่ถูกส่งออกหรือบันทึก</p>
-      <div class="row"><label>กล้อง</label><select id="camSelect"><option value="">ค่าเริ่มต้น</option></select></div>
+      <div class="grid2"><button id="btnCam" class="primary">Start camera</button><button id="btnCalib" title="Hotkey C">Recenter</button></div>
+      <p class="hint" id="camStatus">Camera video is processed on this computer only. It is never uploaded or recorded.</p>
+      <div class="row"><label>Camera</label><select id="camSelect"><option value="">Default</option></select></div>
     </div>
-    <h3>ทิศทาง</h3>
-    <p class="hint" style="margin-top:0">ตัวละครขยับกลับด้านกับคุณ? ติ๊กช่องที่ตรงกัน</p>
-    <div class="row"><label><input type="checkbox" id="mirror"> โหมดกระจก (เหมือนส่องกระจก)</label></div>
-    <div class="row"><label><input type="checkbox" id="invertYaw"> กลับทิศหันซ้าย-ขวา</label></div>
-    <div class="row"><label><input type="checkbox" id="invertPitch"> กลับทิศเงย-ก้ม</label></div>
-    <div class="row"><label>ความไวการหัน</label><input type="range" id="sensitivity" min="0.3" max="2" step="0.05"><output></output></div>
-    <div class="row"><label>ความนุ่มนวล</label><input type="range" id="smoothing" min="0" max="0.95" step="0.05"><output></output></div>
-    <h3>ไมโครโฟน</h3>
-    <div class="row"><button id="btnMic" style="flex:1">เปิดไมโครโฟน</button></div>
-    <div class="row"><span class="lbl" style="flex:none;width:52px">ระดับ</span><div class="meter"><i id="micBar"></i><b id="micThr"></b></div></div>
-    <p class="hint" style="margin-top:0">เส้นขาว = เกณฑ์ เสียงดังเกินเส้นนี้ปากจะขยับ</p>
-    <div class="row"><label>เกณฑ์เสียง</label><input type="range" id="micThreshold" min="0.005" max="0.2" step="0.005"><output></output></div>
-    <div class="row"><label><input type="checkbox" id="micMouth"> ขยับปากตามเสียง</label></div>
-    <div class="row"><label><input type="checkbox" id="voiceHop"> เด้งเมื่อเริ่มพูด</label></div>
-    <details class="adv"><summary>กะพริบตา และโหมดไม่อยู่</summary>
-      <div class="row"><label><input type="checkbox" id="autoBlink"> กะพริบตาเองเมื่อไม่ใช้กล้อง</label></div>
-      <div class="row"><label><input type="checkbox" id="awayEnabled"> หลับเมื่อไม่เห็นหน้า</label></div>
-      <div class="row"><label>หลังจาก (วินาที)</label><input type="range" id="awaySeconds" min="2" max="60" step="1"><output></output></div>
+    <h3>Direction</h3>
+    <p class="hint" style="margin-top:0">Avatar moving the opposite way? Tick the matching box.</p>
+    <div class="row"><label><input type="checkbox" id="mirror"> Mirror mode (like a mirror)</label></div>
+    <div class="row"><label><input type="checkbox" id="invertYaw"> Flip left/right turning</label></div>
+    <div class="row"><label><input type="checkbox" id="invertPitch"> Flip looking up/down</label></div>
+    <div class="row"><label>Turn sensitivity</label><input type="range" id="sensitivity" min="0.3" max="2" step="0.05"><output></output></div>
+    <div class="row"><label>Smoothing</label><input type="range" id="smoothing" min="0" max="0.95" step="0.05"><output></output></div>
+    <h3>Microphone</h3>
+    <div class="row"><button id="btnMic" style="flex:1">Turn on microphone</button></div>
+    <div class="row"><span class="lbl" style="flex:none;width:52px">Level</span><div class="meter"><i id="micBar"></i><b id="micThr"></b></div></div>
+    <p class="hint" style="margin-top:0">White line = threshold. Sound louder than it moves the mouth.</p>
+    <div class="row"><label>Threshold</label><input type="range" id="micThreshold" min="0.005" max="0.2" step="0.005"><output></output></div>
+    <div class="row"><label><input type="checkbox" id="micMouth"> Move mouth with voice</label></div>
+    <div class="row"><label><input type="checkbox" id="voiceHop"> Hop when you start talking</label></div>
+    <details class="adv"><summary>Blinking and away mode</summary>
+      <div class="row"><label><input type="checkbox" id="autoBlink"> Blink on its own without a camera</label></div>
+      <div class="row"><label><input type="checkbox" id="awayEnabled"> Fall asleep when no face is seen</label></div>
+      <div class="row"><label>After (seconds)</label><input type="range" id="awaySeconds" min="2" max="60" step="1"><output></output></div>
     </details>
   </section>
 
   <!-- EXPRESSIONS -->
   <section class="tab" id="tab-expr">
-    <p class="hint">กดชื่อเพื่อแก้ไข กดปุ่มขวาเพื่อสั่งอารมณ์ — <b>สลับ</b> เปิดค้าง, <b>กดค้าง</b> ทำงานเฉพาะตอนกด, <b>ครั้งเดียว</b> 1.5 วินาที</p>
+    <p class="hint">Click a name to edit it, click the right button to trigger it. <b>Toggle</b> stays on, <b>Hold</b> works while pressed, <b>Once</b> lasts 1.5 seconds.</p>
     <div class="exlist" id="exList"></div>
-    <div class="grid2"><button id="btnAddExpr">+ อารมณ์ใหม่</button><button id="btnClearExpr">ล้างอารมณ์ที่เปิดอยู่</button></div>
+    <div class="grid2"><button id="btnAddExpr">+ New expression</button><button id="btnClearExpr">Clear active ones</button></div>
     <div class="card" id="exEditor">
-      <div class="row"><label>ชื่อ</label><input type="text" id="exName" style="width:170px"></div>
-      <div class="row"><label>ตาซ้ายจอ</label><select id="exEyeA"><option value="track">ตามการติดตาม</option><option value="open">ลืม</option><option value="closed">หลับ</option></select></div>
-      <div class="row"><label>ตาขวาจอ</label><select id="exEyeB"><option value="track">ตามการติดตาม</option><option value="open">ลืม</option><option value="closed">หลับ</option></select></div>
-      <div class="row"><label>ปาก</label><select id="exMouth"><option value="track">ตามการติดตาม</option><option value="closed">ปิด</option><option value="open">อ้า</option></select></div>
+      <div class="row"><label>Name</label><input type="text" id="exName" style="width:170px"></div>
+      <div class="row"><label>Screen-left eye</label><select id="exEyeA"><option value="track">Follow tracking</option><option value="open">Open</option><option value="closed">Closed</option></select></div>
+      <div class="row"><label>Screen-right eye</label><select id="exEyeB"><option value="track">Follow tracking</option><option value="open">Open</option><option value="closed">Closed</option></select></div>
+      <div class="row"><label>Mouth</label><select id="exMouth"><option value="track">Follow tracking</option><option value="closed">Closed</option><option value="open">Open</option></select></div>
       <div class="grid2">
-        <label><input type="checkbox" id="exBlush"> แก้มแดง</label>
-        <label><input type="checkbox" id="exTears"> น้ำตา</label>
-        <label><input type="checkbox" id="exSweat"> เหงื่อตก</label>
-        <label><input type="checkbox" id="exAnger"> โกรธ (💢)</label>
+        <label><input type="checkbox" id="exBlush"> Blush</label>
+        <label><input type="checkbox" id="exTears"> Tears</label>
+        <label><input type="checkbox" id="exSweat"> Sweat drop</label>
+        <label><input type="checkbox" id="exAnger"> Angry (💢)</label>
       </div>
-      <div class="row"><label>เงย ← → ก้ม</label><input type="range" id="exPitch" min="-0.4" max="0.5" step="0.02"><output></output></div>
-      <div class="row"><label>เอียงหัว</label><input type="range" id="exRoll" min="-0.4" max="0.4" step="0.02"><output></output></div>
-      <div class="row"><label>การทำงาน</label><select id="exMode"><option value="toggle">สลับ</option><option value="hold">กดค้าง</option><option value="once">ครั้งเดียว</option></select></div>
-      <div class="row"><label>ปุ่มลัด</label><button id="exKey" style="min-width:110px">—</button></div>
-      <div class="row"><button id="btnDelExpr" class="danger" style="flex:1">ลบอารมณ์นี้</button></div>
+      <div class="row"><label>Up ← → down</label><input type="range" id="exPitch" min="-0.4" max="0.5" step="0.02"><output></output></div>
+      <div class="row"><label>Head tilt</label><input type="range" id="exRoll" min="-0.4" max="0.4" step="0.02"><output></output></div>
+      <div class="row"><label>Behavior</label><select id="exMode"><option value="toggle">Toggle</option><option value="hold">Hold</option><option value="once">Once</option></select></div>
+      <div class="row"><label>Hotkey</label><button id="exKey" style="min-width:110px">—</button></div>
+      <div class="row"><button id="btnDelExpr" class="danger" style="flex:1">Delete this expression</button></div>
     </div>
   </section>
 
   <!-- ACCESSORIES -->
   <section class="tab" id="tab-acc">
-    <div class="row"><label>หู</label><select id="ears"><option value="none">ไม่มี</option><option value="cat">แมว</option><option value="fox">จิ้งจอก</option><option value="wolf">หมาป่า</option><option value="bunny">กระต่าย</option><option value="bear">หมี</option></select></div>
-    <div class="row"><label>หาง</label><select id="tail"><option value="none">ไม่มี</option><option value="cat">แมว</option><option value="fox">จิ้งจอก</option><option value="wolf">หมาป่า</option><option value="bunny">กระต่าย</option><option value="bear">หมี</option></select></div>
-    <h3>สี</h3>
-    <div class="row"><label><input type="checkbox" id="accMatchHair"> ใช้สีเดียวกับผม</label></div>
-    <div class="row"><label>สีหลัก</label><input type="color" id="accColor"></div>
-    <div class="row"><label>ด้านในหู</label><input type="color" id="accInner"></div>
-    <div class="row"><label>ปลาย</label><input type="color" id="accTip"></div>
-    <h3>รูปทรง</h3>
-    <div class="row"><label>ขนาดหู</label><input type="range" id="earSize" min="0.5" max="1.6" step="0.05"><output></output></div>
-    <div class="row"><label>ระยะห่างหู</label><input type="range" id="earSpread" min="0.6" max="1.4" step="0.05"><output></output></div>
-    <div class="row"><label>ความยาวหาง</label><input type="range" id="tailLen" min="0.5" max="1.8" step="0.05"><output></output></div>
-    <div class="row"><label>ความเด้ง</label><input type="range" id="physics" min="0" max="2" step="0.05"><output></output></div>
+    <div class="row"><label>Ears</label><select id="ears"><option value="none">None</option><option value="cat">Cat</option><option value="fox">Fox</option><option value="wolf">Wolf</option><option value="bunny">Bunny</option><option value="bear">Bear</option></select></div>
+    <div class="row"><label>Tail</label><select id="tail"><option value="none">None</option><option value="cat">Cat</option><option value="fox">Fox</option><option value="wolf">Wolf</option><option value="bunny">Bunny</option><option value="bear">Bear</option></select></div>
+    <h3>Colors</h3>
+    <div class="row"><label><input type="checkbox" id="accMatchHair"> Match hair color</label></div>
+    <div class="row"><label>Main</label><input type="color" id="accColor"></div>
+    <div class="row"><label>Inner ear</label><input type="color" id="accInner"></div>
+    <div class="row"><label>Tip</label><input type="color" id="accTip"></div>
+    <h3>Shape</h3>
+    <div class="row"><label>Ear size</label><input type="range" id="earSize" min="0.5" max="1.6" step="0.05"><output></output></div>
+    <div class="row"><label>Ear spacing</label><input type="range" id="earSpread" min="0.6" max="1.4" step="0.05"><output></output></div>
+    <div class="row"><label>Tail length</label><input type="range" id="tailLen" min="0.5" max="1.8" step="0.05"><output></output></div>
+    <div class="row"><label>Bounciness</label><input type="range" id="physics" min="0" max="2" step="0.05"><output></output></div>
   </section>
 
   <!-- STAGE -->
   <section class="tab" id="tab-stage">
-    <h3>พื้นหลัง</h3>
-    <div class="seg" id="bgSeg"><button data-bg="transparent">โปร่งใส</button><button data-bg="color">สีพื้น</button><button data-bg="image">รูปภาพ</button></div>
-    <div class="row"><label>สีพื้นหลัง (เขียว = Chroma key)</label><input type="color" id="bgColor"></div>
-    <div class="row"><button id="btnBgImage" style="flex:1">เลือกรูปพื้นหลัง…</button></div>
+    <h3>Background</h3>
+    <div class="seg" id="bgSeg"><button data-bg="transparent">Transparent</button><button data-bg="color">Color</button><button data-bg="image">Image</button></div>
+    <div class="row"><label>Background color (green = chroma key)</label><input type="color" id="bgColor"></div>
+    <div class="row"><button id="btnBgImage" style="flex:1">Choose background image…</button></div>
     <input type="file" id="bgFile" accept="image/*" hidden>
-    <h3>มุมกล้อง</h3>
-    <div class="grid3"><button data-frame="face">ใกล้หน้า</button><button data-frame="bust">ครึ่งตัว</button><button data-frame="full">เต็มตัว</button></div>
-    <p class="hint">ลากเมาส์บนฉากเพื่อหมุน · คลิกขวาลากเพื่อเลื่อน · สกรอลเพื่อซูม (มุมจะถูกจำไว้)</p>
-    <h3>แสง</h3>
-    <div class="seg" id="lightSeg"><button data-light="studio">สตูดิโอ</button><button data-light="dramatic">ดราม่า</button><button data-light="cozy">อบอุ่น</button><button data-light="night">กลางคืน</button><button data-light="flat">แบน</button></div>
-    <div class="row"><label>ความแรงแสง</label><input type="range" id="lightStrength" min="0.3" max="2" step="0.05"><output></output></div>
-    <div class="row"><label>ทิศทางแสง</label><input type="range" id="lightAngle" min="-180" max="180" step="5"><output></output></div>
-    <div class="row"><label><input type="checkbox" id="shadow"> เงาใต้เท้า</label></div>
-    <h3>ส่งเข้า OBS</h3>
-    <div class="row"><button id="btnStage" class="primary" style="flex:1">เข้าโหมดเวที (ซ่อนเมนู)</button></div>
-    <p class="hint">กด <kbd>Esc</kbd> หรือดับเบิลคลิกเพื่อออก<br>
-    ① ตั้งพื้นหลังเป็นสีเขียว ② OBS → “Window Capture” จับหน้าต่างนี้ ③ ใส่ฟิลเตอร์ Chroma Key</p>
-    <details class="adv"><summary>พื้นหลังโปร่งใสจริง (Browser Source)</summary>
-      <p class="hint">ใช้ OBS “Browser Source” ชี้มาที่หน้านี้พร้อม <kbd>?stage=1</kbd> (ต้องเปิด OBS ด้วย <kbd>--enable-media-stream</kbd> ถ้าจะใช้กล้อง)</p>
+    <h3>Camera framing</h3>
+    <div class="grid3"><button data-frame="face">Face</button><button data-frame="bust">Half body</button><button data-frame="full">Full body</button></div>
+    <p class="hint">Drag on the scene to orbit · right-drag to pan · scroll to zoom (the view is remembered)</p>
+    <h3>Lighting</h3>
+    <div class="seg" id="lightSeg"><button data-light="studio">Studio</button><button data-light="dramatic">Dramatic</button><button data-light="cozy">Cozy</button><button data-light="night">Night</button><button data-light="flat">Flat</button></div>
+    <div class="row"><label>Light strength</label><input type="range" id="lightStrength" min="0.3" max="2" step="0.05"><output></output></div>
+    <div class="row"><label>Light direction</label><input type="range" id="lightAngle" min="-180" max="180" step="5"><output></output></div>
+    <div class="row"><label><input type="checkbox" id="shadow"> Shadow under feet</label></div>
+    <h3>Send to OBS</h3>
+    <div class="row"><button id="btnStage" class="primary" style="flex:1">Enter stage mode (hide menus)</button></div>
+    <p class="hint">Press <kbd>Esc</kbd> or double-click to leave.<br>
+    ① Set the background to green ② OBS → “Window Capture” this window ③ Add a Chroma Key filter</p>
+    <details class="adv"><summary>True transparency (Browser Source)</summary>
+      <p class="hint">Point an OBS “Browser Source” at this page with <kbd>?stage=1</kbd> (start OBS with <kbd>--enable-media-stream</kbd> to use the camera).</p>
     </details>
   </section>
 
   <!-- HOTKEYS -->
   <section class="tab" id="tab-keys">
-    <p class="hint">คลิกปุ่มแล้วกดคีย์ที่ต้องการ (ใช้ Ctrl/Alt/Shift ร่วมได้) · <kbd>Backspace</kbd> = ล้าง · ปุ่มลัดอารมณ์ตั้งได้ในแท็บ 😊 อารมณ์</p>
+    <p class="hint">Click a button, then press the key you want (Ctrl/Alt/Shift work too) · <kbd>Backspace</kbd> = clear · Expression hotkeys are set in the 😊 Expressions tab.</p>
     <table class="hk" id="hkTable"></table>
-    <div class="row"><button id="btnResetKeys" style="flex:1">คืนค่าปุ่มลัดเริ่มต้น</button></div>
+    <div class="row"><button id="btnResetKeys" style="flex:1">Restore default hotkeys</button></div>
   </section>
 
   <!-- SAVE / EXPORT -->
   <section class="tab" id="tab-export">
-    <h3>ไฟล์อวาตาร์</h3>
-    <p class="hint" style="margin-top:0">เก็บสกิน แผนที่ใบหน้า อารมณ์ หู/หาง และปุ่มลัดไว้ในไฟล์เดียว (การตั้งค่าบันทึกอัตโนมัติอยู่แล้ว ใช้ไฟล์นี้ไว้สำรองหรือย้ายเครื่อง)</p>
-    <div class="grid2"><button id="btnSaveAvatar">บันทึก .json</button><button id="btnLoadAvatar">เปิด .json</button></div>
+    <h3>Avatar file</h3>
+    <p class="hint" style="margin-top:0">Keeps the skin, face map, expressions, ears/tail and hotkeys in one file. Settings already save automatically; use this for backups or moving to another computer.</p>
+    <div class="grid2"><button id="btnSaveAvatar">Save .json</button><button id="btnLoadAvatar">Open .json</button></div>
     <input type="file" id="avatarFile" accept=".json,application/json" hidden>
-    <h3>อิโมต</h3>
-    <p class="hint" style="margin-top:0">หัวตัวละครพร้อมอารมณ์ปัจจุบัน พื้นโปร่งใส 112 / 56 / 28 px (ขนาด Twitch)</p>
-    <div class="row"><button id="btnEmote" class="primary" style="flex:1">สร้างอิโมต</button></div>
-    <h3>ภาพ</h3>
-    <div class="grid2"><button id="btnFullBody">เต็มตัว 1024px</button><button id="btnThumb">ภาพปก 1920×1080</button></div>
-    <div class="row"><button id="btnShot" style="flex:1">บันทึกมุมปัจจุบัน (PNG)</button></div>
-    <h3>รีเซ็ต</h3>
-    <div class="row"><button id="btnReset" class="danger" style="flex:1">รีเซ็ตการตั้งค่าทั้งหมด</button></div>
+    <h3>Emotes</h3>
+    <p class="hint" style="margin-top:0">The avatar's head with the current expression, transparent, 112 / 56 / 28 px (Twitch sizes)</p>
+    <div class="row"><button id="btnEmote" class="primary" style="flex:1">Make emotes</button></div>
+    <h3>Images</h3>
+    <div class="grid2"><button id="btnFullBody">Full body 1024px</button><button id="btnThumb">Thumbnail 1920×1080</button></div>
+    <div class="row"><button id="btnShot" style="flex:1">Save current view (PNG)</button></div>
+    <h3>Reset</h3>
+    <div class="row"><button id="btnReset" class="danger" style="flex:1">Reset all settings</button></div>
   </section>
   </div>
 </aside>
@@ -384,26 +384,26 @@ body.stage-mode main{cursor:none}
 <main>
   <div id="stage"></div>
   <div class="chips">
-    <div class="chip"><span class="dot" id="trackDot"></span><span id="trackText">เดโม</span></div>
-    <div class="chip" id="micChip" style="display:none"><span class="dot ok"></span>ไมค์</div>
+    <div class="chip"><span class="dot" id="trackDot"></span><span id="trackText">Demo</span></div>
+    <div class="chip" id="micChip" style="display:none"><span class="dot ok"></span>Mic</div>
     <div class="chip" id="exprChip" style="display:none"></div>
   </div>
-  <div class="topright"><button id="btnStage2" title="โหมดเวที (F)">⛶ โหมดเวที</button></div>
+  <div class="topright"><button id="btnStage2" title="Stage mode (F)">⛶ Stage mode</button></div>
   <div class="quick" id="quick">
-    <button data-act="hop">⤒ กระโดด</button>
-    <button data-act="bighop">⇈ สูง</button>
-    <button data-act="tiltL">↶ เอียง</button>
-    <button data-act="tiltR">↷ เอียง</button>
-    <button data-act="nod">พยักหน้า</button>
-    <button data-act="squash">ยุบตัว</button>
+    <button data-act="hop">⤒ Hop</button>
+    <button data-act="bighop">⇈ Big hop</button>
+    <button data-act="tiltL">↶ Tilt</button>
+    <button data-act="tiltR">↷ Tilt</button>
+    <button data-act="nod">Nod</button>
+    <button data-act="squash">Squash</button>
     <span class="sep"></span>
     <span id="quickEx" style="display:flex;gap:6px"></span>
   </div>
 </main>
 </div>
-<div id="dropOverlay">วางไฟล์ PNG สกิน (หรือ .json อวาตาร์) ที่นี่</div>
+<div id="dropOverlay">Drop a skin PNG, avatar .json or .bbmodel here</div>
 <div id="toast"></div>
-<div class="modal" id="modal"><div class="box"><div id="modalBody"></div><div class="row" style="justify-content:flex-end"><button id="modalClose">ปิด</button></div></div></div>
+<div class="modal" id="modal"><div class="box"><div id="modalBody"></div><div class="row" style="justify-content:flex-end"><button id="modalClose">Close</button></div></div></div>
 
 <script type="module">
 import * as THREE from 'three';
@@ -419,18 +419,18 @@ const params = new URLSearchParams(location.search);
 const LS_KEY = 'cubecast.v1';
 const DEFAULT_HOTKEYS = { hop: 'KeyH', bighop: 'KeyJ', tiltL: 'KeyQ', tiltR: 'KeyE', nod: 'KeyN', squash: 'KeyS',
   calibrate: 'KeyC', clearExpr: 'Digit0', toggleEars: 'Shift+KeyE', toggleTail: 'Shift+KeyT', stage: 'KeyF' };
-const ACTION_NAMES = { hop: 'กระโดด', bighop: 'กระโดดสูง', tiltL: 'เอียงซ้าย', tiltR: 'เอียงขวา', nod: 'พยักหน้า', squash: 'ยุบตัว',
-  calibrate: 'ปรับศูนย์กล้อง', clearExpr: 'ล้างอารมณ์', toggleEars: 'เปิด/ปิดหู', toggleTail: 'เปิด/ปิดหาง', stage: 'โหมดเวที' };
+const ACTION_NAMES = { hop: 'Hop', bighop: 'Big hop', tiltL: 'Tilt left', tiltR: 'Tilt right', nod: 'Nod', squash: 'Squash',
+  calibrate: 'Recenter camera', clearExpr: 'Clear expressions', toggleEars: 'Ears on/off', toggleTail: 'Tail on/off', stage: 'Stage mode' };
 const EXPR_BASE = { eyeA: 'track', eyeB: 'track', mouth: 'track', blush: false, tears: false, sweat: false, anger: false, pitch: 0, roll: 0, mode: 'toggle', key: '' };
 const DEFAULT_EXPRS = () => [
-  { id: 'e1', name: 'หลิ่วตาซ้าย', eyeA: 'closed', roll: 0.08, mode: 'hold', key: 'Digit1' },
-  { id: 'e2', name: 'หลิ่วตาขวา', eyeB: 'closed', roll: -0.08, mode: 'hold', key: 'Digit2' },
-  { id: 'e3', name: 'ง่วง', eyeA: 'closed', eyeB: 'closed', mouth: 'closed', pitch: 0.3, roll: 0.12, mode: 'toggle', key: 'Digit3' },
-  { id: 'e4', name: 'ดีใจ', eyeA: 'closed', eyeB: 'closed', mouth: 'open', blush: true, pitch: -0.06, mode: 'once', key: 'Digit4' },
-  { id: 'e5', name: 'เขิน', blush: true, sweat: true, mouth: 'closed', pitch: 0.14, roll: 0.06, mode: 'toggle', key: 'Digit5' },
-  { id: 'e6', name: 'ตกใจ', mouth: 'open', sweat: true, pitch: -0.12, mode: 'once', key: 'Digit6' },
-  { id: 'e7', name: 'โกรธ', anger: true, mouth: 'closed', pitch: 0.06, mode: 'toggle', key: 'Digit7' },
-  { id: 'e8', name: 'เศร้า', tears: true, mouth: 'closed', pitch: 0.2, mode: 'toggle', key: 'Digit8' },
+  { id: 'e1', name: 'Wink left', eyeA: 'closed', roll: 0.08, mode: 'hold', key: 'Digit1' },
+  { id: 'e2', name: 'Wink right', eyeB: 'closed', roll: -0.08, mode: 'hold', key: 'Digit2' },
+  { id: 'e3', name: 'Sleepy', eyeA: 'closed', eyeB: 'closed', mouth: 'closed', pitch: 0.3, roll: 0.12, mode: 'toggle', key: 'Digit3' },
+  { id: 'e4', name: 'Happy', eyeA: 'closed', eyeB: 'closed', mouth: 'open', blush: true, pitch: -0.06, mode: 'once', key: 'Digit4' },
+  { id: 'e5', name: 'Shy', blush: true, sweat: true, mouth: 'closed', pitch: 0.14, roll: 0.06, mode: 'toggle', key: 'Digit5' },
+  { id: 'e6', name: 'Surprised', mouth: 'open', sweat: true, pitch: -0.12, mode: 'once', key: 'Digit6' },
+  { id: 'e7', name: 'Angry', anger: true, mouth: 'closed', pitch: 0.06, mode: 'toggle', key: 'Digit7' },
+  { id: 'e8', name: 'Sad', tears: true, mouth: 'closed', pitch: 0.2, mode: 'toggle', key: 'Digit8' },
 ].map(e => ({ ...EXPR_BASE, ...e }));
 const DEFAULTS = {
   skin: null, model: 'auto', layerMode: 'flat', faceMap: null,
@@ -455,7 +455,11 @@ function loadState() {
   } catch { return structuredClone(DEFAULTS); }
 }
 // wide-mouth feature was removed: clean it out of saved settings / avatar files
+// the built-in expressions used to have Thai names: rename them unless the user renamed them
+const OLD_EXPR_NAMES = { e1: 'หลิ่วตาซ้าย', e2: 'หลิ่วตาขวา', e3: 'ง่วง', e4: 'ดีใจ',
+  e5: 'เขิน', e6: 'ตกใจ', e7: 'โกรธ', e8: 'เศร้า' };
 function dropWideMouth(st) {
+  st.expressions?.forEach(e => { if (OLD_EXPR_NAMES[e.id] === e.name) e.name = DEFAULT_EXPRS().find(d => d.id === e.id).name; });
   if (Array.isArray(st.faceMap)) st.faceMap = st.faceMap.map(c => c === 4 ? 0 : c);
   st.expressions?.forEach(e => { if (e.mouth === 'wide') e.mouth = 'open'; });
   delete st.wideSkin; return st;
@@ -466,7 +470,7 @@ function save() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     try { localStorage.setItem(LS_KEY, JSON.stringify(state)); }
-    catch { const bg = state.bgImage; state.bgImage = null; try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch {} state.bgImage = bg; toast('พื้นที่บันทึกเต็ม — รูปพื้นหลังจะไม่ถูกจำไว้'); }
+    catch { const bg = state.bgImage; state.bgImage = null; try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch {} state.bgImage = bg; toast('Storage is full: the background image won\'t be remembered'); }
   }, 250);
 }
 function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), ms); }
@@ -550,9 +554,9 @@ function loadImage(src) { return new Promise((res, rej) => { const i = new Image
 
 // PNG → square 64-multiple canvas (legacy 64×32 converted). Returns null (and toasts) if unsupported.
 async function decodeSkin(dataURL) {
-  let img; try { img = await loadImage(dataURL); } catch { toast('อ่านไฟล์รูปไม่ได้'); return null; }
+  let img; try { img = await loadImage(dataURL); } catch { toast('Couldn\'t read that image'); return null; }
   const W = img.width, H = img.height;
-  if (W % 64 || W < 64 || W > 2048 || (H !== W && H !== W / 2)) { toast(`ขนาดสกิน ${W}×${H} ไม่รองรับ (ต้องเป็น 64×64, 64×32 หรือ HD ทวีคูณของ 64)`); return null; }
+  if (W % 64 || W < 64 || W > 2048 || (H !== W && H !== W / 2)) { toast(`Skin size ${W}×${H} isn't supported (use 64×64, 64×32 or an HD multiple of 64)`); return null; }
   const s = W / 64;
   const c = document.createElement('canvas'); c.width = c.height = W; const x = c.getContext('2d', { willReadFrequently: true });
   x.imageSmoothingEnabled = false; x.drawImage(img, 0, 0);
@@ -572,7 +576,7 @@ async function refreshTalkSkins() {
   for (const [id, cv, nameId] of [['talkThumb', talkCanvas, 'talkName'], ['blinkThumb', blinkCanvas, 'blinkName']]) {
     const el = $('#' + id), x = el.getContext('2d'); x.clearRect(0, 0, 48, 48); x.imageSmoothingEnabled = false;
     if (cv) { const s = cv.width / 64; x.drawImage(cv, 8 * s, 8 * s, 8 * s, 8 * s, 0, 0, 48, 48); x.drawImage(cv, 40 * s, 8 * s, 8 * s, 8 * s, 0, 0, 48, 48); }
-    $('#' + nameId).textContent = cv ? 'ใช้งานอยู่' : 'ยังไม่ได้เลือก';
+    $('#' + nameId).textContent = cv ? 'In use' : 'Not set';
   }
 }
 
@@ -594,7 +598,7 @@ async function setSkin(dataURL, { resetFace = false } = {}) {
   figura?.skinMats.forEach(m => { m.map = liveTex; m.needsUpdate = true; });
   state.skin = dataURL;
   if (resetFace || !Array.isArray(state.faceMap) || state.faceMap.length !== 64) { state.faceMap = autoDetectFace(); faceHistory = [state.faceMap.slice()]; faceHistIdx = 0; }
-  $('#skinInfo').textContent = `สกิน ${W}×${H}${legacy ? ' (แบบเก่า — สร้างแขนขาซ้ายให้แล้ว)' : ''}${s > 1 ? ` · HD ×${s}` : ''} · แขน${detectedSlim ? 'เรียว' : 'ปกติ'} (ตรวจพบ)`;
+  $('#skinInfo').textContent = `Skin ${W}×${H}${legacy ? ' (legacy: left arm and leg added)' : ''}${s > 1 ? ` · HD ×${s}` : ''} · ${detectedSlim ? 'slim' : 'classic'} arms (detected)`;
   await refreshTalkSkins();
   lastFaceKey = ''; buildAvatar(); drawFaceEditor(); save();
   return true;
@@ -889,7 +893,7 @@ faceCv.addEventListener('pointerdown', e => { painting = true; faceCv.setPointer
 faceCv.addEventListener('pointermove', e => painting && paintAt(e));
 faceCv.addEventListener('pointerup', () => { if (painting) { painting = false; pushFaceHistory(); save(); } });
 $$('#brushes button').forEach(b => b.onclick = () => { brush = +b.dataset.brush; $$('#brushes button').forEach(o => o.classList.toggle('on', o === b)); });
-$('#btnAutoFace').onclick = () => { state.faceMap = autoDetectFace(); pushFaceHistory(); lastFaceKey = ''; drawFaceEditor(); save(); toast('ตรวจหาตาและปากใหม่แล้ว'); };
+$('#btnAutoFace').onclick = () => { state.faceMap = autoDetectFace(); pushFaceHistory(); lastFaceKey = ''; drawFaceEditor(); save(); toast('Eyes and mouth detected again'); };
 $('#btnUndoFace').onclick = () => { if (faceHistIdx > 0) { state.faceMap = faceHistory[--faceHistIdx].slice(); lastFaceKey = ''; drawFaceEditor(); save(); } };
 $('#btnRedoFace').onclick = () => { if (faceHistIdx < faceHistory.length - 1) { state.faceMap = faceHistory[++faceHistIdx].slice(); lastFaceKey = ''; drawFaceEditor(); save(); } };
 let testBlinkUntil = 0, testTalkUntil = 0;
@@ -903,7 +907,7 @@ let faceLandmarker = null, video = null, camStream = null, camRunning = false, l
 let faceVisible = false, lastFaceSeen = performance.now(), calib = { yaw: 0, pitch: 0, roll: 0 }, rawHead = { yaw: 0, pitch: 0, roll: 0 };
 const MP_VER = '0.10.14';
 async function startCamera() {
-  const btn = $('#btnCam'); btn.disabled = true; setCamStatus('กำลังโหลดโมเดลติดตามใบหน้า…', 'warn');
+  const btn = $('#btnCam'); btn.disabled = true; setCamStatus('Loading the face-tracking model…', 'warn');
   try {
     if (!faceLandmarker) {
       const vision = await import(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}/vision_bundle.mjs`);
@@ -913,28 +917,28 @@ async function startCamera() {
       try { faceLandmarker = await vision.FaceLandmarker.createFromOptions(files, opts('GPU')); }
       catch { faceLandmarker = await vision.FaceLandmarker.createFromOptions(files, opts('CPU')); }
     }
-    setCamStatus('กำลังเปิดกล้อง…', 'warn');
+    setCamStatus('Starting the camera…', 'warn');
     const getCam = id => navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, ...(id ? { deviceId: { exact: id } } : {}) }, audio: false });
     try { camStream = await getCam(state.camId); }
     catch (e) { if (!state.camId || e.name === 'NotAllowedError') throw e; camStream = await getCam(null); } // the saved camera is gone (unplugged/replaced): use any camera
     video ||= Object.assign(document.createElement('video'), { muted: true, playsInline: true });
     video.srcObject = camStream; await video.play();
-    camRunning = true; lastFaceSeen = performance.now(); btn.textContent = 'หยุดกล้อง'; btn.classList.remove('primary');
-    setCamStatus('กล้องทำงาน — มองตรงแล้วกด “ปรับศูนย์” ได้', 'ok');
+    camRunning = true; lastFaceSeen = performance.now(); btn.textContent = 'Stop camera'; btn.classList.remove('primary');
+    setCamStatus('Camera on. Look straight ahead and press “Recenter”.', 'ok');
     listCameras();
   } catch (e) {
-    console.error(e); setCamStatus('เปิดกล้องไม่ได้: ' + (e.name === 'NotAllowedError' ? 'ไม่ได้รับอนุญาต' : e.message || e), 'bad');
+    console.error(e); setCamStatus('Couldn\'t start the camera: ' + (e.name === 'NotAllowedError' ? 'permission denied' : e.message || e), 'bad');
   } finally { btn.disabled = false; }
 }
 function stopCamera() {
   camRunning = false; faceVisible = false; camStream?.getTracks().forEach(t => t.stop()); camStream = null;
-  const btn = $('#btnCam'); btn.textContent = 'เริ่มกล้อง'; btn.classList.add('primary'); setCamStatus('หยุดกล้องแล้ว', '');
+  const btn = $('#btnCam'); btn.textContent = 'Start camera'; btn.classList.add('primary'); setCamStatus('Camera stopped', '');
 }
 function setCamStatus(msg, cls) { $('#camStatus').textContent = msg; $('#camStatus').style.color = cls === 'bad' ? 'var(--bad)' : cls === 'ok' ? 'var(--ok)' : ''; }
 async function listCameras() {
   try {
     const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
-    const sel = $('#camSelect'); sel.innerHTML = '<option value="">ค่าเริ่มต้น</option>' + devs.map((d, i) => `<option value="${d.deviceId}">${(d.label || 'กล้อง ' + (i + 1)).replace(/</g, '')}</option>`).join('');
+    const sel = $('#camSelect'); sel.innerHTML = '<option value="">Default</option>' + devs.map((d, i) => `<option value="${d.deviceId}">${(d.label || 'Camera ' + (i + 1)).replace(/</g, '')}</option>`).join('');
     sel.value = state.camId;
   } catch {}
 }
@@ -962,7 +966,7 @@ function readCamera(now) {
   T.mouth = clamp(((bs.jawOpen || 0) - .06) * 2.4 + (bs.mouthFunnel || 0) * .4);
 }
 let calibrated = false;
-function calibrate() { calib = { ...rawHead }; calibrated = camRunning; toast('ปรับศูนย์แล้ว — ท่าตอนนี้คือท่าตรง'); }
+function calibrate() { calib = { ...rawHead }; calibrated = camRunning; toast('Recentered: this pose is now straight ahead'); }
 
 // demo motion (no camera)
 function readDemo(t) {
@@ -983,13 +987,13 @@ function autoBlinkAmt(now) {
 /* ---------- mic ---------- */
 let micAnalyser = null, micBuf = null, micLevel = 0, micStream = null, micCtx = null, lastLoud = 0, wasLoud = false;
 async function toggleMic() {
-  if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; micAnalyser = null; micCtx?.close(); micCtx = null; $('#btnMic').textContent = 'เปิดไมโครโฟน'; $('#micChip').style.display = 'none'; return; }
+  if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; micAnalyser = null; micCtx?.close(); micCtx = null; $('#btnMic').textContent = 'Turn on microphone'; $('#micChip').style.display = 'none'; return; }
   try {
     micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: false } });
     micCtx = new AudioContext(); const src = micCtx.createMediaStreamSource(micStream);
     micAnalyser = micCtx.createAnalyser(); micAnalyser.fftSize = 1024; micBuf = new Float32Array(micAnalyser.fftSize); src.connect(micAnalyser);
-    $('#btnMic').textContent = 'ปิดไมโครโฟน'; $('#micChip').style.display = '';
-  } catch (e) { micStream = null; toast('เปิดไมโครโฟนไม่ได้: ' + (e.message || e)); }
+    $('#btnMic').textContent = 'Turn off microphone'; $('#micChip').style.display = '';
+  } catch (e) { micStream = null; toast('Couldn\'t turn on the microphone: ' + (e.message || e)); }
 }
 function readMic(now) {
   if (!micAnalyser) { micLevel = 0; return; }
@@ -1135,11 +1139,11 @@ function frame(now) {
 function updateStatusUI() {
   const dot = $('#trackDot'), txt = $('#trackText');
   if (state.trackMode === 'camera') {
-    if (!camRunning) { dot.className = 'dot bad'; txt.textContent = 'กล้อง: ยังไม่เริ่ม'; }
-    else if (isAway) { dot.className = 'dot warn'; txt.textContent = 'ไม่อยู่ (หลับ)'; }
-    else if (faceVisible) { dot.className = 'dot ok'; txt.textContent = 'ติดตามใบหน้า'; }
-    else { dot.className = 'dot warn'; txt.textContent = 'ไม่เห็นใบหน้า'; }
-  } else { dot.className = 'dot' + (state.trackMode === 'demo' ? ' ok' : ''); txt.textContent = state.trackMode === 'demo' ? 'เดโม (ไม่ใช้กล้อง)' : 'นิ่ง'; }
+    if (!camRunning) { dot.className = 'dot bad'; txt.textContent = 'Camera: not started'; }
+    else if (isAway) { dot.className = 'dot warn'; txt.textContent = 'Away (asleep)'; }
+    else if (faceVisible) { dot.className = 'dot ok'; txt.textContent = 'Tracking face'; }
+    else { dot.className = 'dot warn'; txt.textContent = 'No face seen'; }
+  } else { dot.className = 'dot' + (state.trackMode === 'demo' ? ' ok' : ''); txt.textContent = state.trackMode === 'demo' ? 'Demo (no camera)' : 'Still'; }
   // getting-started steps: tick what's done, highlight the next one
   updateStatusUI.defSkin ||= makeDefaultSkin(); // the built-in sample doesn't count as "chose a skin"
   const done = [!!state.skin && state.skin !== updateStatusUI.defSkin, state.trackMode === 'camera' && camRunning, calibrated && camRunning, document.body.classList.contains('stage-mode')];
@@ -1157,8 +1161,8 @@ const idb = (() => {
   const tx = async (mode, fn) => { const db = await open(); return new Promise((res, rej) => { const t = db.transaction('kv', mode); const r = fn(t.objectStore('kv')); t.oncomplete = () => res(r.result); t.onerror = () => rej(t.error); }); };
   return { get: k => tx('readonly', s => s.get(k)), set: (k, v) => tx('readwrite', s => s.put(v, k)), del: k => tx('readwrite', s => s.delete(k)) };
 })();
-const FIG_ROLES = { none: '—', head: 'หัว', body: 'ตัว', rArm: 'แขนขวา', lArm: 'แขนซ้าย', rLeg: 'ขาขวา', lLeg: 'ขาซ้าย',
-  blinkShow: 'แสดงตอนหลับตา', blinkHide: 'ซ่อนตอนหลับตา', talkShow: 'แสดงตอนพูด', talkHide: 'ซ่อนตอนพูด', hidden: 'ซ่อนตลอด' };
+const FIG_ROLES = { none: '—', head: 'Head', body: 'Body', rArm: 'Right arm', lArm: 'Left arm', rLeg: 'Right leg', lLeg: 'Left leg',
+  blinkShow: 'Show when blinking', blinkHide: 'Hide when blinking', talkShow: 'Show when talking', talkHide: 'Hide when talking', hidden: 'Always hidden' };
 const RIG_ROLES = ['head', 'body', 'rArm', 'lArm', 'rLeg', 'lLeg'];
 // groups (and everything inside them) that swing by default
 const PHYS_NAMES = /^(hair|braid|ponytail|pigtail|twintail|tail|ribbon|bow|skirt|cape|scarf|tassel|strand|chain|ears?|dangle|earring)/;
@@ -1300,13 +1304,13 @@ async function setFigura(files, fresh) {
   const pngs = files.filter(f => f.kind === 'png').map(f => ({ name: f.name.split('/').pop(), dataURL: f.data }));
   const root = new THREE.Group(), parts = [], skinMats = [];
   for (const f of files.filter(f => f.kind === 'bbmodel')) {
-    let json; try { json = JSON.parse(f.data); } catch { toast('อ่านไฟล์ไม่ได้: ' + f.name); continue; }
+    let json; try { json = JSON.parse(f.data); } catch { toast('Couldn\'t read ' + f.name); continue; }
     const r = await buildBBModel(json, pngs, f.name.split('/').pop().replace(/\.bbmodel$/i, ''), skinMats);
     root.add(r.root); parts.push(...r.parts);
   }
-  if (!root.children.length) { toast('ไม่พบโมเดลที่ใช้ได้ในไฟล์ที่เลือก'); return false; }
+  if (!root.children.length) { toast('No usable model in the chosen files'); return false; }
   figura = { files, root, parts, skinMats, swing: parseSwingScripts(files.filter(f => f.kind === 'lua'), parts) };
-  if (fresh) { state.figuraRoles = {}; state.figuraPhys = {}; if (state.figuraMode === 'off') state.figuraMode = 'combine'; try { await idb.set('figura', files); } catch { toast('บันทึกโมเดลไว้ในเบราว์เซอร์ไม่ได้ — ต้องเปิดใหม่ทุกครั้ง'); } save(); }
+  if (fresh) { state.figuraRoles = {}; state.figuraPhys = {}; if (state.figuraMode === 'off') state.figuraMode = 'combine'; try { await idb.set('figura', files); } catch { toast('Couldn\'t store the model: you\'ll need to open it again next time'); } save(); }
   attachFigura(); renderFiguraUI();
   return true;
 }
@@ -1323,12 +1327,12 @@ async function loadFiguraFiles(list) {
     if (figura && files.some(f => f.kind === 'lua')) {
       const merged = [...figura.files.filter(f => f.kind !== 'lua'), ...files.filter(f => f.kind === 'lua')];
       await setFigura(merged, false); try { await idb.set('figura', merged); } catch {}
-      toast(figura.swing ? `ใช้ฟิสิกส์จากสคริปต์แล้ว (${figura.swing.handlers.length} ชิ้น)` : 'เพิ่มสคริปต์แล้ว แต่ไม่พบการตั้งค่า swingBody/swingOnHead');
+      toast(figura.swing ? `Using the script's physics (${figura.swing.handlers.length} parts)` : 'Script added, but no swingBody/swingOnHead setup was found');
       return;
     }
-    toast('ไม่พบไฟล์ .bbmodel'); return;
+    toast('No .bbmodel file found'); return;
   }
-  if (await setFigura(files, true)) toast(`โหลดโมเดลแล้ว (${figura.parts.length} กลุ่ม)`);
+  if (await setFigura(files, true)) toast(`Model loaded (${figura.parts.length} groups)`);
 }
 const figRole = p => state.figuraRoles?.[p.path] ?? p.auto;
 function attachFigura() {
@@ -1726,7 +1730,7 @@ function renderFiguraUI() {
   if (!figura) return;
   const models = figura.files.filter(f => f.kind === 'bbmodel').map(f => f.name.split('/').pop());
   const assigned = figura.parts.filter(p => RIG_ROLES.includes(figRole(p))).length;
-  $('#figInfo').textContent = `${models.join(', ')} · ${figura.parts.length} กลุ่ม · ผูกกับร่างกาย ${assigned} กลุ่ม`;
+  $('#figInfo').textContent = `${models.join(', ')} · ${figura.parts.length} groups · ${assigned} linked to the body`;
   $('#figuraMode').value = state.figuraMode; $('#figuraFlip').checked = !!state.figuraFlip;
   $('#figHideBox').style.display = state.figuraMode === 'combine' ? '' : 'none';
   $$('[data-hide]').forEach(cb => cb.checked = !!state.figuraHideSkin?.[cb.dataset.hide]);
@@ -1735,11 +1739,11 @@ function renderFiguraUI() {
   const sw = figura.swing, script = useSwingScript();
   $('#figEngineRow').style.display = sw ? '' : 'none'; $('#figPhysEngine').value = state.figPhysEngine === 'chain' ? 'chain' : 'script';
   $('#figScriptInfo').textContent = sw
-    ? `พบสคริปต์ Swinging Physics: ${sw.handlers.length} ชิ้น (${sw.handlers.map(h => h.part.name).join(', ')}) · gravity ${sw.K.gravity} · friction ${sw.K.friction}` + (script ? ' — ใช้ค่าตามสคริปต์ “แรงเหวี่ยง” = คูณแรง (1 = เท่าในเกม)' : '')
-    : 'ใส่ไฟล์ .lua ของอวาตาร์ Figura (เช่น script.lua + swinging_physics.lua) ด้วยปุ่มเลือกไฟล์/โฟลเดอร์ เพื่อให้ผมแกว่งแบบเดียวกับในเกม';
+    ? `Found a Swinging Physics script: ${sw.handlers.length} parts (${sw.handlers.map(h => h.part.name).join(', ')}) · gravity ${sw.K.gravity} · friction ${sw.K.friction}` + (script ? '. Uses the script\'s values; “Swing when moving” scales the force (1 = same as in-game).' : '')
+    : 'Add the Figura avatar\'s .lua files (e.g. script.lua + swinging_physics.lua) with Choose files/folder to make hair swing just like in-game.';
   $$('[data-chainonly]').forEach(el => el.style.display = script ? 'none' : '');
   const offs = state.figuraOffsets || {};
-  $('#figParts').innerHTML = figura.parts.map((p, i) => `<div class="figpart" style="padding-left:${p.depth * 12}px"><span class="fsel${figOffSel === p.path ? ' sel' : ''}" data-fsel="${i}" title="คลิกเพื่อเลื่อนตำแหน่ง · ${esc(p.path)}">${esc(p.name)}${offs[p.path]?.some(v => v) ? ' ✥' : ''}</span><label class="physbox" title="แกว่งตามฟิสิกส์"><input type="checkbox" data-pp="${i}"${figPhys(p) ? ' checked' : ''}>〰</label><select data-fp="${i}">${Object.entries(FIG_ROLES).map(([k, v]) => `<option value="${k}"${figRole(p) === k ? ' selected' : ''}>${v}</option>`).join('')}</select></div>`).join('');
+  $('#figParts').innerHTML = figura.parts.map((p, i) => `<div class="figpart" style="padding-left:${p.depth * 12}px"><span class="fsel${figOffSel === p.path ? ' sel' : ''}" data-fsel="${i}" title="Click to move · ${esc(p.path)}">${esc(p.name)}${offs[p.path]?.some(v => v) ? ' ✥' : ''}</span><label class="physbox" title="Swings with physics"><input type="checkbox" data-pp="${i}"${figPhys(p) ? ' checked' : ''}>〰</label><select data-fp="${i}">${Object.entries(FIG_ROLES).map(([k, v]) => `<option value="${k}"${figRole(p) === k ? ' selected' : ''}>${v}</option>`).join('')}</select></div>`).join('');
   $$('[data-fp]').forEach(s => s.onchange = () => {
     const p = figura.parts[+s.dataset.fp]; state.figuraRoles ||= {}; state.figuraRoles[p.path] = s.value; save(); attachFigura(); renderFiguraUI();
   });
@@ -1755,7 +1759,7 @@ let figOffSel = null, figOffLabel = '';
 function selectFigOffset(path, label) { figOffSel = path; figOffLabel = label; renderFiguraUI(); }
 function fillFigOffset() {
   $('#figOffBox').style.display = figOffSel ? '' : 'none'; if (!figOffSel) return;
-  $('#figOffName').textContent = figOffSel === '*' ? 'ทั้งโมเดล' : 'กลุ่ม: ' + figOffLabel;
+  $('#figOffName').textContent = figOffSel === '*' ? 'Whole model' : 'Group: ' + figOffLabel;
   const o = state.figuraOffsets?.[figOffSel] || [0, 0, 0];
   ['figOffX', 'figOffY', 'figOffZ'].forEach((id, k) => { const el = $('#' + id); el.value = o[k]; el.parentElement.querySelector('output').textContent = (+o[k]).toFixed(1); });
 }
@@ -1766,7 +1770,7 @@ function fillFigOffset() {
   e.target.parentElement.querySelector('output').textContent = o[k].toFixed(1);
   save(); attachFigura();
 });
-$('#figOffWhole').onclick = () => selectFigOffset('*', 'ทั้งโมเดล');
+$('#figOffWhole').onclick = () => selectFigOffset('*', 'Whole model');
 $('#figOffReset').onclick = () => { if (!figOffSel) return; const o = { ...(state.figuraOffsets || {}) }; delete o[figOffSel]; state.figuraOffsets = o; save(); attachFigura(); renderFiguraUI(); };
 
 /* ============================ UI BINDINGS ============================ */
@@ -1816,8 +1820,8 @@ $('#talkFile').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   const url = await fileToDataURL(f); if (!(await decodeSkin(url))) return;
   state[talkTarget] = url; await refreshTalkSkins(); save();
-  toast({ talkSkin: 'ตั้งสกินปากอ้าแล้ว: ', blinkSkin: 'ตั้งสกินตาหลับแล้ว: ' }[talkTarget] + f.name
-    + (talkTarget === 'blinkSkin' ? ' — กด “ทดสอบกะพริบ” เพื่อดู' : ' — กด “ทดสอบพูด” เพื่อดู'));
+  toast({ talkSkin: 'Mouth-open skin set: ', blinkSkin: 'Eyes-closed skin set: ' }[talkTarget] + f.name
+    + (talkTarget === 'blinkSkin' ? '. Press “Test blink” to see it' : '. Press “Test talk” to see it'));
 };
 $('#btnTalkClear').onclick = async () => { state.talkSkin = null; await refreshTalkSkins(); save(); };
 bind('mirror', 'mirror'); bind('invertYaw', 'invertYaw'); bind('invertPitch', 'invertPitch'); bind('sensitivity', 'sensitivity'); bind('smoothing', 'smoothing'); bind('autoBlink', 'autoBlink');
@@ -1853,7 +1857,7 @@ $$('#quick [data-act]').forEach(b => b.onclick = () => doAction(b.dataset.act));
 function fileToDataURL(f) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); }); }
 $('#skinDrop').onclick = () => $('#skinFile').click();
 $('#skinFile').onchange = async e => { const f = e.target.files[0]; if (f) await loadSkinFile(f); e.target.value = ''; };
-async function loadSkinFile(f) { if (await setSkin(await fileToDataURL(f), { resetFace: true })) toast('โหลดสกินแล้ว: ' + f.name); }
+async function loadSkinFile(f) { if (await setSkin(await fileToDataURL(f), { resetFace: true })) toast('Skin loaded: ' + f.name); }
 $('#btnDefaultSkin').onclick = () => setSkin(makeDefaultSkin(), { resetFace: true });
 $('#btnSaveAvatar').onclick = () => { const { view, ...rest } = state; download(new Blob([JSON.stringify(rest)], { type: 'application/json' }), 'avatar.cubecast.json'); };
 $('#btnLoadAvatar').onclick = () => $('#avatarFile').click();
@@ -1862,9 +1866,9 @@ async function loadAvatarFile(f) {
   try { const data = JSON.parse(await f.text()); Object.assign(state, data); state.hotkeys = { ...DEFAULT_HOTKEYS, ...(data.hotkeys || {}) };
     state.expressions = (data.expressions || DEFAULT_EXPRS()).map(e => ({ ...EXPR_BASE, ...e }));
     dropWideMouth(state); save(); setTimeout(() => location.reload(), 300);
-  } catch { toast('ไฟล์อวาตาร์ไม่ถูกต้อง'); }
+  } catch { toast('That avatar file isn\'t valid'); }
 }
-$('#btnReset').onclick = () => { if (confirm('รีเซ็ตการตั้งค่าทั้งหมด รวมถึงสกินและอารมณ์ที่สร้างไว้?')) { localStorage.removeItem(LS_KEY); location.reload(); } };
+$('#btnReset').onclick = () => { if (confirm('Reset all settings, including your skin and expressions?')) { localStorage.removeItem(LS_KEY); location.reload(); } };
 // drag & drop anywhere
 let dragDepth = 0;
 addEventListener('dragenter', e => { e.preventDefault(); dragDepth++; $('#dropOverlay').classList.add('on'); });
@@ -1882,7 +1886,7 @@ addEventListener('drop', async e => {
 let selEx = state.expressions[0]?.id;
 const keyLabel = k => k ? k.replace(/Key|Digit/g, '').replace('Arrow', '').replace(/\+/g, '+') : '—';
 function renderExprList() {
-  $('#exList').innerHTML = state.expressions.map(e => `<div class="exitem"><button class="name ${e.id === selEx ? 'on' : ''}" data-sel="${e.id}">${esc(e.name)}</button><span class="key">${e.key ? `<kbd>${keyLabel(e.key)}</kbd>` : ''}</span><button class="trig" data-ex="${e.id}">${{ toggle: 'สลับ', hold: 'กดค้าง', once: 'ครั้งเดียว' }[e.mode]}</button></div>`).join('');
+  $('#exList').innerHTML = state.expressions.map(e => `<div class="exitem"><button class="name ${e.id === selEx ? 'on' : ''}" data-sel="${e.id}">${esc(e.name)}</button><span class="key">${e.key ? `<kbd>${keyLabel(e.key)}</kbd>` : ''}</span><button class="trig" data-ex="${e.id}">${{ toggle: 'Toggle', hold: 'Hold', once: 'Once' }[e.mode]}</button></div>`).join('');
   $('#quickEx').innerHTML = state.expressions.slice(0, 8).map(e => `<button data-ex="${e.id}">${esc(e.name)}</button>`).join('');
   $$('[data-sel]').forEach(b => b.onclick = () => { selEx = b.dataset.sel; renderExprList(); fillExEditor(); });
   $$('[data-ex]').forEach(b => {
@@ -1912,7 +1916,7 @@ for (const [id, k] of Object.entries(EXF)) {
     if (k === 'name' || k === 'mode') renderExprList(); save();
   });
 }
-$('#btnAddExpr').onclick = () => { const e = { ...EXPR_BASE, id: 'x' + Date.now().toString(36), name: 'อารมณ์ใหม่' }; state.expressions.push(e); selEx = e.id; renderExprList(); fillExEditor(); save(); };
+$('#btnAddExpr').onclick = () => { const e = { ...EXPR_BASE, id: 'x' + Date.now().toString(36), name: 'New expression' }; state.expressions.push(e); selEx = e.id; renderExprList(); fillExEditor(); save(); };
 $('#btnDelExpr').onclick = () => { state.expressions = state.expressions.filter(e => e.id !== selEx); activeEx.delete(selEx); selEx = state.expressions[0]?.id; renderExprList(); fillExEditor(); save(); };
 $('#btnClearExpr').onclick = () => doAction('clearExpr');
 $('#exKey').onclick = () => startRecording(combo => { const ex = exprById(selEx); if (ex) { ex.key = combo; fillExEditor(); renderExprList(); save(); } }, $('#exKey'));
@@ -1920,7 +1924,7 @@ $('#exKey').onclick = () => startRecording(combo => { const ex = exprById(selEx)
 /* ---------- hotkeys ---------- */
 let recording = null;
 function comboOf(e) { const p = []; if (e.ctrlKey) p.push('Ctrl'); if (e.altKey) p.push('Alt'); if (e.shiftKey) p.push('Shift'); p.push(e.code); return p.join('+'); }
-function startRecording(cb, btn) { recording = { cb, btn }; btn.textContent = 'กดคีย์…'; btn.classList.add('on'); }
+function startRecording(cb, btn) { recording = { cb, btn }; btn.textContent = 'Press a key…'; btn.classList.add('on'); }
 function renderHotkeys() {
   $('#hkTable').innerHTML = Object.keys(DEFAULT_HOTKEYS).map(a => `<tr><td>${ACTION_NAMES[a]}</td><td><button data-hk="${a}">${keyLabel(state.hotkeys[a])}</button></td></tr>`).join('');
   $$('[data-hk]').forEach(b => b.onclick = () => startRecording(c => { state.hotkeys[b.dataset.hk] = c; renderHotkeys(); save(); }, b));
@@ -1943,7 +1947,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { const id = heldExpr.get(e.code); if (id) { heldExpr.delete(e.code); if (exprById(id)?.mode === 'hold') triggerExpr(id, 'up'); } });
 
 /* ---------- stage mode ---------- */
-function setStageMode(on) { document.body.classList.toggle('stage-mode', on); if (on) toast('โหมดเวที — กด Esc หรือดับเบิลคลิกเพื่อออก', 2000); }
+function setStageMode(on) { document.body.classList.toggle('stage-mode', on); if (on) toast('Stage mode: press Esc or double-click to leave', 2000); }
 $('#btnStage').onclick = $('#btnStage2').onclick = () => setStageMode(true);
 stageEl.addEventListener('dblclick', () => document.body.classList.contains('stage-mode') && setStageMode(false));
 
@@ -1969,7 +1973,7 @@ $('#modalClose').onclick = () => $('#modal').classList.remove('on');
 $('#btnEmote').onclick = () => {
   if (!avatar) return; const big = snapshot(448, 448, 'head'); const tag = [...activeEx.keys()].map(id => exprById(id)?.name).join('-') || 'neutral';
   const items = [112, 56, 28].map(s => ({ s, url: canvasTo(big, s) }));
-  showModal(`<h3 style="margin-top:0">อิโมต (${esc(tag)})</h3><div class="thumbs">${items.map(i => `<figure><img src="${i.url}" width="${i.s}" height="${i.s}"><a href="${i.url}" download="emote_${i.s}.png" style="color:var(--acc)">${i.s}px ⬇</a></figure>`).join('')}</div><p class="hint">ตั้งอารมณ์ (เช่น ดีใจ/เขิน) ก่อนกดสร้าง เพื่อได้อิโมตหลายแบบ</p>`);
+  showModal(`<h3 style="margin-top:0">Emotes (${esc(tag)})</h3><div class="thumbs">${items.map(i => `<figure><img src="${i.url}" width="${i.s}" height="${i.s}"><a href="${i.url}" download="emote_${i.s}.png" style="color:var(--acc)">${i.s}px ⬇</a></figure>`).join('')}</div><p class="hint">Turn on an expression (e.g. Happy or Shy) before making emotes to get different ones.</p>`);
 };
 $('#btnFullBody').onclick = () => { if (avatar) download(snapshot(1024, 1024, 'body').toDataURL('image/png'), 'avatar_fullbody.png'); };
 $('#btnThumb').onclick = () => {
