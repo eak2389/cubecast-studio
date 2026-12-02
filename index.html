@@ -1,0 +1,1997 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CubeCast Studio — Block VTuber</title>
+<style>
+:root{
+  --bg:#0e1015;--panel:#161922;--panel2:#1e2230;--panel3:#262b3b;--line:#2a2f3e;
+  --text:#e9ebf2;--mute:#8b91a5;--acc:#8aa4ff;--acc-ink:#0b0e18;--warm:#ffb86b;--ok:#4ade80;--bad:#f87171;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+  font:14px/1.45 "Noto Sans Thai","Leelawadee UI","Segoe UI",system-ui,sans-serif}
+#app{display:flex;height:100vh}
+aside{width:372px;flex:none;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.brand{padding:14px 16px 12px;display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line)}
+.logo{width:30px;height:30px;border-radius:7px;display:grid;grid-template-columns:repeat(3,1fr);overflow:hidden;flex:none}
+.logo i{display:block}
+.brand b{font-size:15px;letter-spacing:.01em}
+.brand small{display:block;color:var(--mute);font-size:11.5px;margin-top:-2px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:8px;border-bottom:1px solid var(--line)}
+.tabs button{display:flex;align-items:center;gap:6px;padding:7px 8px;font-size:12.5px;border-radius:8px;background:transparent;border:1px solid transparent;color:var(--mute);text-align:left;white-space:nowrap}
+.tabs button .ic{font-size:14px;line-height:1;filter:saturate(.85)}
+.tabs button:hover{color:var(--text);background:var(--panel2)}
+.tabs button.on{color:var(--text);background:#232b45;border-color:var(--acc)}
+.panes{overflow:auto;flex:1;padding:6px 16px 40px}
+.tab{display:none}.tab.on{display:block}
+h3{font-size:12.5px;color:var(--text);margin:20px 0 8px;font-weight:600;display:flex;align-items:center;gap:8px}
+h3::after{content:"";flex:1;height:1px;background:var(--line)}
+a{color:var(--acc)}
+details.adv{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:2px 12px;margin:12px 0}
+details.adv>summary{color:var(--mute);font-size:12.5px;padding:8px 0;list-style:none;display:flex;align-items:center;gap:6px}
+details.adv>summary::-webkit-details-marker{display:none}
+details.adv>summary::before{content:"▸";transition:transform .15s}
+details.adv[open]>summary::before{transform:rotate(90deg)}
+details.adv[open]>summary{color:var(--text)}
+details.adv[open]{padding-bottom:8px}
+.steps{padding:10px 12px 6px;margin-top:12px}
+.steps-title{display:block;font-size:13px;margin-bottom:4px}
+.step{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line)}
+.step:first-of-type{border-top:none}
+.step .num{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--panel3);color:var(--mute);flex:none}
+.step .txt{flex:1;min-width:0;font-size:13px;display:flex;flex-direction:column}
+.step .txt small{color:var(--mute);font-size:11.5px}
+.step button{padding:5px 10px;font-size:12px;flex:none}
+.step.done .num{background:var(--ok);color:#06210f}
+.step.done .num::before{content:"✓"}.step.done .num{font-size:0}.step.done .num::before{font-size:13px}
+.step.next .num{background:var(--acc);color:var(--acc-ink)}
+.step.next button{background:var(--acc);color:var(--acc-ink);border-color:transparent;font-weight:600}
+p.hint{color:var(--mute);font-size:12.5px;margin:6px 0}
+.row{display:flex;align-items:center;gap:8px;margin:7px 0}
+.row>label:first-child,.row>.lbl{flex:1;min-width:0}
+.row output{width:40px;text-align:right;color:var(--mute);font-variant-numeric:tabular-nums;font-size:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
+button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font:inherit;font-size:13px;cursor:pointer;transition:background .12s,border-color .12s}
+button:hover{border-color:#3e465c;background:var(--panel3)}
+button:active{transform:translateY(1px)}
+button.primary{background:var(--acc);color:var(--acc-ink);border-color:transparent;font-weight:600}
+button.primary:hover{filter:brightness(1.08)}
+button.on{background:#28335a;border-color:var(--acc)}
+button.danger{color:#ffb4b4}
+button:disabled{opacity:.45;cursor:default}
+select,input[type=text],input[type=number]{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:6px 8px;font:inherit;font-size:13px}
+select{max-width:170px}
+input[type=range]{flex:1.25;accent-color:var(--acc);min-width:0}
+input[type=checkbox]{accent-color:var(--acc);width:16px;height:16px}
+input[type=color]{width:34px;height:26px;border:1px solid var(--line);border-radius:6px;background:none;padding:1px;cursor:pointer}
+.seg{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:3px;gap:3px}
+.seg button{flex:1;border:none;background:transparent;padding:6px 4px;color:var(--mute)}
+.seg button.on{background:var(--panel3);color:var(--text);box-shadow:inset 0 0 0 1px var(--acc)}
+.drop{border:1.5px dashed #3a4157;border-radius:12px;padding:16px;text-align:center;color:var(--mute);cursor:pointer;margin-top:12px}
+.drop:hover{border-color:var(--acc);color:var(--text)}
+.drop b{color:var(--text)}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0}
+.meter{height:8px;background:#0b0d12;border-radius:5px;overflow:hidden;position:relative;flex:1}
+.meter i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#4ade80,#facc15,#f87171);width:0}
+.meter b{position:absolute;top:-2px;bottom:-2px;width:2px;background:#fff}
+#faceCanvas{display:block;margin:8px auto;image-rendering:pixelated;border-radius:8px;cursor:crosshair;touch-action:none;border:1px solid var(--line)}
+.talkslot{display:flex;gap:10px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px;margin:6px 0}
+.talkslot canvas{image-rendering:pixelated;border-radius:6px;flex:none;background:conic-gradient(#2a2e3a 25%,#20232d 0 50%,#2a2e3a 0 75%,#20232d 0);background-size:12px 12px}
+.talkslot .info{flex:1;min-width:0;display:flex;flex-direction:column;font-size:13px}
+.talkslot .info span{color:var(--mute);font-size:12px}
+.talkslot .info small{color:var(--mute);font-weight:400}
+.talkslot button{padding:6px 9px}
+details summary{cursor:pointer;font-size:13px;padding:4px 0;color:var(--text)}
+#figParts{max-height:300px;overflow:auto;margin-top:4px}
+.figpart{display:flex;gap:6px;align-items:center;font-size:12.5px;margin:3px 0}
+.figpart span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.figpart select{max-width:118px;font-size:12px;padding:3px 5px}
+.fsel{cursor:pointer;border-radius:4px;padding:1px 3px}
+.fsel:hover{background:var(--panel3)}
+.fsel.sel{background:#28335a;outline:1px solid var(--acc)}
+.physbox{display:flex;align-items:center;gap:1px;color:var(--mute);font-size:12px;cursor:pointer}
+.physbox input{width:13px;height:13px}
+.legend{display:flex;flex-wrap:wrap;gap:6px}
+.legend button{display:flex;align-items:center;gap:6px;font-size:12px;padding:5px 8px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.exlist{display:flex;flex-direction:column;gap:5px}
+.exitem{display:flex;gap:6px;align-items:center}
+.exitem .name{flex:1;text-align:left}
+.exitem .key{font-size:11px;color:var(--mute);min-width:44px;text-align:right}
+.exitem button.trig{width:64px}
+kbd{font:11.5px ui-monospace,Consolas,monospace;background:#0b0d12;border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:#cdd3e4}
+table.hk{width:100%;border-collapse:collapse}
+table.hk td{padding:5px 0;border-bottom:1px solid var(--line)}
+table.hk td:last-child{text-align:right}
+table.hk button{min-width:96px;font-size:12px;padding:5px 8px}
+main{flex:1;position:relative;min-width:0;overflow:hidden}
+#stage{position:absolute;inset:0;background-color:#1b1e27;
+  background-image:conic-gradient(#20242f 25%,#1a1d26 0 50%,#20242f 0 75%,#1a1d26 0);background-size:28px 28px;background-position:center}
+#stage canvas{display:block;width:100%;height:100%}
+.chips{position:absolute;top:12px;left:12px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
+.chip{background:rgba(14,16,21,.78);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:12px;display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:#555}
+.dot.ok{background:var(--ok);box-shadow:0 0 8px var(--ok)}.dot.warn{background:var(--warm)}.dot.bad{background:var(--bad)}
+.quick{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:6px;align-items:center;background:rgba(14,16,21,.82);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:14px;padding:6px;max-width:calc(100% - 24px);overflow-x:auto}
+.quick button{white-space:nowrap;font-size:12.5px;padding:6px 10px}
+.quick .sep{width:1px;align-self:stretch;background:var(--line);margin:0 2px}
+.topright{position:absolute;top:12px;right:12px;display:flex;gap:6px}
+#dropOverlay{position:fixed;inset:0;background:rgba(10,12,20,.75);display:none;place-items:center;z-index:50;font-size:22px;border:3px dashed var(--acc)}
+#dropOverlay.on{display:grid}
+#toast{position:fixed;bottom:22px;right:22px;background:var(--panel3);border:1px solid var(--line);padding:10px 14px;border-radius:10px;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none;z-index:60;max-width:360px}
+#toast.on{opacity:1;transform:none}
+.modal{position:fixed;inset:0;background:rgba(5,6,10,.7);display:none;place-items:center;z-index:70}
+.modal.on{display:grid}
+.modal .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;max-width:640px;width:calc(100% - 40px)}
+.thumbs{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap;margin:12px 0}
+.thumbs figure{margin:0;text-align:center;font-size:12px;color:var(--mute)}
+.thumbs img{display:block;background:conic-gradient(#2a2e3a 25%,#20232d 0 50%,#2a2e3a 0 75%,#20232d 0);background-size:14px 14px;border-radius:6px;margin-bottom:4px}
+/* stage mode: only the avatar */
+body.stage-mode aside,body.stage-mode .quick,body.stage-mode .chips,body.stage-mode .topright{display:none}
+body.stage-mode.bg-transparent,body.stage-mode.bg-transparent #stage{background:transparent!important}
+body.stage-mode.bg-transparent{background:transparent}
+body.stage-mode main{cursor:none}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="app">
+<aside>
+  <div class="brand">
+    <div class="logo"><i style="background:#8aa4ff"></i><i style="background:#6b86e6"></i><i style="background:#8aa4ff"></i><i style="background:#ffb86b"></i><i style="background:#e9b48f"></i><i style="background:#ffb86b"></i><i style="background:#4a5aa0"></i><i style="background:#8aa4ff"></i><i style="background:#4a5aa0"></i></div>
+    <div><b>CubeCast Studio</b><small>สกินบล็อก → อวาตาร์ VTuber 3D</small></div>
+  </div>
+  <nav class="tabs">
+    <button data-tab="skin" class="on"><span class="ic">🧍</span>สกิน</button>
+    <button data-tab="model"><span class="ic">🧊</span>โมเดล 3D</button>
+    <button data-tab="face"><span class="ic">🙂</span>ตา/ปาก</button>
+    <button data-tab="track"><span class="ic">📷</span>กล้อง/ไมค์</button>
+    <button data-tab="expr"><span class="ic">😊</span>อารมณ์</button>
+    <button data-tab="acc"><span class="ic">🦊</span>หู/หาง</button>
+    <button data-tab="stage"><span class="ic">🎬</span>ฉาก/OBS</button>
+    <button data-tab="keys"><span class="ic">⌨️</span>ปุ่มลัด</button>
+    <button data-tab="export"><span class="ic">💾</span>บันทึก</button>
+  </nav>
+  <div class="panes">
+
+  <!-- SKIN -->
+  <section class="tab on" id="tab-skin">
+    <div class="card steps" id="quickStart">
+      <b class="steps-title">เริ่มใช้งานใน 4 ขั้น</b>
+      <div class="step" id="qsSkin"><span class="num">1</span><div class="txt">เลือกสกิน<small>ไฟล์ PNG ของ Minecraft</small></div><button data-qs="skin">เลือก…</button></div>
+      <div class="step" id="qsCam"><span class="num">2</span><div class="txt">เปิดกล้อง<small>ให้ตัวละครขยับตามหน้าคุณ</small></div><button data-qs="cam">เปิด</button></div>
+      <div class="step" id="qsCalib"><span class="num">3</span><div class="txt">มองตรงแล้วปรับศูนย์<small>ปุ่มลัด <kbd>C</kbd></small></div><button data-qs="calib">ปรับศูนย์</button></div>
+      <div class="step" id="qsStage"><span class="num">4</span><div class="txt">เข้าโหมดเวที<small>ซ่อนเมนูไว้จับภาพใน OBS</small></div><button data-qs="stage">เข้า</button></div>
+    </div>
+    <h3>ไฟล์สกิน</h3>
+    <div class="drop" id="skinDrop"><b>เปิดไฟล์สกิน PNG</b><br>หรือลากไฟล์มาวางที่ไหนก็ได้<br><span style="font-size:12px">รองรับ 64×64, 64×32 (แบบเก่า) และ HD 128–2048</span></div>
+    <input type="file" id="skinFile" accept="image/png" hidden>
+    <div class="row"><button id="btnDefaultSkin" style="flex:1">ใช้สกินตัวอย่าง</button></div>
+    <p class="hint" id="skinInfo"></p>
+    <h3>รูปร่าง</h3>
+    <div class="row"><label>ขนาดแขน</label><select id="model"><option value="auto">อัตโนมัติ</option><option value="classic">ปกติ (4px)</option><option value="slim">เรียว (3px)</option></select></div>
+    <div class="row"><label>ชั้นนอก (หมวก/เสื้อคลุม)</label><select id="layerMode"><option value="flat">แผ่นแบน</option><option value="voxel">วอกเซล 3D</option><option value="off">ซ่อน</option></select></div>
+    <p class="hint">มีโมเดล Figura / Blockbench (ผม เปีย ฯลฯ)? ไปที่แท็บ <a href="#" data-goto="model">🧊 โมเดล 3D</a></p>
+  </section>
+
+  <!-- FIGURA MODEL -->
+  <section class="tab" id="tab-model">
+    <p class="hint">เปิดไฟล์ <kbd>.bbmodel</kbd> ของ Figura / Blockbench (เลือกไฟล์ .png และ .lua ที่ใช้คู่กันมาด้วยได้) หรือเลือกทั้งโฟลเดอร์อวาตาร์ — หัว ตัว แขน ขา จะขยับตามกล้องให้เอง</p>
+    <div class="grid2"><button id="btnFigFiles" class="primary">เลือกไฟล์…</button><button id="btnFigFolder">เลือกโฟลเดอร์…</button></div>
+    <input type="file" id="figFiles" accept=".bbmodel,.png,.lua" multiple hidden>
+    <input type="file" id="figFolder" webkitdirectory multiple hidden>
+    <p class="hint" id="figEmpty">ยังไม่ได้เปิดโมเดล — ถ้าไม่มี ใช้แค่สกินก็ได้</p>
+    <div id="figBox" style="display:none">
+      <div class="card"><p class="hint" id="figInfo" style="margin:0"></p></div>
+      <h3>การแสดงผล</h3>
+      <div class="row"><label>โมเดลกับสกิน</label><select id="figuraMode"><option value="combine">ใช้ร่วมกับสกิน</option><option value="replace">แทนสกินทั้งหมด</option><option value="off">ปิดโมเดล</option></select></div>
+      <div id="figHideBox">
+        <p class="hint" style="margin-bottom:2px">ซ่อนส่วนของสกินที่โมเดลมีอยู่แล้ว (กันซ้อนกัน)</p>
+        <div class="grid3">
+          <label><input type="checkbox" data-hide="head"> หัว</label>
+          <label><input type="checkbox" data-hide="body"> ลำตัว</label>
+          <label><input type="checkbox" data-hide="arms"> แขน</label>
+          <label><input type="checkbox" data-hide="legs"> ขา</label>
+          <label><input type="checkbox" data-hide="outer"> ชั้นนอก</label>
+        </div>
+      </div>
+      <div class="row"><label><input type="checkbox" id="figuraFlip"> โมเดลหันผิดด้าน → กลับหน้า-หลัง</label></div>
+
+      <h3>ฟิสิกส์ (ผม เปีย หาง ริบบิ้น)</h3>
+      <div class="row"><label><input type="checkbox" id="figPhysOn"> ให้แกว่งได้</label></div>
+      <div class="row" id="figEngineRow"><label>แบบการแกว่ง</label><select id="figPhysEngine"><option value="script">ตามสคริปต์ Figura (เหมือนในเกม)</option><option value="chain">โซ่นุ่ม (ของแอป)</option></select></div>
+      <p class="hint" id="figScriptInfo"></p>
+      <div class="row"><label>ไหวเบา ๆ ตอนอยู่นิ่ง</label><input type="range" id="figPhysIdle" min="0" max="2" step="0.05"><output></output></div>
+      <div class="row"><label>แรงเหวี่ยงตอนขยับ</label><input type="range" id="figPhysInertia" min="0" max="3" step="0.05"><output></output></div>
+      <details class="adv" data-chainonly><summary>ปรับโซ่นุ่มละเอียด</summary>
+        <div class="row"><label><input type="checkbox" id="figPhysCollide"> กันทะลุตัว</label></div>
+        <div class="row"><label><input type="checkbox" id="figPhysSoft"> โค้งงอได้ (ปลายสะบัด โคนติดแน่น)</label></div>
+        <div class="row"><label>ความพลิ้วปลาย</label><input type="range" id="figPhysTip" min="0" max="1.5" step="0.05"><output></output></div>
+        <div class="row"><label>ความแข็ง</label><input type="range" id="figPhysStiff" min="0.2" max="3" step="0.05"><output></output></div>
+        <div class="row"><label>แรงโน้มถ่วง</label><input type="range" id="figPhysGravity" min="0" max="1.5" step="0.05"><output></output></div>
+        <p class="hint">เลือกกลุ่มที่จะแกว่งได้ด้วยช่อง 〰 ใน “กลุ่มในโมเดล” ด้านล่าง</p>
+        <div class="row"><button id="btnPhysReset" style="flex:1">คืนค่าการเลือกกลุ่มที่แกว่ง</button></div>
+      </details>
+
+      <details class="adv"><summary>กลุ่มในโมเดล (<span id="figCount">0</span>) — ตาหลับ ปากอ้า แกว่ง</summary>
+        <p class="hint">ตั้งกลุ่มตาหลับเป็น “แสดงตอนหลับตา”, กลุ่มปากอ้าเป็น “แสดงตอนพูด” · คลิกชื่อกลุ่มเพื่อเลื่อนตำแหน่ง</p>
+        <div id="figParts"></div>
+      </details>
+      <details class="adv"><summary>เลื่อนตำแหน่ง</summary>
+        <p class="hint">คลิกชื่อกลุ่มใน “กลุ่มในโมเดล” หรือกดปุ่มนี้ แล้วเลื่อนซ้าย-ขวา ขึ้น-ลง หน้า-หลัง</p>
+        <div class="row"><button id="figOffWhole" style="flex:1">เลื่อนทั้งโมเดล</button></div>
+        <div class="card" id="figOffBox" style="display:none">
+          <div class="row"><b id="figOffName" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></b><button id="figOffReset">รีเซ็ต</button></div>
+          <div class="row"><label>ซ้าย ↔ ขวา</label><input type="range" id="figOffX" min="-6" max="6" step="0.1"><output></output></div>
+          <div class="row"><label>ลง ↕ ขึ้น</label><input type="range" id="figOffY" min="-6" max="6" step="0.1"><output></output></div>
+          <div class="row"><label>หลัง ↔ หน้า</label><input type="range" id="figOffZ" min="-6" max="6" step="0.1"><output></output></div>
+        </div>
+      </details>
+      <div class="row"><button id="btnFigRemove" class="danger" style="flex:1">ลบโมเดล</button></div>
+    </div>
+    <p class="hint">สคริปต์ Lua: รองรับ Swinging Physics (swingBody / swingOnHead) — สคริปต์อื่นและแอนิเมชันของ Figura ยังไม่รองรับ</p>
+  </section>
+
+  <!-- FACE -->
+  <section class="tab" id="tab-face">
+    <p class="hint">ระบายบนหน้า 8×8 ว่าช่องไหนคือตาและปาก — ช่องเหล่านี้จะเปลี่ยนสีตอนกะพริบตาและพูด (ระบาย “น้ำตา” ตรงที่อยากให้น้ำตาไหล)</p>
+    <canvas id="faceCanvas" width="256" height="256"></canvas>
+    <div class="legend" id="brushes">
+      <button data-brush="1" class="on"><i style="background:#38bdf8"></i>ตาซ้ายจอ</button>
+      <button data-brush="2"><i style="background:#a78bfa"></i>ตาขวาจอ</button>
+      <button data-brush="3"><i style="background:#f87171"></i>ปาก</button>
+      <button data-brush="5"><i style="background:#5eead4"></i>น้ำตา</button>
+      <button data-brush="0"><i style="background:#555;outline:1px solid #888"></i>ลบ</button>
+    </div>
+    <div class="row"><label><input type="checkbox" id="faceMirror" checked> วาดสะท้อนซ้าย-ขวา</label></div>
+    <div class="grid3"><button id="btnAutoFace">หาให้อัตโนมัติ</button><button id="btnUndoFace">ย้อนกลับ</button><button id="btnRedoFace">ทำซ้ำ</button></div>
+    <div class="grid2"><button id="btnTestBlink">▶ ทดสอบกะพริบ</button><button id="btnTestTalk">▶ ทดสอบพูด</button></div>
+    <h3>สี</h3>
+    <div class="row"><label>สีในปาก</label><input type="color" id="mouthColor"></div>
+    <div class="row"><label><input type="checkbox" id="lidAuto"> สีเปลือกตาอัตโนมัติ</label><input type="color" id="lidColor"></div>
+    <h3>สกินสลับ (ทางเลือก)</h3>
+    <p class="hint">มีสกินที่วาดตาหลับ / ปากอ้าไว้แล้ว? ใส่ตรงนี้ แอปจะสลับไปใช้แทนการระบายสีด้านบน</p>
+    <div class="talkslot"><canvas id="blinkThumb" width="48" height="48"></canvas><div class="info"><b>ตาหลับ (กะพริบ)</b><span id="blinkName">ยังไม่ได้เลือก</span></div><button id="btnBlinkSkin">เลือก…</button><button id="btnBlinkClear" title="ลบ">✕</button></div>
+    <div class="talkslot"><canvas id="talkThumb" width="48" height="48"></canvas><div class="info"><b>ปากอ้า</b><span id="talkName">ยังไม่ได้เลือก</span></div><button id="btnTalkSkin">เลือก…</button><button id="btnTalkClear" title="ลบ">✕</button></div>
+    <input type="file" id="talkFile" accept="image/png" hidden>
+    <div class="row"><label>สลับเฉพาะ</label><select id="talkScope"><option value="face">หน้า (ด้านหน้าหัว)</option><option value="whole">ทั้งสกิน</option></select></div>
+  </section>
+
+  <!-- TRACKING -->
+  <section class="tab" id="tab-track">
+    <h3>ตัวละครขยับตาม</h3>
+    <div class="seg" id="trackSeg"><button data-mode="camera">📷 กล้อง</button><button data-mode="demo">เดโม</button><button data-mode="off">อยู่นิ่ง</button></div>
+    <div id="camBox" class="card" style="display:none">
+      <div class="grid2"><button id="btnCam" class="primary">เริ่มกล้อง</button><button id="btnCalib" title="ปุ่มลัด C">ปรับศูนย์</button></div>
+      <p class="hint" id="camStatus">ภาพจากกล้องประมวลผลในเครื่องนี้เท่านั้น ไม่ถูกส่งออกหรือบันทึก</p>
+      <div class="row"><label>กล้อง</label><select id="camSelect"><option value="">ค่าเริ่มต้น</option></select></div>
+    </div>
+    <h3>ทิศทาง</h3>
+    <p class="hint" style="margin-top:0">ตัวละครขยับกลับด้านกับคุณ? ติ๊กช่องที่ตรงกัน</p>
+    <div class="row"><label><input type="checkbox" id="mirror"> โหมดกระจก (เหมือนส่องกระจก)</label></div>
+    <div class="row"><label><input type="checkbox" id="invertYaw"> กลับทิศหันซ้าย-ขวา</label></div>
+    <div class="row"><label><input type="checkbox" id="invertPitch"> กลับทิศเงย-ก้ม</label></div>
+    <div class="row"><label>ความไวการหัน</label><input type="range" id="sensitivity" min="0.3" max="2" step="0.05"><output></output></div>
+    <div class="row"><label>ความนุ่มนวล</label><input type="range" id="smoothing" min="0" max="0.95" step="0.05"><output></output></div>
+    <h3>ไมโครโฟน</h3>
+    <div class="row"><button id="btnMic" style="flex:1">เปิดไมโครโฟน</button></div>
+    <div class="row"><span class="lbl" style="flex:none;width:52px">ระดับ</span><div class="meter"><i id="micBar"></i><b id="micThr"></b></div></div>
+    <p class="hint" style="margin-top:0">เส้นขาว = เกณฑ์ เสียงดังเกินเส้นนี้ปากจะขยับ</p>
+    <div class="row"><label>เกณฑ์เสียง</label><input type="range" id="micThreshold" min="0.005" max="0.2" step="0.005"><output></output></div>
+    <div class="row"><label><input type="checkbox" id="micMouth"> ขยับปากตามเสียง</label></div>
+    <div class="row"><label><input type="checkbox" id="voiceHop"> เด้งเมื่อเริ่มพูด</label></div>
+    <details class="adv"><summary>กะพริบตา และโหมดไม่อยู่</summary>
+      <div class="row"><label><input type="checkbox" id="autoBlink"> กะพริบตาเองเมื่อไม่ใช้กล้อง</label></div>
+      <div class="row"><label><input type="checkbox" id="awayEnabled"> หลับเมื่อไม่เห็นหน้า</label></div>
+      <div class="row"><label>หลังจาก (วินาที)</label><input type="range" id="awaySeconds" min="2" max="60" step="1"><output></output></div>
+    </details>
+  </section>
+
+  <!-- EXPRESSIONS -->
+  <section class="tab" id="tab-expr">
+    <p class="hint">กดชื่อเพื่อแก้ไข กดปุ่มขวาเพื่อสั่งอารมณ์ — <b>สลับ</b> เปิดค้าง, <b>กดค้าง</b> ทำงานเฉพาะตอนกด, <b>ครั้งเดียว</b> 1.5 วินาที</p>
+    <div class="exlist" id="exList"></div>
+    <div class="grid2"><button id="btnAddExpr">+ อารมณ์ใหม่</button><button id="btnClearExpr">ล้างอารมณ์ที่เปิดอยู่</button></div>
+    <div class="card" id="exEditor">
+      <div class="row"><label>ชื่อ</label><input type="text" id="exName" style="width:170px"></div>
+      <div class="row"><label>ตาซ้ายจอ</label><select id="exEyeA"><option value="track">ตามการติดตาม</option><option value="open">ลืม</option><option value="closed">หลับ</option></select></div>
+      <div class="row"><label>ตาขวาจอ</label><select id="exEyeB"><option value="track">ตามการติดตาม</option><option value="open">ลืม</option><option value="closed">หลับ</option></select></div>
+      <div class="row"><label>ปาก</label><select id="exMouth"><option value="track">ตามการติดตาม</option><option value="closed">ปิด</option><option value="open">อ้า</option></select></div>
+      <div class="grid2">
+        <label><input type="checkbox" id="exBlush"> แก้มแดง</label>
+        <label><input type="checkbox" id="exTears"> น้ำตา</label>
+        <label><input type="checkbox" id="exSweat"> เหงื่อตก</label>
+        <label><input type="checkbox" id="exAnger"> โกรธ (💢)</label>
+      </div>
+      <div class="row"><label>เงย ← → ก้ม</label><input type="range" id="exPitch" min="-0.4" max="0.5" step="0.02"><output></output></div>
+      <div class="row"><label>เอียงหัว</label><input type="range" id="exRoll" min="-0.4" max="0.4" step="0.02"><output></output></div>
+      <div class="row"><label>การทำงาน</label><select id="exMode"><option value="toggle">สลับ</option><option value="hold">กดค้าง</option><option value="once">ครั้งเดียว</option></select></div>
+      <div class="row"><label>ปุ่มลัด</label><button id="exKey" style="min-width:110px">—</button></div>
+      <div class="row"><button id="btnDelExpr" class="danger" style="flex:1">ลบอารมณ์นี้</button></div>
+    </div>
+  </section>
+
+  <!-- ACCESSORIES -->
+  <section class="tab" id="tab-acc">
+    <div class="row"><label>หู</label><select id="ears"><option value="none">ไม่มี</option><option value="cat">แมว</option><option value="fox">จิ้งจอก</option><option value="wolf">หมาป่า</option><option value="bunny">กระต่าย</option><option value="bear">หมี</option></select></div>
+    <div class="row"><label>หาง</label><select id="tail"><option value="none">ไม่มี</option><option value="cat">แมว</option><option value="fox">จิ้งจอก</option><option value="wolf">หมาป่า</option><option value="bunny">กระต่าย</option><option value="bear">หมี</option></select></div>
+    <h3>สี</h3>
+    <div class="row"><label><input type="checkbox" id="accMatchHair"> ใช้สีเดียวกับผม</label></div>
+    <div class="row"><label>สีหลัก</label><input type="color" id="accColor"></div>
+    <div class="row"><label>ด้านในหู</label><input type="color" id="accInner"></div>
+    <div class="row"><label>ปลาย</label><input type="color" id="accTip"></div>
+    <h3>รูปทรง</h3>
+    <div class="row"><label>ขนาดหู</label><input type="range" id="earSize" min="0.5" max="1.6" step="0.05"><output></output></div>
+    <div class="row"><label>ระยะห่างหู</label><input type="range" id="earSpread" min="0.6" max="1.4" step="0.05"><output></output></div>
+    <div class="row"><label>ความยาวหาง</label><input type="range" id="tailLen" min="0.5" max="1.8" step="0.05"><output></output></div>
+    <div class="row"><label>ความเด้ง</label><input type="range" id="physics" min="0" max="2" step="0.05"><output></output></div>
+  </section>
+
+  <!-- STAGE -->
+  <section class="tab" id="tab-stage">
+    <h3>พื้นหลัง</h3>
+    <div class="seg" id="bgSeg"><button data-bg="transparent">โปร่งใส</button><button data-bg="color">สีพื้น</button><button data-bg="image">รูปภาพ</button></div>
+    <div class="row"><label>สีพื้นหลัง (เขียว = Chroma key)</label><input type="color" id="bgColor"></div>
+    <div class="row"><button id="btnBgImage" style="flex:1">เลือกรูปพื้นหลัง…</button></div>
+    <input type="file" id="bgFile" accept="image/*" hidden>
+    <h3>มุมกล้อง</h3>
+    <div class="grid3"><button data-frame="face">ใกล้หน้า</button><button data-frame="bust">ครึ่งตัว</button><button data-frame="full">เต็มตัว</button></div>
+    <p class="hint">ลากเมาส์บนฉากเพื่อหมุน · คลิกขวาลากเพื่อเลื่อน · สกรอลเพื่อซูม (มุมจะถูกจำไว้)</p>
+    <h3>แสง</h3>
+    <div class="seg" id="lightSeg"><button data-light="studio">สตูดิโอ</button><button data-light="dramatic">ดราม่า</button><button data-light="cozy">อบอุ่น</button><button data-light="night">กลางคืน</button><button data-light="flat">แบน</button></div>
+    <div class="row"><label>ความแรงแสง</label><input type="range" id="lightStrength" min="0.3" max="2" step="0.05"><output></output></div>
+    <div class="row"><label>ทิศทางแสง</label><input type="range" id="lightAngle" min="-180" max="180" step="5"><output></output></div>
+    <div class="row"><label><input type="checkbox" id="shadow"> เงาใต้เท้า</label></div>
+    <h3>ส่งเข้า OBS</h3>
+    <div class="row"><button id="btnStage" class="primary" style="flex:1">เข้าโหมดเวที (ซ่อนเมนู)</button></div>
+    <p class="hint">กด <kbd>Esc</kbd> หรือดับเบิลคลิกเพื่อออก<br>
+    ① ตั้งพื้นหลังเป็นสีเขียว ② OBS → “Window Capture” จับหน้าต่างนี้ ③ ใส่ฟิลเตอร์ Chroma Key</p>
+    <details class="adv"><summary>พื้นหลังโปร่งใสจริง (Browser Source)</summary>
+      <p class="hint">ใช้ OBS “Browser Source” ชี้มาที่หน้านี้พร้อม <kbd>?stage=1</kbd> (ต้องเปิด OBS ด้วย <kbd>--enable-media-stream</kbd> ถ้าจะใช้กล้อง)</p>
+    </details>
+  </section>
+
+  <!-- HOTKEYS -->
+  <section class="tab" id="tab-keys">
+    <p class="hint">คลิกปุ่มแล้วกดคีย์ที่ต้องการ (ใช้ Ctrl/Alt/Shift ร่วมได้) · <kbd>Backspace</kbd> = ล้าง · ปุ่มลัดอารมณ์ตั้งได้ในแท็บ 😊 อารมณ์</p>
+    <table class="hk" id="hkTable"></table>
+    <div class="row"><button id="btnResetKeys" style="flex:1">คืนค่าปุ่มลัดเริ่มต้น</button></div>
+  </section>
+
+  <!-- SAVE / EXPORT -->
+  <section class="tab" id="tab-export">
+    <h3>ไฟล์อวาตาร์</h3>
+    <p class="hint" style="margin-top:0">เก็บสกิน แผนที่ใบหน้า อารมณ์ หู/หาง และปุ่มลัดไว้ในไฟล์เดียว (การตั้งค่าบันทึกอัตโนมัติอยู่แล้ว ใช้ไฟล์นี้ไว้สำรองหรือย้ายเครื่อง)</p>
+    <div class="grid2"><button id="btnSaveAvatar">บันทึก .json</button><button id="btnLoadAvatar">เปิด .json</button></div>
+    <input type="file" id="avatarFile" accept=".json,application/json" hidden>
+    <h3>อิโมต</h3>
+    <p class="hint" style="margin-top:0">หัวตัวละครพร้อมอารมณ์ปัจจุบัน พื้นโปร่งใส 112 / 56 / 28 px (ขนาด Twitch)</p>
+    <div class="row"><button id="btnEmote" class="primary" style="flex:1">สร้างอิโมต</button></div>
+    <h3>ภาพ</h3>
+    <div class="grid2"><button id="btnFullBody">เต็มตัว 1024px</button><button id="btnThumb">ภาพปก 1920×1080</button></div>
+    <div class="row"><button id="btnShot" style="flex:1">บันทึกมุมปัจจุบัน (PNG)</button></div>
+    <h3>รีเซ็ต</h3>
+    <div class="row"><button id="btnReset" class="danger" style="flex:1">รีเซ็ตการตั้งค่าทั้งหมด</button></div>
+  </section>
+  </div>
+</aside>
+
+<main>
+  <div id="stage"></div>
+  <div class="chips">
+    <div class="chip"><span class="dot" id="trackDot"></span><span id="trackText">เดโม</span></div>
+    <div class="chip" id="micChip" style="display:none"><span class="dot ok"></span>ไมค์</div>
+    <div class="chip" id="exprChip" style="display:none"></div>
+  </div>
+  <div class="topright"><button id="btnStage2" title="โหมดเวที (F)">⛶ โหมดเวที</button></div>
+  <div class="quick" id="quick">
+    <button data-act="hop">⤒ กระโดด</button>
+    <button data-act="bighop">⇈ สูง</button>
+    <button data-act="tiltL">↶ เอียง</button>
+    <button data-act="tiltR">↷ เอียง</button>
+    <button data-act="nod">พยักหน้า</button>
+    <button data-act="squash">ยุบตัว</button>
+    <span class="sep"></span>
+    <span id="quickEx" style="display:flex;gap:6px"></span>
+  </div>
+</main>
+</div>
+<div id="dropOverlay">วางไฟล์ PNG สกิน (หรือ .json อวาตาร์) ที่นี่</div>
+<div id="toast"></div>
+<div class="modal" id="modal"><div class="box"><div id="modalBody"></div><div class="row" style="justify-content:flex-end"><button id="modalClose">ปิด</button></div></div></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const damp = (a, b, l, dt) => lerp(a, b, 1 - Math.exp(-l * dt));
+const params = new URLSearchParams(location.search);
+
+/* ============================ STATE ============================ */
+const LS_KEY = 'cubecast.v1';
+const DEFAULT_HOTKEYS = { hop: 'KeyH', bighop: 'KeyJ', tiltL: 'KeyQ', tiltR: 'KeyE', nod: 'KeyN', squash: 'KeyS',
+  calibrate: 'KeyC', clearExpr: 'Digit0', toggleEars: 'Shift+KeyE', toggleTail: 'Shift+KeyT', stage: 'KeyF' };
+const ACTION_NAMES = { hop: 'กระโดด', bighop: 'กระโดดสูง', tiltL: 'เอียงซ้าย', tiltR: 'เอียงขวา', nod: 'พยักหน้า', squash: 'ยุบตัว',
+  calibrate: 'ปรับศูนย์กล้อง', clearExpr: 'ล้างอารมณ์', toggleEars: 'เปิด/ปิดหู', toggleTail: 'เปิด/ปิดหาง', stage: 'โหมดเวที' };
+const EXPR_BASE = { eyeA: 'track', eyeB: 'track', mouth: 'track', blush: false, tears: false, sweat: false, anger: false, pitch: 0, roll: 0, mode: 'toggle', key: '' };
+const DEFAULT_EXPRS = () => [
+  { id: 'e1', name: 'หลิ่วตาซ้าย', eyeA: 'closed', roll: 0.08, mode: 'hold', key: 'Digit1' },
+  { id: 'e2', name: 'หลิ่วตาขวา', eyeB: 'closed', roll: -0.08, mode: 'hold', key: 'Digit2' },
+  { id: 'e3', name: 'ง่วง', eyeA: 'closed', eyeB: 'closed', mouth: 'closed', pitch: 0.3, roll: 0.12, mode: 'toggle', key: 'Digit3' },
+  { id: 'e4', name: 'ดีใจ', eyeA: 'closed', eyeB: 'closed', mouth: 'open', blush: true, pitch: -0.06, mode: 'once', key: 'Digit4' },
+  { id: 'e5', name: 'เขิน', blush: true, sweat: true, mouth: 'closed', pitch: 0.14, roll: 0.06, mode: 'toggle', key: 'Digit5' },
+  { id: 'e6', name: 'ตกใจ', mouth: 'open', sweat: true, pitch: -0.12, mode: 'once', key: 'Digit6' },
+  { id: 'e7', name: 'โกรธ', anger: true, mouth: 'closed', pitch: 0.06, mode: 'toggle', key: 'Digit7' },
+  { id: 'e8', name: 'เศร้า', tears: true, mouth: 'closed', pitch: 0.2, mode: 'toggle', key: 'Digit8' },
+].map(e => ({ ...EXPR_BASE, ...e }));
+const DEFAULTS = {
+  skin: null, model: 'auto', layerMode: 'flat', faceMap: null,
+  mouthColor: '#3a1c24', lidAuto: true, lidColor: '#d9a27e', talkSkin: null, blinkSkin: null, talkScope: 'face', figuraMode: 'combine', figuraHideSkin: {}, figuraFlip: false, figuraRoles: {},
+  figuraPhys: {}, figuraOffsets: {}, figPhysOn: true, figPhysCollide: true, figPhysSoft: true, figPhysTip: .4, figPhysIdle: .7, figPhysStiff: 1, figPhysInertia: 1, figPhysGravity: .8, figPhysEngine: 'script',
+  trackMode: 'demo', camId: '', mirror: true, invertYaw: false, invertPitch: false, sensitivity: 1, smoothing: 0.55, autoBlink: true,
+  micMouth: true, micThreshold: 0.03, voiceHop: false, awayEnabled: true, awaySeconds: 8,
+  ears: 'none', tail: 'none', accMatchHair: false, accColor: '#e0823d', accInner: '#f7d4c2', accTip: '#ffffff',
+  earSize: 1, earSpread: 1, tailLen: 1, physics: 1,
+  bgMode: 'transparent', bgColor: '#00b140', bgImage: null, light: 'studio', lightStrength: 1, lightAngle: 35, shadow: true,
+  view: null, hotkeys: { ...DEFAULT_HOTKEYS }, expressions: DEFAULT_EXPRS(),
+};
+function loadState() {
+  try {
+    const s = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
+    const st = { ...structuredClone(DEFAULTS), ...s };
+    st.hotkeys = { ...DEFAULT_HOTKEYS, ...(s.hotkeys || {}) };
+    st.expressions = (s.expressions || DEFAULT_EXPRS()).map(e => ({ ...EXPR_BASE, ...e }));
+    if (s.figuraMode === undefined && s.useFigura !== undefined) st.figuraMode = s.useFigura ? 'replace' : 'off';
+    delete st.useFigura;
+    return dropWideMouth(st);
+  } catch { return structuredClone(DEFAULTS); }
+}
+// wide-mouth feature was removed: clean it out of saved settings / avatar files
+function dropWideMouth(st) {
+  if (Array.isArray(st.faceMap)) st.faceMap = st.faceMap.map(c => c === 4 ? 0 : c);
+  st.expressions?.forEach(e => { if (e.mouth === 'wide') e.mouth = 'open'; });
+  delete st.wideSkin; return st;
+}
+const state = loadState();
+let saveTimer;
+function save() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+    catch { const bg = state.bgImage; state.bgImage = null; try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch {} state.bgImage = bg; toast('พื้นที่บันทึกเต็ม — รูปพื้นหลังจะไม่ถูกจำไว้'); }
+  }, 250);
+}
+function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), ms); }
+
+/* ============================ RENDERER ============================ */
+const stageEl = $('#stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.setClearColor(0x000000, 0);
+stageEl.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(32, 1, 0.5, 600);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.12; controls.minDistance = 12; controls.maxDistance = 220;
+controls.addEventListener('end', () => { state.view = { pos: camera.position.toArray(), target: controls.target.toArray() }; save(); });
+const FRAMES = { face: { pos: [0, 29, 26], target: [0, 28.5, 0] }, bust: { pos: [0, 26, 52], target: [0, 23.5, 0] }, full: { pos: [0, 19, 78], target: [0, 17, 0] } };
+function setView(v) { camera.position.fromArray(v.pos); controls.target.fromArray(v.target); controls.update(); }
+setView(state.view || FRAMES.bust);
+new ResizeObserver(() => {
+  const r = stageEl.getBoundingClientRect(); if (!r.width || !r.height) return;
+  renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
+}).observe(stageEl);
+
+const hemi = new THREE.HemisphereLight(0xffffff, 0x444455, 1.6); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffffff, 1.6); scene.add(sun); scene.add(sun.target);
+const LIGHTS = {
+  studio: { sky: 0xffffff, ground: 0x4a4d5e, h: 1.55, dir: 0xffffff, d: 1.7, elev: 40 },
+  dramatic: { sky: 0x8a8fb0, ground: 0x111118, h: 0.55, dir: 0xfff1dc, d: 3.0, elev: 18, side: 70 },
+  cozy: { sky: 0xffe2c2, ground: 0x5a3a2a, h: 1.3, dir: 0xffb46b, d: 1.8, elev: 30 },
+  night: { sky: 0x6f84d6, ground: 0x10142a, h: 0.9, dir: 0x9fb6ff, d: 1.3, elev: 50 },
+  flat: { sky: 0xffffff, ground: 0xffffff, h: 3.0, dir: 0xffffff, d: 0, elev: 40 },
+};
+function applyLight() {
+  const L = LIGHTS[state.light] || LIGHTS.studio, k = state.lightStrength;
+  hemi.color.setHex(L.sky); hemi.groundColor.setHex(L.ground); hemi.intensity = L.h * k;
+  sun.color.setHex(L.dir); sun.intensity = L.d * k;
+  const a = THREE.MathUtils.degToRad(state.lightAngle + (L.side || 0)), e = THREE.MathUtils.degToRad(L.elev);
+  sun.position.set(Math.sin(a) * Math.cos(e) * 60, 20 + Math.sin(e) * 60, Math.cos(a) * Math.cos(e) * 60);
+  sun.target.position.set(0, 18, 0);
+}
+function applyBackground() {
+  document.body.classList.toggle('bg-transparent', state.bgMode === 'transparent');
+  stageEl.style.backgroundImage = ''; stageEl.style.backgroundColor = ''; stageEl.style.backgroundSize = '';
+  if (state.bgMode === 'color') { stageEl.style.backgroundImage = 'none'; stageEl.style.backgroundColor = state.bgColor; }
+  else if (state.bgMode === 'image' && state.bgImage) { stageEl.style.backgroundImage = `url(${state.bgImage})`; stageEl.style.backgroundSize = 'cover'; }
+}
+
+/* ============================ SKIN ============================ */
+let skinCanvas = null, skinScale = 1, skin64 = null, detectedSlim = false;
+const liveCanvas = document.createElement('canvas'); const liveCtx = liveCanvas.getContext('2d', { willReadFrequently: true });
+let liveTex = null;
+
+function makeDefaultSkin() {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  const R = (col, a, b, w, h) => { x.fillStyle = col; x.fillRect(a, b, w, h); };
+  const SK = '#e9b48f', HR = '#4a2f27', HR2 = '#5f3d31', HD = '#4b82dc', HD2 = '#3765b3', PT = '#2c2f40', SH = '#efefef', SO = '#3a3a44', AC = '#ffb86b';
+  // head
+  R(SK, 0, 8, 32, 8); R(SK, 16, 0, 8, 8); R(HR, 8, 0, 8, 8); R(HR, 24, 8, 8, 8);
+  R(HR, 0, 8, 8, 3); R(HR, 16, 8, 8, 3); R(HR, 0, 8, 3, 6); R(HR, 21, 8, 3, 6);
+  R(HR, 8, 8, 8, 2); R(HR, 8, 10, 1, 1); R(HR, 15, 10, 1, 1); R(HR2, 11, 9, 2, 1); R(HR2, 9, 9, 1, 1);
+  R('#ffffff', 9, 12, 1, 1); R('#26244a', 10, 12, 1, 1); R('#26244a', 13, 12, 1, 1); R('#ffffff', 14, 12, 1, 1);
+  R('#f0a38f', 9, 13, 1, 1); R('#f0a38f', 14, 13, 1, 1);
+  R('#a85a52', 11, 14, 2, 1);
+  // body (hoodie)
+  R(HD, 16, 16, 24, 16); R(HD2, 20, 16, 8, 4); R(HD2, 16, 31, 24, 1);
+  R('#f2f2f2', 22, 20, 1, 4); R('#f2f2f2', 25, 20, 1, 4); R(HD2, 21, 27, 6, 3); R(AC, 23, 24, 2, 2);
+  // right arm
+  R(HD, 40, 16, 16, 16); R(SK, 40, 29, 16, 3); R(SK, 48, 16, 4, 4); R(HD2, 40, 28, 16, 1);
+  // right leg
+  R(PT, 0, 16, 16, 16); R(SH, 0, 28, 16, 4); R(AC, 0, 29, 16, 1); R(SO, 8, 16, 4, 4);
+  // left limbs: copy
+  x.drawImage(c, 40, 16, 16, 16, 32, 48, 16, 16);
+  x.drawImage(c, 0, 16, 16, 16, 16, 48, 16, 16);
+  // overlay: hood resting on the back of the body
+  R(HD, 32, 36, 8, 3); R(HD2, 20, 35, 8, 1);
+  return c.toDataURL('image/png');
+}
+
+function loadImage(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; }); }
+
+// PNG → square 64-multiple canvas (legacy 64×32 converted). Returns null (and toasts) if unsupported.
+async function decodeSkin(dataURL) {
+  let img; try { img = await loadImage(dataURL); } catch { toast('อ่านไฟล์รูปไม่ได้'); return null; }
+  const W = img.width, H = img.height;
+  if (W % 64 || W < 64 || W > 2048 || (H !== W && H !== W / 2)) { toast(`ขนาดสกิน ${W}×${H} ไม่รองรับ (ต้องเป็น 64×64, 64×32 หรือ HD ทวีคูณของ 64)`); return null; }
+  const s = W / 64;
+  const c = document.createElement('canvas'); c.width = c.height = W; const x = c.getContext('2d', { willReadFrequently: true });
+  x.imageSmoothingEnabled = false; x.drawImage(img, 0, 0);
+  const legacy = H === W / 2; if (legacy) convertLegacy(x, s);
+  return { canvas: c, s, legacy, W, H };
+}
+// talking skins, rescaled to match the main skin so regions line up
+let talkCanvas = null, blinkCanvas = null;
+async function fitToSkin(dataURL) {
+  if (!dataURL || !skinCanvas) return null;
+  const d = await decodeSkin(dataURL); if (!d) return null;
+  const c = document.createElement('canvas'); c.width = c.height = skinCanvas.width; const x = c.getContext('2d');
+  x.imageSmoothingEnabled = false; x.drawImage(d.canvas, 0, 0, c.width, c.height); return c;
+}
+async function refreshTalkSkins() {
+  talkCanvas = await fitToSkin(state.talkSkin); blinkCanvas = await fitToSkin(state.blinkSkin); lastFaceKey = '';
+  for (const [id, cv, nameId] of [['talkThumb', talkCanvas, 'talkName'], ['blinkThumb', blinkCanvas, 'blinkName']]) {
+    const el = $('#' + id), x = el.getContext('2d'); x.clearRect(0, 0, 48, 48); x.imageSmoothingEnabled = false;
+    if (cv) { const s = cv.width / 64; x.drawImage(cv, 8 * s, 8 * s, 8 * s, 8 * s, 0, 0, 48, 48); x.drawImage(cv, 40 * s, 8 * s, 8 * s, 8 * s, 0, 0, 48, 48); }
+    $('#' + nameId).textContent = cv ? 'ใช้งานอยู่' : 'ยังไม่ได้เลือก';
+  }
+}
+
+async function setSkin(dataURL, { resetFace = false } = {}) {
+  const dec = await decodeSkin(dataURL); if (!dec) return false;
+  const { canvas: c, s, legacy, W, H } = dec;
+  skinCanvas = c; skinScale = s;
+  // 64-scale sampled copy for colour lookups
+  const c64 = document.createElement('canvas'); c64.width = c64.height = 64; const x64 = c64.getContext('2d', { willReadFrequently: true });
+  x64.imageSmoothingEnabled = false; x64.drawImage(c, 0, 0, W, W, 0, 0, 64, 64);
+  skin64 = x64.getImageData(0, 0, 64, 64).data;
+  const a = (px, py) => skin64[(py * 64 + px) * 4 + 3];
+  detectedSlim = a(54, 20) === 0 && a(55, 20) === 0 && a(54, 31) === 0 && a(50, 16) === 0;
+  liveCanvas.width = liveCanvas.height = W; liveCtx.imageSmoothingEnabled = false;
+  liveCtx.clearRect(0, 0, W, W); liveCtx.drawImage(c, 0, 0);
+  if (liveTex) liveTex.dispose();
+  liveTex = new THREE.CanvasTexture(liveCanvas);
+  liveTex.magFilter = THREE.NearestFilter; liveTex.minFilter = THREE.NearestFilter; liveTex.generateMipmaps = false; liveTex.colorSpace = THREE.SRGBColorSpace;
+  figura?.skinMats.forEach(m => { m.map = liveTex; m.needsUpdate = true; });
+  state.skin = dataURL;
+  if (resetFace || !Array.isArray(state.faceMap) || state.faceMap.length !== 64) { state.faceMap = autoDetectFace(); faceHistory = [state.faceMap.slice()]; faceHistIdx = 0; }
+  $('#skinInfo').textContent = `สกิน ${W}×${H}${legacy ? ' (แบบเก่า — สร้างแขนขาซ้ายให้แล้ว)' : ''}${s > 1 ? ` · HD ×${s}` : ''} · แขน${detectedSlim ? 'เรียว' : 'ปกติ'} (ตรวจพบ)`;
+  await refreshTalkSkins();
+  lastFaceKey = ''; buildAvatar(); drawFaceEditor(); save();
+  return true;
+}
+function convertLegacy(ctx, s) {
+  const copy = (sx, sy, w, h, dx, dy) => {
+    const d = ctx.getImageData(sx * s, sy * s, w * s, h * s), out = ctx.createImageData(w * s, h * s), W = w * s;
+    for (let y = 0; y < h * s; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4, j = (y * W + (W - 1 - x)) * 4; for (let k = 0; k < 4; k++) out.data[j + k] = d.data[i + k]; }
+    ctx.putImageData(out, dx * s, dy * s);
+  };
+  copy(4, 16, 4, 4, 20, 48); copy(8, 16, 4, 4, 24, 48);
+  copy(0, 20, 4, 12, 24, 52); copy(4, 20, 4, 12, 20, 52); copy(8, 20, 4, 12, 16, 52); copy(12, 20, 4, 12, 28, 52);
+  copy(44, 16, 4, 4, 36, 48); copy(48, 16, 4, 4, 40, 48);
+  copy(40, 20, 4, 12, 40, 52); copy(44, 20, 4, 12, 36, 52); copy(48, 20, 4, 12, 32, 52); copy(52, 20, 4, 12, 44, 52);
+}
+const px64 = (x, y) => { const i = (y * 64 + x) * 4; return [skin64[i], skin64[i + 1], skin64[i + 2], skin64[i + 3]]; };
+const faceColor = (cx, cy) => px64(8 + cx, 8 + cy);
+const cdist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+const hex = c => '#' + c.slice(0, 3).map(v => v.toString(16).padStart(2, '0')).join('');
+
+function dominantColor(cells) {
+  const buckets = new Map();
+  for (const c of cells) { const k = c.slice(0, 3).map(v => v >> 4).join(','); const b = buckets.get(k) || { n: 0, c }; b.n++; buckets.set(k, b); }
+  let best = null; for (const b of buckets.values()) if (!best || b.n > best.n) best = b; return best ? best.c : [200, 160, 130, 255];
+}
+function autoDetectFace() {
+  const map = new Array(64).fill(0);
+  const cells = []; for (let y = 2; y < 8; y++) for (let x = 0; x < 8; x++) cells.push(faceColor(x, y));
+  const skin = dominantColor(cells);
+  const diff = (x, y) => cdist(faceColor(x, y), skin) > 55;
+  let er = 4, best = -1;
+  for (const r of [4, 5, 3]) { let n = 0; for (let x = 0; x < 8; x++) if (diff(x, r)) n++; if (n > best) { best = n; er = r; } }
+  let la = 0, lb = 0;
+  for (let x = 1; x < 4; x++) if (diff(x, er)) { map[er * 8 + x] = 1; la++; }
+  for (let x = 4; x < 7; x++) if (diff(x, er)) { map[er * 8 + x] = 2; lb++; }
+  if (!la) { map[er * 8 + 1] = 1; map[er * 8 + 2] = 1; }
+  if (!lb) { map[er * 8 + 5] = 2; map[er * 8 + 6] = 2; }
+  let mr = -1;
+  for (let r = er + 2; r < 8; r++) { let n = 0; for (let x = 2; x < 6; x++) if (diff(x, r)) n++; if (n) { mr = r; break; } }
+  if (mr < 0) { mr = Math.min(7, er + 2); map[mr * 8 + 3] = 3; map[mr * 8 + 4] = 3; }
+  else for (let x = 2; x < 6; x++) if (diff(x, mr)) map[mr * 8 + x] = 3;
+  return map;
+}
+
+/* ============================ AVATAR ============================ */
+let avatar = null;
+function boxUV(geo, u, v, w, h, d) {
+  const rects = [
+    [u + d + w, v + d, d, h], // +x  character left
+    [u, v + d, d, h],         // -x  character right
+    [u + d, v, w, d],         // +y  top
+    [u + d + w, v, w, d],     // -y  bottom
+    [u + d, v + d, w, h],     // +z  front
+    [u + 2 * d + w, v + d, w, h], // -z back
+  ];
+  const uv = geo.attributes.uv;
+  rects.forEach(([x, y, rw, rh], f) => {
+    let u0 = x / 64, u1 = (x + rw) / 64, vt = 1 - y / 64, vb = 1 - (y + rh) / 64;
+    // Minecraft draws the bottom texture with its top row at the BACK edge (three.js puts it at the front)
+    if (f === 3) [vt, vb] = [vb, vt];
+    uv.setXY(f * 4, u0, vt); uv.setXY(f * 4 + 1, u1, vt); uv.setXY(f * 4 + 2, u0, vb); uv.setXY(f * 4 + 3, u1, vb);
+  });
+  uv.needsUpdate = true;
+}
+function buildVoxels([u, v], w, h, d) {
+  const pts = [];
+  const faces = [
+    [u + d, v + d, w, h, (i, j) => [-w / 2 + i + .5, h / 2 - j - .5, d / 2 + .5]],
+    [u + 2 * d + w, v + d, w, h, (i, j) => [w / 2 - i - .5, h / 2 - j - .5, -d / 2 - .5]],
+    [u, v + d, d, h, (i, j) => [-w / 2 - .5, h / 2 - j - .5, -d / 2 + i + .5]],
+    [u + d + w, v + d, d, h, (i, j) => [w / 2 + .5, h / 2 - j - .5, d / 2 - i - .5]],
+    [u + d, v, w, d, (i, j) => [-w / 2 + i + .5, h / 2 + .5, -d / 2 + j + .5]],
+    [u + d + w, v, w, d, (i, j) => [-w / 2 + i + .5, -h / 2 - .5, -d / 2 + j + .5]], // bottom: top texture row at the back, like Minecraft
+  ];
+  for (const [x0, y0, fw, fh, fn] of faces) for (let j = 0; j < fh; j++) for (let i = 0; i < fw; i++) {
+    const c = px64(x0 + i, y0 + j); if (c[3] > 127) pts.push([fn(i, j), c]);
+  }
+  if (!pts.length) return null;
+  const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial(), pts.length);
+  const m = new THREE.Matrix4(), col = new THREE.Color();
+  pts.forEach(([p, c], k) => { m.makeTranslation(p[0], p[1], p[2]); mesh.setMatrixAt(k, m); mesh.setColorAt(k, col.setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.SRGBColorSpace)); });
+  return mesh;
+}
+function disposeTree(o) { o.traverse(n => { if (n.geometry) n.geometry.dispose(); if (n.material) [].concat(n.material).forEach(m => m.dispose()); }); }
+let shadowTex = null;
+function getShadowTex() {
+  if (shadowTex) return shadowTex;
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  const g = x.createRadialGradient(64, 64, 4, 64, 64, 62); g.addColorStop(0, 'rgba(0,0,0,.42)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 128, 128); return shadowTex = new THREE.CanvasTexture(c);
+}
+
+function buildAvatar() {
+  if (!skinCanvas) return;
+  if (avatar) { figura?.root.removeFromParent(); scene.remove(avatar.root); disposeTree(avatar.root); }
+  const slim = state.model === 'slim' || (state.model === 'auto' && detectedSlim);
+  const aw = slim ? 3 : 4;
+  const baseMat = new THREE.MeshLambertMaterial({ map: liveTex });
+  const overMat = new THREE.MeshLambertMaterial({ map: liveTex, alphaTest: 0.5, side: THREE.DoubleSide });
+  const P = {
+    head: { size: [8, 8, 8], base: [0, 0], over: [32, 0], inf: 1, grp: 'head' },
+    body: { size: [8, 12, 4], base: [16, 16], over: [16, 32], inf: .5, grp: 'body' },
+    rArm: { size: [aw, 12, 4], base: [40, 16], over: [40, 32], inf: .5, grp: 'arms' },
+    lArm: { size: [aw, 12, 4], base: [32, 48], over: [48, 48], inf: .5, grp: 'arms' },
+    rLeg: { size: [4, 12, 4], base: [0, 16], over: [0, 32], inf: .5, grp: 'legs' },
+    lLeg: { size: [4, 12, 4], base: [16, 48], over: [0, 48], inf: .5, grp: 'legs' },
+  };
+  const root = new THREE.Group(), hop = new THREE.Group(), torso = new THREE.Group();
+  root.add(hop); hop.add(torso); torso.position.y = 12;
+  function part(def, parent, pos, off) {
+    const pivot = new THREE.Group(); pivot.position.set(...pos); parent.add(pivot);
+    const [w, h, d] = def.size;
+    const g = new THREE.BoxGeometry(w, h, d); boxUV(g, ...def.base, w, h, d);
+    const tag = (o, outer) => Object.assign(o.userData, { skinMesh: true, skinGroup: def.grp, skinOuter: outer });
+    const m = new THREE.Mesh(g, baseMat); m.position.set(...off); tag(m, false); pivot.add(m);
+    if (state.layerMode === 'flat') {
+      const g2 = new THREE.BoxGeometry(w + def.inf, h + def.inf, d + def.inf); boxUV(g2, ...def.over, w, h, d);
+      const m2 = new THREE.Mesh(g2, overMat); m2.position.set(...off); tag(m2, true); pivot.add(m2);
+    } else if (state.layerMode === 'voxel') {
+      const vm = buildVoxels(def.over, w, h, d); if (vm) { vm.position.set(...off); tag(vm, true); pivot.add(vm); }
+    }
+    return pivot;
+  }
+  const rLeg = part(P.rLeg, hop, [-2, 12, 0], [0, -6, 0]);
+  const lLeg = part(P.lLeg, hop, [2, 12, 0], [0, -6, 0]);
+  const body = part(P.body, torso, [0, 0, 0], [0, 6, 0]);
+  const head = part(P.head, torso, [0, 12, 0], [0, 4, 0]);
+  head.rotation.order = 'YXZ';
+  const rArm = part(P.rArm, torso, [-(4 + aw / 2), 10, 0], [0, -4, 0]);
+  const lArm = part(P.lArm, torso, [4 + aw / 2, 10, 0], [0, -4, 0]);
+  const earsGroup = new THREE.Group(); earsGroup.position.y = 7.7; head.add(earsGroup);
+  const tailPivot = new THREE.Group(); tailPivot.position.set(0, 1.5, -2); torso.add(tailPivot);
+  const stickers = buildStickers(); head.add(stickers.group);
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(22, 22), new THREE.MeshBasicMaterial({ map: getShadowTex(), transparent: true, depthWrite: false }));
+  shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.05; root.add(shadow);
+  avatar = { root, hop, torso, body, head, rArm, lArm, rLeg, lLeg, earsGroup, tailPivot, stickers, shadow, ears: [], tailSegs: [], aw };
+  scene.add(root);
+  buildEars(); buildTail(); shadow.visible = state.shadow;
+  attachFigura();
+}
+
+/* ---------- stickers (3D) ---------- */
+function buildStickers() {
+  const group = new THREE.Group();
+  const mk = (color, boxes) => { const g = new THREE.Group(); const mat = new THREE.MeshLambertMaterial({ color, emissive: color, emissiveIntensity: .25 });
+    for (const [w, h, d, x, y, z] of boxes) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); g.add(m); } g.visible = false; group.add(g); return g; };
+  const sweat = mk(0x7cc8ff, [[1, 1.2, .6, 0, 0, 0], [.6, .6, .6, 0, .85, 0], [.4, .4, .6, .1, 1.35, 0]]);
+  sweat.position.set(4.9, 6.6, 2.2);
+  const anger = mk(0xff4d5e, [[.5, 1.3, .4, -.65, 0, 0], [.5, 1.3, .4, .65, 0, 0], [1.3, .5, .4, 0, .65, 0], [1.3, .5, .4, 0, -.65, 0]]);
+  anger.position.set(-3.6, 8.9, 3.4); anger.rotation.z = .3;
+  return { group, sweat, anger };
+}
+
+/* ---------- accessories ---------- */
+const EARS = {
+  cat: { x: 2.5, tilt: .16, boxes: [[3, 1.2, 1, .6, 'main'], [2, 1.2, 1, 1.8, 'main'], [1, 1, 1, 2.9, 'main'], [1.6, 1.4, .2, 1.1, 'inner', .55]] },
+  fox: { x: 2.4, tilt: .22, boxes: [[3.4, 1.4, 1.2, .7, 'main'], [2.6, 1.4, 1.2, 2.1, 'main'], [1.8, 1.4, 1.2, 3.5, 'main'], [1, 1.2, 1.2, 4.8, 'tip'], [2, 2.4, .2, 1.6, 'inner', .65]] },
+  wolf: { x: 2.6, tilt: .12, boxes: [[3, 1.6, 1.2, .8, 'main'], [2.2, 1.6, 1.2, 2.4, 'main'], [1.2, 1.6, 1.2, 4, 'tip'], [1.6, 2.4, .2, 1.8, 'inner', .65]] },
+  bunny: { x: 1.8, tilt: .1, boxes: [[1.8, 6, .9, 3, 'main'], [1.2, .8, .9, 6.4, 'main'], [1, 4.6, .2, 3, 'inner', .5]] },
+  bear: { x: 3, tilt: .05, boxes: [[2.6, 1.6, 1, .8, 'main'], [1.6, .6, 1, 1.9, 'main'], [1.4, 1, .2, .9, 'inner', .55]] },
+};
+const TAILS = {
+  cat: { base: -.7, curl: .26, segs: Array(7).fill([1.1, 1.1, 1.6]), tip: 1 },
+  fox: { base: -.95, curl: .13, segs: [[2, 2, 2], [2.8, 2.8, 2.2], [3.4, 3.4, 2.4], [3.4, 3.4, 2.4], [2.8, 2.8, 2], [1.8, 1.8, 1.6]], tip: 2 },
+  wolf: { base: -1.15, curl: .05, segs: [[1.8, 1.8, 2], [2.4, 2.4, 2.2], [2.6, 2.6, 2.2], [2.2, 2.2, 2], [1.4, 1.4, 1.6]], tip: 1 },
+  bunny: { base: 0, curl: 0, segs: [[2.6, 2.6, 2.6]], tip: 1 },
+  bear: { base: 0, curl: 0, segs: [[2, 2, 1.6]], tip: 0 },
+};
+function hairColor() {
+  if (!skin64) return '#5a3a2a';
+  const cells = []; for (let y = 0; y < 8; y++) for (let x = 8; x < 16; x++) { const o = px64(x + 32, y); cells.push(o[3] > 127 ? o : px64(x, y)); }
+  return hex(dominantColor(cells));
+}
+function accColors() { return { main: state.accMatchHair ? hairColor() : state.accColor, inner: state.accInner, tip: state.accTip }; }
+function buildEars() {
+  if (!avatar) return; const g = avatar.earsGroup; disposeTree(g); g.clear(); avatar.ears = [];
+  const spec = EARS[state.ears]; if (!spec) return;
+  const C = accColors(), mats = {}; const mat = k => mats[k] ||= new THREE.MeshLambertMaterial({ color: C[k] });
+  for (const side of [-1, 1]) {
+    const pivot = new THREE.Group(); pivot.position.set(side * spec.x * state.earSpread, 0, -.3);
+    const inner = new THREE.Group(); inner.rotation.z = -side * spec.tilt; inner.scale.setScalar(state.earSize); pivot.add(inner);
+    for (const [w, h, d, y, c, z] of spec.boxes) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)); m.position.set(0, y, z || 0); inner.add(m); }
+    pivot.userData = { side, a: 0, v: 0 }; g.add(pivot); avatar.ears.push(pivot);
+  }
+}
+function buildTail() {
+  if (!avatar) return; const g = avatar.tailPivot; disposeTree(g); g.clear(); avatar.tailSegs = [];
+  const spec = TAILS[state.tail]; if (!spec) return;
+  const C = accColors(); const main = new THREE.MeshLambertMaterial({ color: C.main }), tip = new THREE.MeshLambertMaterial({ color: C.tip });
+  g.scale.setScalar(state.tailLen);
+  let parent = g, prevLen = 0;
+  spec.segs.forEach(([w, h, len], i) => {
+    const p = new THREE.Group(); p.position.z = -prevLen; parent.add(p);
+    const isTip = i >= spec.segs.length - spec.tip;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, len + .02), isTip ? tip : main); m.position.z = -len / 2; p.add(m);
+    p.userData = { rest: i === 0 ? spec.base : spec.curl, a: 0, v: 0 }; p.rotation.x = p.userData.rest;
+    avatar.tailSegs.push(p); parent = p; prevLen = len;
+  });
+}
+
+/* ============================ FACE RENDERING ============================ */
+let lastFaceKey = '';
+function lidColorFor(cx, cy) {
+  if (!state.lidAuto) return state.lidColor;
+  for (let y = cy - 1; y >= 0; y--) if (!state.faceMap[y * 8 + cx] || state.faceMap[y * 8 + cx] > 2) { const c = faceColor(cx, y); if (c[3] > 0) return hex(c); }
+  return state.lidColor;
+}
+function renderFace(eyeAOpen, eyeBOpen, mouthState, fx) {
+  if (!skinCanvas || !state.faceMap) return;
+  // talking skin replaces the painted mouth while the mouth is open
+  const talkSrc = mouthState >= 1 ? talkCanvas : null;
+  const key = `${eyeAOpen}${eyeBOpen}${mouthState}${talkSrc ? 'T' : ''}${blinkCanvas ? 'B' : ''}${state.talkScope}${fx.blush}${fx.tears}${state.mouthColor}${state.lidAuto}${state.lidColor}`;
+  if (key === lastFaceKey) return; lastFaceKey = key;
+  const s = skinScale, X = 8 * s, Y = 8 * s, W = skinCanvas.width;
+  liveCtx.clearRect(0, 0, W, W);
+  liveCtx.drawImage(talkSrc && state.talkScope === 'whole' ? talkSrc : skinCanvas, 0, 0);
+  if (talkSrc && state.talkScope !== 'whole') for (const [rx, ry] of [[8, 8], [40, 8]]) { // head front + hat front
+    liveCtx.clearRect(rx * s, ry * s, 8 * s, 8 * s); liveCtx.drawImage(talkSrc, rx * s, ry * s, 8 * s, 8 * s, rx * s, ry * s, 8 * s, 8 * s);
+  }
+  const fm = state.faceMap;
+  // blink skin: whole-skin swap when only blinking, otherwise paste the eye area (rows above the mouth) per closed eye
+  if (blinkCanvas && (!eyeAOpen || !eyeBOpen)) {
+    if (state.talkScope === 'whole' && !talkSrc && !eyeAOpen && !eyeBOpen) { liveCtx.clearRect(0, 0, W, W); liveCtx.drawImage(blinkCanvas, 0, 0); }
+    else {
+      let upper = 8; for (let i = 0; i < 64; i++) if (fm[i] === 3 || fm[i] === 4) upper = Math.min(upper, Math.floor(i / 8));
+      if (upper === 8 || upper < 1) upper = 6;
+      for (const [closed, c0] of [[!eyeAOpen, 0], [!eyeBOpen, 4]]) if (closed) for (const [rx, ry] of [[8, 8], [40, 8]]) {
+        const sx = (rx + c0) * s, sy = ry * s; liveCtx.clearRect(sx, sy, 4 * s, upper * s); liveCtx.drawImage(blinkCanvas, sx, sy, 4 * s, upper * s, sx, sy, 4 * s, upper * s);
+      }
+    }
+  }
+  const fill = (cx, cy, col, alpha = 1) => { liveCtx.globalAlpha = alpha; liveCtx.fillStyle = col; liveCtx.fillRect(X + cx * s, Y + cy * s, s, s); liveCtx.globalAlpha = 1; };
+  for (let cy = 0; cy < 8; cy++) for (let cx = 0; cx < 8; cx++) {
+    const code = fm[cy * 8 + cx];
+    if (!blinkCanvas && ((code === 1 && !eyeAOpen) || (code === 2 && !eyeBOpen))) {
+      fill(cx, cy, lidColorFor(cx, cy));
+      // lash line on the lowest eye row
+      if (cy === 7 || fm[(cy + 1) * 8 + cx] !== code) fill(cx, cy, '#000', .28);
+    }
+    if (!talkSrc && code === 3 && mouthState >= 1) fill(cx, cy, state.mouthColor);
+  }
+  // per eye: its outer column (screen-left eye → leftmost cell, screen-right eye → rightmost) and lowest row,
+  // so tears and blush sit mirror-symmetric under the eyes
+  const eyes = [1, 2].map(code => {
+    let minX = 8, maxX = -1, maxY = -1;
+    for (let i = 0; i < 64; i++) if (fm[i] === code) { const x = i % 8, y = i >> 3; minX = Math.min(minX, x); maxX = Math.max(maxX, x); maxY = Math.max(maxY, y); }
+    return maxY < 0 ? null : { outer: code === 1 ? minX : maxX, bottom: maxY };
+  });
+  const free = (x, y) => y < 8 && (!fm[y * 8 + x] || fm[y * 8 + x] > 2) && fm[y * 8 + x] !== 3;
+  if (fx.blush) {
+    const r = Math.min(7, Math.max(...eyes.map(e => e ? e.bottom : 4)) + 1);
+    for (const cx of [0, 1, 6, 7]) if (!fm[r * 8 + cx]) fill(cx, r, '#ff6b8a', .55);
+  }
+  if (fx.tears) {
+    // a narrow streak in the middle of the cell (whole cell on 64px skins)
+    const w = s >= 4 ? s / 2 : s;
+    const tear = (x, y) => { liveCtx.globalAlpha = .85; liveCtx.fillStyle = '#79c6ff'; liveCtx.fillRect(X + x * s + (s - w) / 2, Y + y * s, w, s); liveCtx.globalAlpha = 1; };
+    if (fm.includes(5)) { for (let i = 0; i < 64; i++) if (fm[i] === 5) tear(i % 8, i >> 3); } // painted tear cells
+    else for (const e of eyes) if (e) for (let y = e.bottom + 1; y < Math.min(8, e.bottom + 3); y++) if (free(e.outer, y)) tear(e.outer, y);
+  }
+  liveTex.needsUpdate = true;
+}
+
+/* ============================ FACE EDITOR ============================ */
+const faceCv = $('#faceCanvas'), fctx = faceCv.getContext('2d');
+let brush = 1, faceHistory = [], faceHistIdx = -1, painting = false;
+const BRUSH_COL = { 1: '#38bdf8', 2: '#a78bfa', 3: '#f87171', 4: '#fb923c', 5: '#5eead4' };
+function drawFaceEditor() {
+  if (!skinCanvas || !state.faceMap) return;
+  const S = 32, s = skinScale; fctx.clearRect(0, 0, 256, 256);
+  // the real face at full resolution (HD skins show every pixel), with the hat layer on top as in game
+  fctx.imageSmoothingEnabled = false;
+  fctx.drawImage(skinCanvas, 8 * s, 8 * s, 8 * s, 8 * s, 0, 0, 256, 256);
+  if (state.layerMode !== 'off') fctx.drawImage(skinCanvas, 40 * s, 8 * s, 8 * s, 8 * s, 0, 0, 256, 256);
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+    const code = state.faceMap[y * 8 + x];
+    if (code) { fctx.fillStyle = BRUSH_COL[code]; fctx.globalAlpha = .22; fctx.fillRect(x * S, y * S, S, S); fctx.globalAlpha = 1;
+      fctx.strokeStyle = BRUSH_COL[code]; fctx.lineWidth = 2.5; fctx.strokeRect(x * S + 2, y * S + 2, S - 4, S - 4); }
+  }
+  fctx.strokeStyle = 'rgba(0,0,0,.25)'; fctx.lineWidth = 1;
+  for (let i = 1; i < 8; i++) { fctx.beginPath(); fctx.moveTo(i * S + .5, 0); fctx.lineTo(i * S + .5, 256); fctx.moveTo(0, i * S + .5); fctx.lineTo(256, i * S + .5); fctx.stroke(); }
+}
+function pushFaceHistory() { faceHistory = faceHistory.slice(0, faceHistIdx + 1); faceHistory.push(state.faceMap.slice()); faceHistIdx = faceHistory.length - 1; if (faceHistory.length > 60) { faceHistory.shift(); faceHistIdx--; } }
+function paintAt(ev) {
+  const r = faceCv.getBoundingClientRect(); const x = Math.floor((ev.clientX - r.left) / r.width * 8), y = Math.floor((ev.clientY - r.top) / r.height * 8);
+  if (x < 0 || y < 0 || x > 7 || y > 7) return;
+  state.faceMap[y * 8 + x] = brush;
+  if ($('#faceMirror').checked) { const mb = brush === 1 ? 2 : brush === 2 ? 1 : brush; state.faceMap[y * 8 + (7 - x)] = mb; }
+  lastFaceKey = ''; drawFaceEditor();
+}
+faceCv.addEventListener('pointerdown', e => { painting = true; faceCv.setPointerCapture(e.pointerId); paintAt(e); });
+faceCv.addEventListener('pointermove', e => painting && paintAt(e));
+faceCv.addEventListener('pointerup', () => { if (painting) { painting = false; pushFaceHistory(); save(); } });
+$$('#brushes button').forEach(b => b.onclick = () => { brush = +b.dataset.brush; $$('#brushes button').forEach(o => o.classList.toggle('on', o === b)); });
+$('#btnAutoFace').onclick = () => { state.faceMap = autoDetectFace(); pushFaceHistory(); lastFaceKey = ''; drawFaceEditor(); save(); toast('ตรวจหาตาและปากใหม่แล้ว'); };
+$('#btnUndoFace').onclick = () => { if (faceHistIdx > 0) { state.faceMap = faceHistory[--faceHistIdx].slice(); lastFaceKey = ''; drawFaceEditor(); save(); } };
+$('#btnRedoFace').onclick = () => { if (faceHistIdx < faceHistory.length - 1) { state.faceMap = faceHistory[++faceHistIdx].slice(); lastFaceKey = ''; drawFaceEditor(); save(); } };
+let testBlinkUntil = 0, testTalkUntil = 0;
+$('#btnTestBlink').onclick = () => testBlinkUntil = performance.now() + 900;
+$('#btnTestTalk').onclick = () => testTalkUntil = performance.now() + 2200;
+
+/* ============================ TRACKING ============================ */
+const T = { yaw: 0, pitch: 0, roll: 0, eyeA: 1, eyeB: 1, mouth: 0 };     // targets from source
+const S = { yaw: 0, pitch: 0, roll: 0, eyeA: 1, eyeB: 1, mouth: 0, exPitch: 0, exRoll: 0 };
+let faceLandmarker = null, video = null, camStream = null, camRunning = false, lastVideoTime = -1;
+let faceVisible = false, lastFaceSeen = performance.now(), calib = { yaw: 0, pitch: 0, roll: 0 }, rawHead = { yaw: 0, pitch: 0, roll: 0 };
+const MP_VER = '0.10.14';
+async function startCamera() {
+  const btn = $('#btnCam'); btn.disabled = true; setCamStatus('กำลังโหลดโมเดลติดตามใบหน้า…', 'warn');
+  try {
+    if (!faceLandmarker) {
+      const vision = await import(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}/vision_bundle.mjs`);
+      const files = await vision.FilesetResolver.forVisionTasks(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}/wasm`);
+      const opts = d => ({ baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task', delegate: d },
+        runningMode: 'VIDEO', numFaces: 1, outputFaceBlendshapes: true, outputFacialTransformationMatrixes: true });
+      try { faceLandmarker = await vision.FaceLandmarker.createFromOptions(files, opts('GPU')); }
+      catch { faceLandmarker = await vision.FaceLandmarker.createFromOptions(files, opts('CPU')); }
+    }
+    setCamStatus('กำลังเปิดกล้อง…', 'warn');
+    const getCam = id => navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, ...(id ? { deviceId: { exact: id } } : {}) }, audio: false });
+    try { camStream = await getCam(state.camId); }
+    catch (e) { if (!state.camId || e.name === 'NotAllowedError') throw e; camStream = await getCam(null); } // the saved camera is gone (unplugged/replaced): use any camera
+    video ||= Object.assign(document.createElement('video'), { muted: true, playsInline: true });
+    video.srcObject = camStream; await video.play();
+    camRunning = true; lastFaceSeen = performance.now(); btn.textContent = 'หยุดกล้อง'; btn.classList.remove('primary');
+    setCamStatus('กล้องทำงาน — มองตรงแล้วกด “ปรับศูนย์” ได้', 'ok');
+    listCameras();
+  } catch (e) {
+    console.error(e); setCamStatus('เปิดกล้องไม่ได้: ' + (e.name === 'NotAllowedError' ? 'ไม่ได้รับอนุญาต' : e.message || e), 'bad');
+  } finally { btn.disabled = false; }
+}
+function stopCamera() {
+  camRunning = false; faceVisible = false; camStream?.getTracks().forEach(t => t.stop()); camStream = null;
+  const btn = $('#btnCam'); btn.textContent = 'เริ่มกล้อง'; btn.classList.add('primary'); setCamStatus('หยุดกล้องแล้ว', '');
+}
+function setCamStatus(msg, cls) { $('#camStatus').textContent = msg; $('#camStatus').style.color = cls === 'bad' ? 'var(--bad)' : cls === 'ok' ? 'var(--ok)' : ''; }
+async function listCameras() {
+  try {
+    const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+    const sel = $('#camSelect'); sel.innerHTML = '<option value="">ค่าเริ่มต้น</option>' + devs.map((d, i) => `<option value="${d.deviceId}">${(d.label || 'กล้อง ' + (i + 1)).replace(/</g, '')}</option>`).join('');
+    sel.value = state.camId;
+  } catch {}
+}
+const _m4 = new THREE.Matrix4(), _eu = new THREE.Euler(0, 0, 0, 'YXZ');
+function readCamera(now) {
+  if (!camRunning || !faceLandmarker || video.readyState < 2 || video.currentTime === lastVideoTime) return;
+  lastVideoTime = video.currentTime;
+  let res; try { res = faceLandmarker.detectForVideo(video, now); } catch (e) { return; }
+  if (!res.faceBlendshapes?.length) { faceVisible = false; return; }
+  faceVisible = true; lastFaceSeen = now;
+  const bs = {}; for (const c of res.faceBlendshapes[0].categories) bs[c.categoryName] = c.score;
+  if (res.facialTransformationMatrixes?.length) {
+    _m4.fromArray(res.facialTransformationMatrixes[0].data); _eu.setFromRotationMatrix(_m4, 'YXZ');
+    // MediaPipe: nose up = negative x turn; our head: positive x turn = looking down — same sign, no flip
+    rawHead = { yaw: _eu.y, pitch: _eu.x, roll: _eu.z };
+  }
+  const k = state.sensitivity, mir = state.mirror ? 1 : -1, inv = state.invertYaw ? -1 : 1;
+  T.yaw = (rawHead.yaw - calib.yaw) * k * mir * inv;
+  T.pitch = (rawHead.pitch - calib.pitch) * k * (state.invertPitch ? -1 : 1);
+  T.roll = (rawHead.roll - calib.roll) * k * mir;
+  const open = v => clamp(1 - (v - .25) / .35);
+  const userL = open(bs.eyeBlinkLeft || 0), userR = open(bs.eyeBlinkRight || 0);
+  // mirror: user's right eye drives the screen-right eye
+  if (state.mirror) { T.eyeA = userL; T.eyeB = userR; } else { T.eyeA = userR; T.eyeB = userL; }
+  T.mouth = clamp(((bs.jawOpen || 0) - .06) * 2.4 + (bs.mouthFunnel || 0) * .4);
+}
+let calibrated = false;
+function calibrate() { calib = { ...rawHead }; calibrated = camRunning; toast('ปรับศูนย์แล้ว — ท่าตอนนี้คือท่าตรง'); }
+
+// demo motion (no camera)
+function readDemo(t) {
+  T.yaw = Math.sin(t * .43) * .32 + Math.sin(t * 1.13) * .06;
+  T.pitch = Math.sin(t * .31 + 1) * .1 + Math.sin(t * .9) * .03;
+  T.roll = Math.sin(t * .27 + 2) * .08;
+  const speaking = Math.sin(t * .6) + Math.sin(t * .23 + 1) > .4;
+  T.demoMouth = speaking ? clamp(.5 + Math.sin(t * 13) * .35 + Math.sin(t * 7.3) * .25) : 0;
+}
+
+// blinking
+let nextBlink = performance.now() + 2500, blinkEnd = 0;
+function autoBlinkAmt(now) {
+  if (now > nextBlink) { blinkEnd = now + 130; nextBlink = now + 2200 + Math.random() * 3800; if (Math.random() < .15) nextBlink = now + 260; }
+  return now < blinkEnd ? 0 : 1;
+}
+
+/* ---------- mic ---------- */
+let micAnalyser = null, micBuf = null, micLevel = 0, micStream = null, micCtx = null, lastLoud = 0, wasLoud = false;
+async function toggleMic() {
+  if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; micAnalyser = null; micCtx?.close(); micCtx = null; $('#btnMic').textContent = 'เปิดไมโครโฟน'; $('#micChip').style.display = 'none'; return; }
+  try {
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: false } });
+    micCtx = new AudioContext(); const src = micCtx.createMediaStreamSource(micStream);
+    micAnalyser = micCtx.createAnalyser(); micAnalyser.fftSize = 1024; micBuf = new Float32Array(micAnalyser.fftSize); src.connect(micAnalyser);
+    $('#btnMic').textContent = 'ปิดไมโครโฟน'; $('#micChip').style.display = '';
+  } catch (e) { micStream = null; toast('เปิดไมโครโฟนไม่ได้: ' + (e.message || e)); }
+}
+function readMic(now) {
+  if (!micAnalyser) { micLevel = 0; return; }
+  micAnalyser.getFloatTimeDomainData(micBuf); let s = 0; for (const v of micBuf) s += v * v;
+  const rms = Math.sqrt(s / micBuf.length); micLevel = rms > micLevel ? rms : lerp(micLevel, rms, .25);
+  const loud = micLevel > state.micThreshold;
+  if (loud && !wasLoud && now - lastLoud > 450 && state.voiceHop) doAction('hop', .55);
+  if (loud) lastLoud = now; wasLoud = loud;
+}
+function micMouth() { const t = state.micThreshold; return clamp((micLevel - t) / (t * 3)); }
+
+/* ============================ REACTIONS ============================ */
+const R = { y: 0, vy: 0, sq: 1, sqv: 0, tilt: 0, tiltV: 0, tiltT: 0, tiltUntil: 0, nod: 0, nodV: 0 };
+function doAction(a, power = 1) {
+  const now = performance.now();
+  switch (a) {
+    case 'hop': if (R.y < .3) { R.vy = 30 * Math.sqrt(power); R.sqv += 2.5 * power; } break;
+    case 'bighop': if (R.y < .3) { R.vy = 46; R.sqv += 3.5; } break;
+    case 'tiltL': R.tiltT = .26; R.tiltUntil = now + 700; break;
+    case 'tiltR': R.tiltT = -.26; R.tiltUntil = now + 700; break;
+    case 'nod': R.nodV += 9; break;
+    case 'squash': R.sqv -= 5; break;
+    case 'calibrate': calibrate(); break;
+    case 'clearExpr': activeEx.clear(); refreshExprUI(); break;
+    case 'toggleEars': if (avatar) avatar.earsGroup.visible = !avatar.earsGroup.visible; break;
+    case 'toggleTail': if (avatar) avatar.tailPivot.visible = !avatar.tailPivot.visible; break;
+    case 'stage': setStageMode(!document.body.classList.contains('stage-mode')); break;
+  }
+}
+function stepReactions(dt, now) {
+  R.vy -= 140 * dt; R.y += R.vy * dt;
+  if (R.y < 0) { if (R.vy < -12) R.sqv -= Math.min(6, -R.vy * .09); R.y = 0; R.vy = 0; }
+  const sqTarget = R.y > 0 ? 1 + clamp(R.vy * .004, -.08, .12) : 1;
+  R.sqv += ((sqTarget - R.sq) * 260 - R.sqv * 14) * dt; R.sq += R.sqv * dt; R.sq = clamp(R.sq, .7, 1.3);
+  const tt = now < R.tiltUntil ? R.tiltT : 0;
+  R.tiltV += ((tt - R.tilt) * 90 - R.tiltV * 13) * dt; R.tilt += R.tiltV * dt;
+  R.nodV += (-R.nod * 160 - R.nodV * 9) * dt; R.nod += R.nodV * dt;
+}
+
+/* ============================ EXPRESSIONS ============================ */
+const activeEx = new Map(); // id -> expiry
+function exprById(id) { return state.expressions.find(e => e.id === id); }
+function triggerExpr(id, phase) {
+  const ex = exprById(id); if (!ex) return; const now = performance.now();
+  if (ex.mode === 'toggle') { if (phase !== 'down') return; activeEx.has(id) ? activeEx.delete(id) : activeEx.set(id, Infinity); }
+  else if (ex.mode === 'hold') { if (phase === 'down') activeEx.set(id, Infinity); else activeEx.delete(id); }
+  else { if (phase !== 'down') return; activeEx.delete(id); activeEx.set(id, now + 1500); }
+  refreshExprUI();
+}
+function composeFace(now) {
+  let eyeA = S.eyeA, eyeB = S.eyeB, mouth = S.mouth, pitch = 0, roll = 0;
+  const fx = { blush: false, tears: false, sweat: false, anger: false, earsDown: false };
+  let changed = false;
+  for (const [id, exp] of activeEx) {
+    if (exp < now) { activeEx.delete(id); changed = true; continue; }
+    const ex = exprById(id); if (!ex) { activeEx.delete(id); continue; }
+    if (ex.eyeA !== 'track') eyeA = ex.eyeA === 'open' ? 1 : 0;
+    if (ex.eyeB !== 'track') eyeB = ex.eyeB === 'open' ? 1 : 0;
+    if (ex.mouth !== 'track') mouth = ex.mouth === 'open' ? .6 : 0;
+    for (const k of ['blush', 'tears', 'sweat', 'anger']) if (ex[k]) fx[k] = true;
+    pitch += ex.pitch; roll += ex.roll; if (ex.pitch > .15) fx.earsDown = true;
+  }
+  if (changed) refreshExprUI();
+  if (isAway) { eyeA = eyeB = 0; mouth = 0; pitch += .38; roll += .1; fx.earsDown = true; }
+  if (now < testBlinkUntil) { const p = (testBlinkUntil - now) % 450; if (p < 200) eyeA = eyeB = 0; }
+  if (now < testTalkUntil) mouth = .5 + Math.sin(now / 70) * .5;
+  return { eyeA, eyeB, mouth, pitch, roll, fx };
+}
+
+/* ============================ MAIN LOOP ============================ */
+let isAway = false, tPrev = performance.now(), uiTick = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(.05, (now - tPrev) / 1000); tPrev = now; const t = now / 1000;
+  readMic(now);
+  let srcMouth = 0, blinkA = 1, blinkB = 1;
+  const auto = state.autoBlink ? autoBlinkAmt(now) : 1;
+  if (state.trackMode === 'camera' && camRunning) {
+    readCamera(now);
+    if (faceVisible) { blinkA = T.eyeA; blinkB = T.eyeB; srcMouth = T.mouth; }
+    else { T.yaw *= .98; T.pitch *= .98; T.roll *= .98; blinkA = blinkB = auto; }
+    isAway = state.awayEnabled && now - lastFaceSeen > state.awaySeconds * 1000;
+  } else {
+    isAway = false;
+    if (state.trackMode === 'demo') { readDemo(t); srcMouth = micAnalyser ? 0 : T.demoMouth; }
+    else { T.yaw = T.pitch = T.roll = 0; }
+    blinkA = blinkB = auto;
+  }
+  if (state.micMouth && micAnalyser) srcMouth = Math.max(srcMouth, micMouth());
+  // smoothing
+  const lam = lerp(30, 3, state.smoothing);
+  S.yaw = damp(S.yaw, T.yaw, lam, dt); S.pitch = damp(S.pitch, T.pitch, lam, dt); S.roll = damp(S.roll, T.roll, lam, dt);
+  S.eyeA = blinkA; S.eyeB = blinkB; S.mouth = damp(S.mouth, srcMouth, 28, dt);
+  const F = composeFace(now);
+  S.exPitch = damp(S.exPitch, F.pitch, 8, dt); S.exRoll = damp(S.exRoll, F.roll, 8, dt);
+  stepReactions(dt, now);
+  if (avatar) {
+    const A = avatar;
+    const yaw = clamp(S.yaw, -1.1, 1.1), pitch = clamp(S.pitch + S.exPitch, -.7, .8), roll = clamp(S.roll + S.exRoll, -.6, .6);
+    const prevYaw = A.head.rotation.y, prevPitch = A.head.rotation.x;
+    A.head.rotation.set(pitch + R.nod * .5, yaw * .8, roll);
+    A.torso.rotation.set(pitch * .08, yaw * .22, roll * .18);
+    const breath = Math.sin(t * 2.1) * .012;
+    A.torso.scale.set(1, 1 + breath, 1);
+    const sway = Math.sin(t * 1.6) * .035;
+    const air = clamp(R.y / 8);
+    A.rArm.rotation.set(sway - air * .25, 0, -.07 - air * .5 - yaw * .05);
+    A.lArm.rotation.set(-sway - air * .25, 0, .07 + air * .5 - yaw * .05);
+    A.rLeg.rotation.x = air * .25; A.lLeg.rotation.x = -air * .15;
+    A.hop.position.y = R.y; A.hop.rotation.z = R.tilt;
+    const xs = 1 / Math.sqrt(R.sq); A.hop.scale.set(xs, R.sq, xs);
+    A.shadow.scale.setScalar(1 / (1 + R.y * .05)); A.shadow.material.opacity = 1 / (1 + R.y * .06);
+    // ears spring
+    const phys = state.physics;
+    const dYaw = (A.head.rotation.y - prevYaw) / Math.max(dt, 1e-3), dPitch = (A.head.rotation.x - prevPitch) / Math.max(dt, 1e-3);
+    for (const e of A.ears) {
+      const u = e.userData;
+      const target = F.fx.earsDown ? -.55 : 0;
+      u.v += ((target - u.a) * 120 - u.v * 10 + (R.vy * .18 + dPitch * 2.5) * phys) * dt; u.a += u.v * dt;
+      e.rotation.x = u.a * (phys ? 1 : 0) + (phys ? 0 : target);
+      e.rotation.z = u.side * (F.fx.earsDown ? -.35 : 0) * .6 - dYaw * .02 * phys * u.side;
+    }
+    // tail
+    A.tailSegs.forEach((p, i) => {
+      const u = p.userData;
+      const swayT = Math.sin(t * 2.2 - i * .55) * .16 * phys - S.yaw * .3 * phys;
+      u.v += ((swayT - u.a) * 70 - u.v * 8) * dt + (-R.vy * .004 * phys); u.a += u.v * dt;
+      p.rotation.y = u.a; p.rotation.x = u.rest + (i === 0 ? clamp(R.vy * .006 * phys, -.3, .3) : 0);
+    });
+    // stickers
+    A.stickers.sweat.visible = F.fx.sweat; A.stickers.anger.visible = F.fx.anger;
+    if (F.fx.sweat) A.stickers.sweat.position.y = 6.6 - ((t * 1.3) % 1) * 1.4;
+    if (F.fx.anger) A.stickers.anger.scale.setScalar(1 + Math.max(0, Math.sin(t * 8)) * .18);
+    const mouthState = F.mouth > .2 ? 1 : 0;
+    renderFace(F.eyeA >= .5 ? 1 : 0, F.eyeB >= .5 ? 1 : 0, mouthState, F.fx);
+    driveFigura(A, F, mouthState, dt);
+  }
+  controls.update();
+  renderer.render(scene, camera);
+  if (++uiTick % 6 === 0) updateStatusUI();
+}
+
+function updateStatusUI() {
+  const dot = $('#trackDot'), txt = $('#trackText');
+  if (state.trackMode === 'camera') {
+    if (!camRunning) { dot.className = 'dot bad'; txt.textContent = 'กล้อง: ยังไม่เริ่ม'; }
+    else if (isAway) { dot.className = 'dot warn'; txt.textContent = 'ไม่อยู่ (หลับ)'; }
+    else if (faceVisible) { dot.className = 'dot ok'; txt.textContent = 'ติดตามใบหน้า'; }
+    else { dot.className = 'dot warn'; txt.textContent = 'ไม่เห็นใบหน้า'; }
+  } else { dot.className = 'dot' + (state.trackMode === 'demo' ? ' ok' : ''); txt.textContent = state.trackMode === 'demo' ? 'เดโม (ไม่ใช้กล้อง)' : 'นิ่ง'; }
+  // getting-started steps: tick what's done, highlight the next one
+  updateStatusUI.defSkin ||= makeDefaultSkin(); // the built-in sample doesn't count as "chose a skin"
+  const done = [!!state.skin && state.skin !== updateStatusUI.defSkin, state.trackMode === 'camera' && camRunning, calibrated && camRunning, document.body.classList.contains('stage-mode')];
+  const next = done.indexOf(false);
+  ['#qsSkin', '#qsCam', '#qsCalib', '#qsStage'].forEach((id, i) => { const el = $(id); el.classList.toggle('done', done[i]); el.classList.toggle('next', i === next); });
+  $('#qsCalib button').disabled = !camRunning;
+  $('#micBar').style.width = clamp(micLevel / .2) * 100 + '%';
+  $('#micThr').style.left = clamp(state.micThreshold / .2) * 100 + '%';
+}
+
+/* ============================ FIGURA / BLOCKBENCH MODELS ============================ */
+// model files can be several MB, so they live in IndexedDB instead of localStorage
+const idb = (() => {
+  let p; const open = () => p ||= new Promise((res, rej) => { const r = indexedDB.open('cubecast', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  const tx = async (mode, fn) => { const db = await open(); return new Promise((res, rej) => { const t = db.transaction('kv', mode); const r = fn(t.objectStore('kv')); t.oncomplete = () => res(r.result); t.onerror = () => rej(t.error); }); };
+  return { get: k => tx('readonly', s => s.get(k)), set: (k, v) => tx('readwrite', s => s.put(v, k)), del: k => tx('readwrite', s => s.delete(k)) };
+})();
+const FIG_ROLES = { none: '—', head: 'หัว', body: 'ตัว', rArm: 'แขนขวา', lArm: 'แขนซ้าย', rLeg: 'ขาขวา', lLeg: 'ขาซ้าย',
+  blinkShow: 'แสดงตอนหลับตา', blinkHide: 'ซ่อนตอนหลับตา', talkShow: 'แสดงตอนพูด', talkHide: 'ซ่อนตอนพูด', hidden: 'ซ่อนตลอด' };
+const RIG_ROLES = ['head', 'body', 'rArm', 'lArm', 'rLeg', 'lLeg'];
+// groups (and everything inside them) that swing by default
+const PHYS_NAMES = /^(hair|braid|ponytail|pigtail|twintail|tail|ribbon|bow|skirt|cape|scarf|tassel|strand|chain|ears?|dangle|earring)/;
+function autoRole(name, rigTaken) {
+  const n = String(name).toLowerCase().replace(/[^a-z]/g, '');
+  if (/blink|eyesclosed|eyeclosed|closedeyes?/.test(n)) return 'blinkShow';
+  if (/eyesopen|eyeopen|openeyes?/.test(n)) return 'blinkHide';
+  if (/mouthopen|openmouth|talk/.test(n)) return 'talkShow';
+  if (/mouthclosed|closedmouth/.test(n)) return 'talkHide';
+  // an ancestor already follows a body part: stay with it. A braid the model keeps under Body is meant to
+  // lie on the chest and move with the body (following the head would push it into the chest on every nod)
+  if (rigTaken) return 'none';
+  // loose hair-like groups (not under any body part) belong on the head
+  if (/^(hair|braid|bangs?|fringe|ponytail|pigtail|twintail|ahoge|ears?|horns?|hat|helmet|crown|halo)/.test(n)) return 'head';
+  for (const [k, r] of [['head', 'head'], ['body', 'body'], ['rightarm', 'rArm'], ['leftarm', 'lArm'], ['rightleg', 'rLeg'], ['leftleg', 'lLeg']]) if (n.startsWith(k)) return r;
+  return 'none';
+}
+let figura = null; // { files, root, parts:[{path,name,depth,group,base,auto}], skinMats }
+const deg = d => (d || 0) * Math.PI / 180;
+const FIG_HIDDEN_MAT = new THREE.MeshBasicMaterial({ visible: false });
+
+async function buildBBModel(json, pngs, modelName, skinMats) {
+  const resW = json.resolution?.width || 16, resH = json.resolution?.height || 16;
+  const texs = await Promise.all((json.textures || []).map(async t => {
+    const nm = String(t.name || '').toLowerCase();
+    let src = typeof t.source === 'string' && t.source.startsWith('data:') ? t.source : null;
+    if (!src) src = pngs.find(p => p.name.toLowerCase() === nm || p.name.toLowerCase() === nm + '.png')?.dataURL || null;
+    let tex = null, isSkin = false;
+    if (src) { try { tex = new THREE.Texture(await loadImage(src)); tex.needsUpdate = true; } catch {} }
+    if (!tex && /skin|player/.test(nm)) { tex = liveTex; isSkin = true; } // Figura "skin" textures → the loaded skin
+    if (tex && !isSkin) { tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.colorSpace = THREE.SRGBColorSpace; }
+    const mat = tex ? new THREE.MeshLambertMaterial({ map: tex, alphaTest: .1, side: THREE.DoubleSide }) : new THREE.MeshLambertMaterial({ color: 0x9aa0b4, side: THREE.DoubleSide });
+    if (isSkin) skinMats.push(mat);
+    return { uuid: t.uuid, uw: t.uv_width || resW, uh: t.uv_height || resH, mat };
+  }));
+  const texOf = face => {
+    if (!face || face.texture === null || face.texture === undefined || face.texture === false) return null;
+    const i = typeof face.texture === 'number' ? face.texture : texs.findIndex(t => t.uuid === face.texture);
+    return texs[i] || null;
+  };
+  const elById = new Map((json.elements || []).map(e => [e.uuid, e]));
+  const grpById = new Map((json.groups || []).map(g => [g.uuid, g]));
+  const root = new THREE.Group(); root.name = modelName;
+  const parts = [];
+
+  function addCube(el, piv, origin) {
+    const inf = el.inflate || 0, f = el.from, t = el.to;
+    const size = [t[0] - f[0], t[1] - f[1], t[2] - f[2]];
+    const geo = new THREE.BoxGeometry(Math.max(.001, Math.abs(size[0]) + 2 * inf), Math.max(.001, Math.abs(size[1]) + 2 * inf), Math.max(.001, Math.abs(size[2]) + 2 * inf));
+    const uv = geo.attributes.uv; geo.clearGroups();
+    const [w, h, d] = size.map(Math.abs), [bu, bv] = el.uv_offset || [0, 0];
+    const boxRects = { east: [0, d, d, h], west: [d + w, d, d, h], up: [d + w, d, -w, -d], down: [d + 2 * w, 0, -w, d], south: [2 * d + w, d, w, h], north: [d, d, w, h] };
+    const mats = [];
+    ['east', 'west', 'up', 'down', 'south', 'north'].forEach((fn, i) => {
+      const face = el.faces?.[fn], T = texOf(face);
+      if (!T) { mats.push(FIG_HIDDEN_MAT); geo.addGroup(i * 6, 6, i); return; }
+      let r = face.uv;
+      if (!r) { const [x, y, rw, rh] = boxRects[fn]; r = [bu + x, bv + y, bu + x + rw, bv + y + rh]; }
+      const [u1, v1, u2, v2] = r;
+      const cyc = [[u1, v1], [u2, v1], [u2, v2], [u1, v2]]; // tl, tr, br, bl (clockwise)
+      const k = ((face.rotation || 0) / 90) % 4;
+      const at = j => cyc[(j - k + 4) % 4];
+      const order = [at(0), at(1), at(3), at(2)]; // BoxGeometry vertex order: tl, tr, bl, br
+      order.forEach(([u, v], j) => uv.setXY(i * 4 + j, u / T.uw, 1 - v / T.uh));
+      mats.push(T.mat); geo.addGroup(i * 6, 6, i);
+    });
+    uv.needsUpdate = true;
+    const mesh = new THREE.Mesh(geo, mats);
+    mesh.position.set((f[0] + t[0]) / 2 - origin[0], (f[1] + t[1]) / 2 - origin[1], (f[2] + t[2]) / 2 - origin[2]);
+    piv.add(mesh);
+  }
+  function addMesh(el, piv) {
+    const pos = [], uvs = [], mats = [], groups = [];
+    for (const face of Object.values(el.faces || {})) {
+      const vk = face.vertices || []; if (vk.length < 3) continue;
+      const T = texOf(face); const P = k => el.vertices[k];
+      let ord = vk;
+      if (vk.length === 4) { // pick the vertex order that gives a non-twisted quad (largest area)
+        let best = -1;
+        for (const o of [[0, 1, 2, 3], [0, 2, 1, 3], [0, 1, 3, 2]]) {
+          const q = o.map(i => new THREE.Vector3(...P(vk[i])));
+          const a = new THREE.Vector3().crossVectors(q[1].clone().sub(q[0]), q[2].clone().sub(q[0])).add(new THREE.Vector3().crossVectors(q[2].clone().sub(q[0]), q[3].clone().sub(q[0]))).length();
+          if (a > best) { best = a; ord = o.map(i => vk[i]); }
+        }
+      }
+      const tris = ord.length === 3 ? [[0, 1, 2]] : ord.length === 4 ? [[0, 1, 2], [0, 2, 3]] : ord.slice(1, -1).map((_, i) => [0, i + 1, i + 2]);
+      const start = pos.length / 3;
+      for (const tr of tris) for (const j of tr) { const k = ord[j]; pos.push(...P(k)); const u = face.uv?.[k] || [0, 0]; uvs.push(T ? u[0] / T.uw : 0, T ? 1 - u[1] / T.uh : 0); }
+      let mi = mats.indexOf(T ? T.mat : FIG_HIDDEN_MAT); if (mi < 0) { mi = mats.length; mats.push(T ? T.mat : FIG_HIDDEN_MAT); }
+      groups.push([start, pos.length / 3 - start, mi]);
+    }
+    if (!pos.length) return;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    groups.forEach(g => geo.addGroup(...g)); geo.computeVertexNormals();
+    piv.add(new THREE.Mesh(geo, mats));
+  }
+  function addElement(el, parent, parentOrigin) {
+    if (el.export === false) return;
+    const origin = el.origin || [0, 0, 0];
+    const piv = new THREE.Group(); piv.position.set(origin[0] - parentOrigin[0], origin[1] - parentOrigin[1], origin[2] - parentOrigin[2]);
+    const rot = Array.isArray(el.rotation) ? el.rotation : [0, 0, 0];
+    piv.rotation.order = 'ZYX'; piv.rotation.set(deg(rot[0]), deg(rot[1]), deg(rot[2]));
+    parent.add(piv);
+    if (el.type === 'mesh') addMesh(el, piv);
+    else if (!el.type || el.type === 'cube') addCube(el, piv, origin);
+  }
+  function addNode(node, parent, parentOrigin, path, depth, rigTaken, physAnc, parentPart = null) {
+    if (typeof node === 'string') { const el = elById.get(node); if (el) addElement(el, parent, parentOrigin); return; }
+    const g = { ...(grpById.get(node.uuid) || {}), ...node };
+    if (g.export === false) return;
+    const origin = g.origin || [0, 0, 0];
+    const grp = new THREE.Group(); grp.name = g.name || 'group';
+    grp.position.set(origin[0] - parentOrigin[0], origin[1] - parentOrigin[1], origin[2] - parentOrigin[2]);
+    const rot = g.rotation || [0, 0, 0]; grp.rotation.order = 'ZYX'; grp.rotation.set(deg(rot[0]), deg(rot[1]), deg(rot[2]));
+    parent.add(grp);
+    const p = path + '/' + grp.name, auto = autoRole(grp.name, rigTaken);
+    const autoPhys = physAnc || PHYS_NAMES.test(String(grp.name).toLowerCase().replace(/[^a-z]/g, ''));
+    const part = { path: p, name: grp.name, depth, group: grp, base: grp.rotation.clone(), basePos: grp.position.clone(), origPos: grp.position.clone(), auto, autoPhys, rest: null, parentPart };
+    parts.push(part);
+    // Only a single-file chain (exactly one sub-group) keeps swinging segment by segment. Sibling groups
+    // are pieces of one object (bow loops, braid plates) and swing together with their parent instead.
+    const kidGroups = (g.children || []).filter(c => typeof c !== 'string').length;
+    for (const c of g.children || []) addNode(c, grp, origin, p, depth + 1, rigTaken || RIG_ROLES.includes(auto), autoPhys && kidGroups === 1, part);
+  }
+  for (const n of json.outliner || []) addNode(n, root, [0, 0, 0], modelName, 0, false, false);
+  return { root, parts };
+}
+
+function disposeFigura() {
+  if (!figura) return;
+  figDeformed.clear();
+  figura.root.removeFromParent();
+  figura.root.traverse(n => { n.geometry?.dispose(); [].concat(n.material || []).forEach(m => { if (m !== FIG_HIDDEN_MAT && !figura.skinMats.includes(m)) { m.map?.dispose(); m.dispose(); } }); });
+  figura = null;
+}
+async function setFigura(files, fresh) {
+  disposeFigura();
+  const pngs = files.filter(f => f.kind === 'png').map(f => ({ name: f.name.split('/').pop(), dataURL: f.data }));
+  const root = new THREE.Group(), parts = [], skinMats = [];
+  for (const f of files.filter(f => f.kind === 'bbmodel')) {
+    let json; try { json = JSON.parse(f.data); } catch { toast('อ่านไฟล์ไม่ได้: ' + f.name); continue; }
+    const r = await buildBBModel(json, pngs, f.name.split('/').pop().replace(/\.bbmodel$/i, ''), skinMats);
+    root.add(r.root); parts.push(...r.parts);
+  }
+  if (!root.children.length) { toast('ไม่พบโมเดลที่ใช้ได้ในไฟล์ที่เลือก'); return false; }
+  figura = { files, root, parts, skinMats, swing: parseSwingScripts(files.filter(f => f.kind === 'lua'), parts) };
+  if (fresh) { state.figuraRoles = {}; state.figuraPhys = {}; if (state.figuraMode === 'off') state.figuraMode = 'combine'; try { await idb.set('figura', files); } catch { toast('บันทึกโมเดลไว้ในเบราว์เซอร์ไม่ได้ — ต้องเปิดใหม่ทุกครั้ง'); } save(); }
+  attachFigura(); renderFiguraUI();
+  return true;
+}
+async function loadFiguraFiles(list) {
+  const files = [];
+  for (const f of list) {
+    const n = f.name.toLowerCase();
+    if (n.endsWith('.bbmodel')) files.push({ name: f.webkitRelativePath || f.name, kind: 'bbmodel', data: await f.text() });
+    else if (n.endsWith('.png')) files.push({ name: f.name, kind: 'png', data: await fileToDataURL(f) });
+    else if (n.endsWith('.lua')) files.push({ name: f.webkitRelativePath || f.name, kind: 'lua', data: await f.text() });
+  }
+  if (!files.some(f => f.kind === 'bbmodel')) {
+    // only scripts picked: add them to the model that's already loaded (keeps its settings)
+    if (figura && files.some(f => f.kind === 'lua')) {
+      const merged = [...figura.files.filter(f => f.kind !== 'lua'), ...files.filter(f => f.kind === 'lua')];
+      await setFigura(merged, false); try { await idb.set('figura', merged); } catch {}
+      toast(figura.swing ? `ใช้ฟิสิกส์จากสคริปต์แล้ว (${figura.swing.handlers.length} ชิ้น)` : 'เพิ่มสคริปต์แล้ว แต่ไม่พบการตั้งค่า swingBody/swingOnHead');
+      return;
+    }
+    toast('ไม่พบไฟล์ .bbmodel'); return;
+  }
+  if (await setFigura(files, true)) toast(`โหลดโมเดลแล้ว (${figura.parts.length} กลุ่ม)`);
+}
+const figRole = p => state.figuraRoles?.[p.path] ?? p.auto;
+function attachFigura() {
+  if (!avatar) return;
+  const mode = figura ? state.figuraMode : 'off', hide = state.figuraHideSkin || {};
+  avatar.root.traverse(o => {
+    if (!o.userData.skinMesh) return;
+    o.visible = mode === 'replace' ? false : mode === 'combine' ? !(hide[o.userData.skinGroup] || (o.userData.skinOuter && hide.outer)) : true;
+  });
+  if (!figura) return;
+  avatar.hop.add(figura.root);
+  figura.root.rotation.y = state.figuraFlip ? 0 : Math.PI; // Blockbench players face north (-Z); ours face +Z
+  figura.root.visible = mode !== 'off';
+  restoreFiguraDeform();
+  const offs = state.figuraOffsets || {};
+  figura.root.position.fromArray(offs['*'] || [0, 0, 0]); // whole-model offset (avatar space: +x right on screen, +y up, +z toward camera)
+  for (const p of figura.parts) { p.group.position.copy(p.origPos); p.group.rotation.copy(p.base); p.group.scale.set(1, 1, 1); p.group.visible = figRole(p) !== 'hidden'; }
+  // per-group offsets are given in avatar space too; turn them into each group's parent frame
+  figura.root.updateMatrixWorld(true);
+  const qr = figura.root.getWorldQuaternion(new THREE.Quaternion()).invert(), qp = new THREE.Quaternion();
+  for (const p of figura.parts) {
+    p.basePos.copy(p.origPos);
+    const o = offs[p.path]; if (!o || (!o[0] && !o[1] && !o[2])) continue;
+    p.group.parent.getWorldQuaternion(qp);
+    const toParent = figura.root.quaternion.clone().multiply(qr.clone().multiply(qp)).invert();
+    p.basePos.add(new THREE.Vector3(...o).applyQuaternion(toParent));
+    p.group.position.copy(p.basePos);
+  }
+  computeFiguraRest();
+}
+const skinPivots = A => ({ head: A.head, body: A.body, rArm: A.rArm, lArm: A.lArm, rLeg: A.rLeg, lLeg: A.lLeg });
+// Record, with both rigs in rest pose, where each following group sits relative to its skin part.
+// Each frame the group is then placed at (skin part's world transform × that offset), so it sticks
+// to the skin part exactly — whatever group it is nested in inside the model.
+function computeFiguraRest() {
+  if (!figura || !avatar) return;
+  const A = avatar, movable = [A.head, A.torso, A.body, A.rArm, A.lArm, A.rLeg, A.lLeg, A.hop];
+  const saved = movable.map(o => [o.position.clone(), o.quaternion.clone(), o.scale.clone()]);
+  for (const o of movable) { o.quaternion.identity(); o.scale.set(1, 1, 1); }
+  A.hop.position.set(0, 0, 0);
+  A.root.updateMatrixWorld(true);
+  const piv = skinPivots(A), q = new THREE.Quaternion();
+  for (const p of figura.parts) {
+    const s = piv[figRole(p)]; p.rest = s ? s.matrixWorld.clone().invert().multiply(p.group.matrixWorld) : null;
+    p.group.getWorldQuaternion(q); p.gravRest = new THREE.Vector3(0, -1, 0).applyQuaternion(q.invert()); // "down" in the group's frame at rest
+    p.phys = null;
+  }
+  // physics chains are measured here too, while everything is in rest pose
+  figura.root.updateMatrixWorld(true);
+  const boxes = collisionBoxes(A);
+  if (figura.swing) figura.swing.started = false;
+  if (!useSwingScript()) for (const p of figura.parts) if (figPhys(p)) p.phys = buildChain(p, boxes);
+  movable.forEach((o, i) => { o.position.copy(saved[i][0]); o.quaternion.copy(saved[i][1]); o.scale.copy(saved[i][2]); });
+}
+const _fm1 = new THREE.Matrix4(), _fm2 = new THREE.Matrix4();
+const figPhys = p => state.figuraPhys?.[p.path] ?? p.autoPhys;
+// Bent meshes keep their original vertex positions here so they can be put back.
+const figDeformed = new Set();
+function restoreFiguraDeform() { for (const d of figDeformed) { d.pos.array.set(d.orig); d.pos.needsUpdate = true; } figDeformed.clear(); }
+const hasActiveAncestor = (p, set) => { for (let q = p.parentPart; q; q = q.parentPart) if (set.has(q)) return true; return false; };
+// 0 over the top 15% of the part (held in place), easing to fully free by 45% down
+const anchorW = t => { const x = clamp((t - .15) / .3); return x * x * (3 - 2 * x); };
+
+/* ---- physics: every swinging part is a chain of points hanging from its attach point ----
+   The chain lives in world space, so it really trails behind when the head turns or the body hops.
+   Links keep their length (follow-the-leader, like a rope), a soft spring pulls each point back toward
+   the shape it was modelled in, gravity tilts that shape toward hanging down, and points are pushed out
+   of the body. The mesh is then bent along the chain: every vertex rides on the link at its height, with
+   its sideways offset turned the way that link turned, so the part bends smoothly and never stretches. */
+const CH_N = 10, CH_SUB = 1 / 120;
+const DOWN_W = new THREE.Vector3(0, -1, 0);
+const _cA = new THREE.Vector3(), _cB = new THREE.Vector3(), _cC = new THREE.Vector3(), _cD = new THREE.Vector3(), _cE = new THREE.Vector3();
+const _cq1 = new THREE.Quaternion(), _cq2 = new THREE.Quaternion(), _cm = new THREE.Matrix4();
+const V3 = () => new THREE.Vector3();
+
+// Built with the avatar and model in rest pose (from computeFiguraRest).
+function buildChain(p, boxes) {
+  const g = p.group, down = p.gravRest;
+  const inv = g.matrixWorld.clone().invert(), meshes = []; let L = .5;
+  g.traverse(o => {
+    if (!o.isMesh || !o.geometry?.attributes?.position) return;
+    const M = inv.clone().multiply(o.matrixWorld), pos = o.geometry.attributes.position;
+    const d = { pos, orig: pos.array.slice(), local: new Float32Array(pos.count * 3), Minv: M.clone().invert() };
+    for (let i = 0; i < pos.count; i++) { _cA.fromArray(d.orig, i * 3).applyMatrix4(M); _cA.toArray(d.local, i * 3); L = Math.max(L, _cA.dot(down)); }
+    o.frustumCulled = false; meshes.push(d); figDeformed.add(d);
+  });
+  const N = CH_N, len = L / N;
+  // each vertex: where along the chain it sits (in links) and its sideways offset from the centre line
+  for (const d of meshes) {
+    d.f = new Float32Array(d.pos.count); d.perp = new Float32Array(d.pos.count * 3);
+    let uMin = Infinity, uMax = -Infinity, uSum = 0;
+    for (let i = 0; i < d.pos.count; i++) {
+      _cA.fromArray(d.local, i * 3); const u = _cA.dot(down);
+      uMin = Math.min(uMin, u); uMax = Math.max(uMax, u); uSum += u;
+      d.f[i] = u <= 0 ? -1 : Math.min(u / len, N); // above the attach point: left alone
+      _cA.addScaledVector(down, -u).toArray(d.perp, i * 3);
+    }
+    // Small blocks (braid plates, bow loops) move as solid pieces with the chain at their centre, like
+    // Minecraft parts — bending them vertex by vertex squashes and skews them. Only a piece that runs
+    // most of the part's length (one long strand) bends along its length.
+    const uc = uSum / Math.max(1, d.pos.count);
+    d.rigid = uMax - uMin < .5 * L;
+    if (d.rigid) {
+      d.fc = uc <= 0 ? -1 : Math.min(uc / len, N);
+      d.rel = new Float32Array(d.pos.count * 3);
+      for (let i = 0; i < d.pos.count; i++) _cA.fromArray(d.local, i * 3).addScaledVector(down, -Math.max(uc, 0)).toArray(d.rel, i * 3);
+    }
+  }
+  // how thick the part is around each point (its thinner side) — the collision radius
+  const e1 = V3().crossVectors(down, Math.abs(down.y) < .9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0)).normalize(), e2 = V3().crossVectors(down, e1);
+  const ext = Array.from({ length: N + 1 }, () => [Infinity, -Infinity, Infinity, -Infinity]);
+  for (const d of meshes) for (let i = 0; i < d.pos.count; i++) {
+    if (d.f[i] < 0) continue;
+    const E = ext[Math.round(d.f[i])]; _cA.fromArray(d.perp, i * 3); const a = _cA.dot(e1), b = _cA.dot(e2);
+    E[0] = Math.min(E[0], a); E[1] = Math.max(E[1], a); E[2] = Math.min(E[2], b); E[3] = Math.max(E[3], b);
+  }
+  const rad = ext.map(E => isFinite(E[0]) ? clamp(Math.min(E[1] - E[0], E[3] - E[2]) / 2, .2, 1.2) : .3);
+  const R = Array.from({ length: N + 1 }, (_, k) => down.clone().multiplyScalar(k * len));
+  const c = {
+    N, L, len, R, rad, meshes, started: false,
+    x: R.map(V3), v: R.map(V3), xs: R.map(V3), d: R.map(V3), W: R.map(V3), Wp: R.map(V3), goal: R.map(V3), goalP: R.map(V3),
+    S: R.map(V3), Qs: R.map(() => new THREE.Quaternion()), Q: R.map(() => new THREE.Quaternion()), hitN: R.map(V3), hit: new Array(N + 1).fill(false),
+  };
+  // The model is often made to rest against (slightly into) the chest — that's how it should look.
+  // Remember how deep each point sits at rest and only push back what goes deeper than that.
+  const prefer = chainPrefer(g.getWorldPosition(V3()), boxes);
+  c.allow = R.map((r, k) => { _cA.copy(r).applyMatrix4(g.matrixWorld); return boxes.map((b, bi) => boxDepth(b, prefer[bi], _cA, rad[k])?.[0] || 0); });
+  return c;
+}
+
+/* ---- Figura Lua: the avatar's own "Swinging Physics" (by Manuel_) setup ----
+   Reads script.lua's swing.swingBody(part, dir, {limits}, root, depth) / swingOnHead(...) calls and the
+   library's gravity/friction/centrifugalForce, then runs the same update the mod runs: 20 ticks a second,
+   each part turning rigidly about its own pivot, pulled back to rest, pushed by how fast the body/head
+   turns, clamped to its limits, and drawn interpolated between ticks — so it moves exactly like in game. */
+function parseSwingScripts(luaFiles, parts) {
+  if (!luaFiles.length) return null;
+  const strip = t => t.replace(/--\[(=*)\[[\s\S]*?\]\1\]/g, '').replace(/--[^\n]*/g, '');
+  const lib = strip(luaFiles.map(f => f.data).find(t => /local\s+gravity\s*=/.test(t) && /swing(Body|OnHead)/.test(t)) || '');
+  const num = (name, d) => { const m = lib.match(new RegExp('local\\s+' + name + '\\s*=\\s*(-?[\\d.]+)')); return m ? +m[1] : d; };
+  const K = { gravity: num('gravity', .05), friction: num('friction', .1), centrifugal: num('centrifugalForce', .2) };
+  const byPath = new Map(parts.map(p => [p.path, p])), handlers = [];
+  for (const f of luaFiles) {
+    const src = strip(f.data), alias = {};
+    for (const m of src.matchAll(/local\s+(\w+)\s*=\s*([A-Za-z_][\w.]*)\s*(?=\n|;|$)/g)) alias[m[1]] = m[2];
+    const resolve = expr => {
+      if (!expr || expr === 'nil') return null;
+      let s = expr.split('.');
+      for (let i = 0; i < 8 && s[0] !== 'models' && alias[s[0]]; i++) s = alias[s[0]].split('.').concat(s.slice(1));
+      return s[0] === 'models' ? byPath.get(s.slice(1).join('/')) || null : null;
+    };
+    const re = /\.swing(Body|OnHead)\s*\(\s*([\w.]+)\s*,\s*(-?[\d.]+)\s*(?:,\s*(\{[^}]*\}|nil))?\s*(?:,\s*([\w.]+))?\s*(?:,\s*(-?[\d.]+))?\s*\)/g;
+    for (const m of src.matchAll(re)) {
+      const part = resolve(m[2]); if (!part) continue;
+      const lim = m[4] && m[4] !== 'nil' ? m[4].replace(/[{}\s]/g, '').split(',').map(Number) : null;
+      handlers.push({
+        part, onHead: m[1] === 'OnHead', dir: +m[3], root: resolve(m[5]), depth: m[6] ? +m[6] : 0,
+        limits: lim && lim.length >= 6 && lim.slice(0, 6).every(Number.isFinite) ? lim : null,
+        rot: new THREE.Vector3(), prev: new THREE.Vector3(), vel: new THREE.Vector3(),
+      });
+    }
+  }
+  return handlers.length ? { K, handlers, started: false } : null;
+}
+const useSwingScript = () => !!figura?.swing && state.figPhysEngine !== 'chain';
+const SW_TICK = 1 / 20, toDeg = r => r * 180 / Math.PI;
+function stepSwingScript(dt) {
+  const S = figura.swing, A = avatar; if (!A) return;
+  // what the mod reads from the player, taken from our rig (Minecraft yaw grows turning right; pitch + = looking down)
+  const inp = { by: -toDeg(A.torso.rotation.y), hy: -toDeg(A.torso.rotation.y + A.head.rotation.y), hp: toDeg(A.torso.rotation.x + A.head.rotation.x) };
+  if (!S.started) {
+    S.acc = 0; S.t = 0; S.by = inp.by; S.hy = inp.hy;
+    for (const h of S.handlers) { h.rot.set(0, 0, 0); h.prev.set(0, 0, 0); h.vel.set(0, 0, 0); }
+    S.started = true;
+  }
+  S.acc += Math.min(dt, .25);
+  while (S.acc >= SW_TICK) { S.acc -= SW_TICK; swingTick(S, inp); }
+  const a = S.acc / SW_TICK; // render between the last two ticks, like events.render(delta)
+  for (const h of S.handlers) {
+    const g = h.part.group, b = h.part.base;
+    _cE.lerpVectors(h.prev, h.rot, a);
+    g.rotation.set(b.x + deg(_cE.x), b.y + deg(_cE.y), b.z + deg(_cE.z));
+  }
+}
+function swingTick(S, inp) {
+  const { gravity, friction, centrifugal } = S.K, mult = state.figPhysInertia ?? 1;
+  const forceBody = (inp.by - S.by) / 8 * mult, forceHead = (inp.hy - S.hy) / 8 * mult;
+  S.by = inp.by; S.hy = inp.hy; S.t += SW_TICK;
+  const idle = state.figPhysIdle || 0;
+  S.handlers.forEach((h, i) => {
+    h.prev.copy(h.rot);
+    const f = h.onHead ? forceHead : forceBody, downX = h.onHead ? inp.hp : 0;
+    const rr = h.root ? S.handlers.find(o => o.part === h.root)?.rot : null;
+    const sd = Math.sin(deg(h.dir)), cd = Math.cos(deg(h.dir)), fric = friction * Math.pow(1.5, h.depth);
+    h.vel.x += (downX - (rr?.x || 0) - h.rot.x) * gravity + sd * f + cd * Math.abs(f) * centrifugal; // walking speed term is 0 here
+    h.vel.y += (0 - (rr?.y || 0) - h.rot.y) * gravity;
+    h.vel.z += (0 - (rr?.z || 0) - h.rot.z) * gravity + cd * f - sd * Math.abs(f) * centrifugal
+      + idle * .1 * Math.sin(S.t * 1.1 + i * .8);                                                    // our gentle idle sway (0 = off)
+    h.vel.multiplyScalar(1 - fric);
+    h.rot.add(h.vel);
+    const L = h.limits; if (!L) return;
+    if (h.rot.x < L[0]) { h.rot.x = L[0]; h.vel.x = 0; } if (h.rot.x > L[1]) { h.rot.x = L[1]; h.vel.x = 0; }
+    if (h.rot.y < L[2]) { h.rot.y = L[2]; h.vel.y = 0; } if (h.rot.y > L[3]) { h.rot.y = L[3]; h.vel.y = 0; }
+    if (h.rot.z < L[4]) { h.rot.z = L[4]; h.vel.z = 0; } if (h.rot.z > L[5]) { h.rot.z = L[5]; h.vel.z = 0; }
+  });
+}
+
+let _now = 0;
+function stepFiguraPhysics(dt) {
+  if (!state.figPhysOn || dt <= 0) return;
+  if (useSwingScript()) { stepSwingScript(dt); return; }
+  const soft = state.figPhysSoft, boxes = state.figPhysCollide ? collisionBoxes(avatar) : [];
+  const active = new Set(); _now = performance.now() / 1000;
+  for (const p of figura.parts) {
+    if (!figPhys(p) || !p.phys) continue;
+    if (!p.group.visible) { p.phys.started = false; continue; }
+    if (hasActiveAncestor(p, active)) continue; // already bent as part of an outer group
+    active.add(p);
+    if (!p.rest) { p.group.quaternion.setFromEuler(p.base); p.group.position.copy(p.basePos); }
+    p.group.updateMatrixWorld(true);
+    simulateChain(p, p.phys, dt, soft, boxes);
+    bendChain(p, p.phys, soft);
+  }
+}
+
+function simulateChain(p, c, dt, soft, boxes) {
+  const g = p.group, N = c.N, { x, v, W, Wp, goal, goalP } = c;
+  const pin = soft ? Math.floor(.15 * N) + 1 : 1; // points held exactly by the attach point
+  const a = pin - 1;
+  for (let k = 0; k <= N; k++) W[k].copy(c.R[k]).applyMatrix4(g.matrixWorld); // modelled shape, following the rig
+  // gravity: when the head/body tilts, turn the shape back toward how it hangs at rest (gravity slider = how much)
+  g.getWorldQuaternion(_cq1);
+  _cA.copy(p.gravRest).applyQuaternion(_cq1);                 // "down" as the model sees it now
+  _cq2.setFromUnitVectors(_cA, DOWN_W); if (_cA.dot(DOWN_W) < -.9) _cq2.identity();
+  _cq2.slerp(_cq1.identity(), 1 - Math.min(1, state.figPhysGravity));
+  for (let k = 0; k <= N; k++) goal[k].copy(W[k]);
+  for (let k = pin; k <= N; k++) goal[k].sub(W[a]).applyQuaternion(_cq2).add(W[a]);
+  if (!c.started) {
+    for (let k = 0; k <= N; k++) { x[k].copy(goal[k]); v[k].set(0, 0, 0); Wp[k].copy(W[k]); goalP[k].copy(goal[k]); }
+    c.started = true;
+  }
+  // sliders
+  const inert = state.figPhysInertia, follow = 1 - Math.min(1, inert), loose = 1 + Math.max(0, inert - 1);
+  const stiff = state.figPhysStiff, tip = clamp(state.figPhysTip / 1.5), G = state.figPhysGravity;
+  const Kb = 42 * stiff / loose, damp = .9 + 1.1 * Math.sqrt(stiff);
+  const idle = state.figPhysIdle || 0, ph = p.depth * .9 + p.name.length;
+  g.getWorldQuaternion(_cq1);
+  // mostly side to side: swaying forward/back would lift a braid that lies on the chest off the body
+  const wind = _cE.set(idle * 1.1 * Math.sin(_now * .75 + ph + 1.3), 0, idle * .3 * Math.sin(_now * 1.05 + ph)).applyQuaternion(_cq1);
+  const prefer = boxes.length ? chainPrefer(W[0], boxes) : null;
+  // when the head tilts, the modelled shape itself may dip into the chest — physics shouldn't fight that
+  // (it would shove the part out and kink it); it only stops swinging from going any deeper than the shape
+  if (prefer) {
+    c.gAllow ||= c.R.map(() => []);
+    for (let k = pin; k <= N; k++) for (let bi = 0; bi < boxes.length; bi++)
+      c.gAllow[k][bi] = Math.max(c.allow[k][bi], boxDepth(boxes[bi], prefer[bi], goal[k], c.rad[k])?.[0] || 0);
+  }
+  const n = Math.min(6, Math.max(1, Math.ceil(dt / CH_SUB - 1e-6))), h = dt / n;
+  for (let j = 1; j <= n; j++) {
+    const f = j / n;
+    for (let k = 0; k <= N; k++) {
+      if (k < pin) { x[k].lerpVectors(Wp[k], W[k], f); v[k].set(0, 0, 0); continue; }
+      const t = k / N;
+      // part of the rig's motion carried straight along (inertia 0 = glued to the rig, 1+ = trails freely)
+      if (follow > 0) x[k].addScaledVector(_cA.subVectors(W[k], Wp[k]), follow / n);
+      c.xs[k].copy(x[k]);
+      const K = Kb * (1 - .85 * tip * t) + (soft ? 900 * (1 - anchorW(t)) : 0);
+      _cB.lerpVectors(goalP[k], goal[k], f).sub(x[k]).multiplyScalar(K)  // spring toward the shape
+        .addScaledVector(v[k], -damp)                                    // air drag
+        .addScaledVector(wind, Kb * t)                                   // idle sway, mostly at the end
+        .addScaledVector(DOWN_W, 12 * G);                                // a little real weight
+      v[k].addScaledVector(_cB, h);
+      x[k].addScaledVector(v[k], h);
+    }
+    // keep every link its length (both ends give way, the held top doesn't), then keep out of the body
+    for (let it = 0; it < 4; it++) {
+      for (let k = pin; k <= N; k++) {
+        _cA.subVectors(x[k], x[k - 1]); const l = _cA.length() || 1e-6, e = (l - c.len) / l;
+        if (k - 1 < pin) x[k].addScaledVector(_cA, -e);
+        else { x[k - 1].addScaledVector(_cA, e * .5); x[k].addScaledVector(_cA, -e * .5); }
+      }
+      if (prefer) for (let k = pin; k <= N; k++) { const h1 = pushOut(c, k, boxes, prefer); c.hit[k] = it ? c.hit[k] || h1 : h1; }
+    }
+    // velocity from what actually happened (corrections only ever take energy out, so it can't blow up);
+    // touching the body only stops the part of the motion going into it — it still slides and swings away freely
+    for (let k = pin; k <= N; k++) {
+      v[k].subVectors(x[k], c.xs[k]).divideScalar(h);
+      if (c.hit[k]) { const vn = v[k].dot(c.hitN[k]); if (vn < 0) v[k].addScaledVector(c.hitN[k], -vn); }
+    }
+  }
+  for (let k = 0; k <= N; k++) { Wp[k].copy(W[k]); goalP[k].copy(goal[k]); }
+  if (!Number.isFinite(x[N].x + x[N].y + x[N].z)) c.started = false; // never let a bad frame stick
+}
+
+// Bend the mesh along the chain (in the group's own frame).
+function bendChain(p, c, soft) {
+  const N = c.N, down = p.gravRest, S = c.S, Q = c.Q, Qs = c.Qs;
+  _cm.copy(p.group.matrixWorld).invert();
+  for (let k = 0; k <= N; k++) S[k].copy(c.x[k]).applyMatrix4(_cm);
+  if (soft) {
+    for (let k = 0; k < N; k++) Qs[k].setFromUnitVectors(down, _cA.subVectors(S[k + 1], S[k]).normalize());
+    Q[0].copy(Qs[0]); Q[N].copy(Qs[N - 1]);
+    for (let k = 1; k < N; k++) Q[k].copy(Qs[k - 1]).slerp(Qs[k], .5);
+  } else { // stiff: the whole part turns as one piece toward where its end hangs
+    _cq1.setFromUnitVectors(down, _cA.subVectors(S[N], S[0]).normalize());
+    for (let k = 0; k <= N; k++) { Q[k].copy(_cq1); S[k].copy(c.R[k]).applyQuaternion(_cq1).add(S[0]); }
+  }
+  for (const d of c.meshes) {
+    const a = d.pos.array;
+    if (d.rigid) { // whole block: one position + turn, taken from the chain at the block's centre
+      if (d.fc < 0) continue;
+      const i0 = Math.min(Math.floor(d.fc), N - 1), fr = d.fc - i0;
+      _cq2.copy(Q[i0]).slerp(Q[i0 + 1], fr); _cB.lerpVectors(S[i0], S[i0 + 1], fr);
+      for (let i = 0; i < d.pos.count; i++) _cA.fromArray(d.rel, i * 3).applyQuaternion(_cq2).add(_cB).applyMatrix4(d.Minv).toArray(a, i * 3);
+      d.pos.needsUpdate = true; continue;
+    }
+    for (let i = 0; i < d.pos.count; i++) {
+      const f = d.f[i]; if (f < 0) continue;
+      const i0 = Math.min(Math.floor(f), N - 1), fr = f - i0;
+      _cq2.copy(Q[i0]).slerp(Q[i0 + 1], fr);
+      _cA.fromArray(d.perp, i * 3).applyQuaternion(_cq2).add(_cB.lerpVectors(S[i0], S[i0 + 1], fr));
+      _cA.applyMatrix4(d.Minv).toArray(a, i * 3);
+    }
+    d.pos.needsUpdate = true;
+  }
+}
+
+// which faces of each box the attach point is outside of — push out through those (a braid attached in
+// front of the chest always comes back out the front, never through the back or side)
+function chainPrefer(pivW, boxes) {
+  const m = COLLIDE_MARGIN;
+  return boxes.map(b => { const l = _cD.copy(pivW).applyMatrix4(b.inv);
+    return [l.x < b.min.x + m, l.x > b.max.x - m, l.y < b.min.y + m, l.y > b.max.y - m, l.z < b.min.z + m, l.z > b.max.z - m]; });
+}
+// depth of a ball (centre w, radius r) inside a box along the way out: [depth, nx, ny, nz] in the box's frame
+const _bd = new THREE.Vector3();
+function boxDepth(b, pref, w, r) {
+  const l = _bd.copy(w).applyMatrix4(b.inv), x0 = b.min.x - r, x1 = b.max.x + r, y0 = b.min.y - r, y1 = b.max.y + r, z0 = b.min.z - r, z1 = b.max.z + r;
+  if (l.x <= x0 || l.x >= x1 || l.y <= y0 || l.y >= y1 || l.z <= z0 || l.z >= z1) return null;
+  let opts = [[l.x - x0, -1, 0, 0], [x1 - l.x, 1, 0, 0], [l.y - y0, 0, -1, 0], [y1 - l.y, 0, 1, 0], [l.z - z0, 0, 0, -1], [z1 - l.z, 0, 0, 1]];
+  const pr = opts.filter((_, k) => pref[k] && k !== 2); // never push "down out the bottom"
+  if (pr.length) opts = pr;
+  let best = opts[0]; for (const o of opts) if (o[0] < best[0]) best = o;
+  return best;
+}
+function pushOut(c, k, boxes, prefer) {
+  let hit = false;
+  for (let bi = 0; bi < boxes.length; bi++) {
+    const best = boxDepth(boxes[bi], prefer[bi], c.x[k], c.rad[k]); if (!best) continue;
+    const over = best[0] - c.gAllow[k][bi]; if (over <= 0) continue;
+    c.hitN[k].set(best[1], best[2], best[3]).applyQuaternion(boxes[bi].q);
+    c.x[k].addScaledVector(c.hitN[k], over); hit = true;
+  }
+  return hit;
+}
+
+/* ---- collision: keep swinging parts outside the skin's body, arms and legs ---- */
+const COLLIDE_MARGIN = .3; // skin outer layer (0.25) + a hair's width, so parts rest on the jacket
+// boxes in each skin part's own frame: [pivot, min, max]
+function collisionBoxes(A) {
+  if (!A) return [];
+  const aw = A.aw || 4, m = COLLIDE_MARGIN, B = (pivot, min, max) => {
+    pivot.updateWorldMatrix(true, false);
+    return { inv: pivot.matrixWorld.clone().invert(), q: pivot.getWorldQuaternion(new THREE.Quaternion()), min: new THREE.Vector3(...min).subScalar(m), max: new THREE.Vector3(...max).addScalar(m) };
+  };
+  return [
+    B(A.body, [-4, 0, -2], [4, 12, 2]),
+    B(A.rArm, [-aw / 2, -10, -2], [aw / 2, 2, 2]), B(A.lArm, [-aw / 2, -10, -2], [aw / 2, 2, 2]),
+    B(A.rLeg, [-2, -12, -2], [2, 0, 2]), B(A.lLeg, [-2, -12, -2], [2, 0, 2]),
+  ];
+}
+function driveFigura(A, F, mouthState, dt) {
+  if (!figura || state.figuraMode === 'off') return;
+  A.root.updateMatrixWorld(true);
+  const piv = skinPivots(A);
+  const closed = F.eyeA < .5 && F.eyeB < .5, talking = mouthState >= 1;
+  for (const p of figura.parts) { // parents come before children, so nested followers see updated parents
+    const role = figRole(p);
+    if (piv[role] && p.rest) {
+      _fm1.multiplyMatrices(piv[role].matrixWorld, p.rest);
+      _fm2.copy(p.group.parent.matrixWorld).invert().multiply(_fm1);
+      _fm2.decompose(p.group.position, p.group.quaternion, p.group.scale);
+      p.group.updateMatrixWorld(true);
+    }
+    else if (role === 'blinkShow') p.group.visible = closed;
+    else if (role === 'blinkHide') p.group.visible = !closed;
+    else if (role === 'talkShow') p.group.visible = talking;
+    else if (role === 'talkHide') p.group.visible = !talking;
+  }
+  stepFiguraPhysics(dt);
+}
+function renderFiguraUI() {
+  $('#figBox').style.display = figura ? '' : 'none';
+  $('#figEmpty').style.display = figura ? 'none' : '';
+  if (!figura) return;
+  const models = figura.files.filter(f => f.kind === 'bbmodel').map(f => f.name.split('/').pop());
+  const assigned = figura.parts.filter(p => RIG_ROLES.includes(figRole(p))).length;
+  $('#figInfo').textContent = `${models.join(', ')} · ${figura.parts.length} กลุ่ม · ผูกกับร่างกาย ${assigned} กลุ่ม`;
+  $('#figuraMode').value = state.figuraMode; $('#figuraFlip').checked = !!state.figuraFlip;
+  $('#figHideBox').style.display = state.figuraMode === 'combine' ? '' : 'none';
+  $$('[data-hide]').forEach(cb => cb.checked = !!state.figuraHideSkin?.[cb.dataset.hide]);
+  $('#figCount').textContent = figura.parts.length;
+  // physics: the avatar's own Figura script if it came with one, else our chain
+  const sw = figura.swing, script = useSwingScript();
+  $('#figEngineRow').style.display = sw ? '' : 'none'; $('#figPhysEngine').value = state.figPhysEngine === 'chain' ? 'chain' : 'script';
+  $('#figScriptInfo').textContent = sw
+    ? `พบสคริปต์ Swinging Physics: ${sw.handlers.length} ชิ้น (${sw.handlers.map(h => h.part.name).join(', ')}) · gravity ${sw.K.gravity} · friction ${sw.K.friction}` + (script ? ' — ใช้ค่าตามสคริปต์ “แรงเหวี่ยง” = คูณแรง (1 = เท่าในเกม)' : '')
+    : 'ใส่ไฟล์ .lua ของอวาตาร์ Figura (เช่น script.lua + swinging_physics.lua) ด้วยปุ่มเลือกไฟล์/โฟลเดอร์ เพื่อให้ผมแกว่งแบบเดียวกับในเกม';
+  $$('[data-chainonly]').forEach(el => el.style.display = script ? 'none' : '');
+  const offs = state.figuraOffsets || {};
+  $('#figParts').innerHTML = figura.parts.map((p, i) => `<div class="figpart" style="padding-left:${p.depth * 12}px"><span class="fsel${figOffSel === p.path ? ' sel' : ''}" data-fsel="${i}" title="คลิกเพื่อเลื่อนตำแหน่ง · ${esc(p.path)}">${esc(p.name)}${offs[p.path]?.some(v => v) ? ' ✥' : ''}</span><label class="physbox" title="แกว่งตามฟิสิกส์"><input type="checkbox" data-pp="${i}"${figPhys(p) ? ' checked' : ''}>〰</label><select data-fp="${i}">${Object.entries(FIG_ROLES).map(([k, v]) => `<option value="${k}"${figRole(p) === k ? ' selected' : ''}>${v}</option>`).join('')}</select></div>`).join('');
+  $$('[data-fp]').forEach(s => s.onchange = () => {
+    const p = figura.parts[+s.dataset.fp]; state.figuraRoles ||= {}; state.figuraRoles[p.path] = s.value; save(); attachFigura(); renderFiguraUI();
+  });
+  $$('[data-pp]').forEach(cb => cb.onchange = () => {
+    const p = figura.parts[+cb.dataset.pp]; state.figuraPhys = { ...(state.figuraPhys || {}), [p.path]: cb.checked }; save();
+    attachFigura(); // puts every group and bent mesh back to rest; physics picks up again next frame
+  });
+  $$('[data-fsel]').forEach(el => el.onclick = () => selectFigOffset(figura.parts[+el.dataset.fsel].path, figura.parts[+el.dataset.fsel].name));
+  fillFigOffset();
+}
+// ---- position offsets (avatar space: + right on screen, + up, + toward the camera) ----
+let figOffSel = null, figOffLabel = '';
+function selectFigOffset(path, label) { figOffSel = path; figOffLabel = label; renderFiguraUI(); }
+function fillFigOffset() {
+  $('#figOffBox').style.display = figOffSel ? '' : 'none'; if (!figOffSel) return;
+  $('#figOffName').textContent = figOffSel === '*' ? 'ทั้งโมเดล' : 'กลุ่ม: ' + figOffLabel;
+  const o = state.figuraOffsets?.[figOffSel] || [0, 0, 0];
+  ['figOffX', 'figOffY', 'figOffZ'].forEach((id, k) => { const el = $('#' + id); el.value = o[k]; el.parentElement.querySelector('output').textContent = (+o[k]).toFixed(1); });
+}
+['figOffX', 'figOffY', 'figOffZ'].forEach((id, k) => $('#' + id).oninput = e => {
+  if (!figOffSel) return;
+  const o = [...(state.figuraOffsets?.[figOffSel] || [0, 0, 0])]; o[k] = parseFloat(e.target.value);
+  state.figuraOffsets = { ...(state.figuraOffsets || {}), [figOffSel]: o };
+  e.target.parentElement.querySelector('output').textContent = o[k].toFixed(1);
+  save(); attachFigura();
+});
+$('#figOffWhole').onclick = () => selectFigOffset('*', 'ทั้งโมเดล');
+$('#figOffReset').onclick = () => { if (!figOffSel) return; const o = { ...(state.figuraOffsets || {}) }; delete o[figOffSel]; state.figuraOffsets = o; save(); attachFigura(); renderFiguraUI(); };
+
+/* ============================ UI BINDINGS ============================ */
+function showTab(name) {
+  $$('.tabs button').forEach(o => o.classList.toggle('on', o.dataset.tab === name));
+  $$('.tab').forEach(t => t.classList.toggle('on', t.id === 'tab-' + name));
+  $('.panes').scrollTop = 0;
+  if (name === 'face') drawFaceEditor();
+}
+$$('.tabs button').forEach(b => b.onclick = () => showTab(b.dataset.tab));
+$$('[data-goto]').forEach(a => a.onclick = e => { e.preventDefault(); showTab(a.dataset.goto); });
+// getting-started card
+$$('[data-qs]').forEach(b => b.onclick = () => {
+  const s = b.dataset.qs;
+  if (s === 'skin') $('#skinFile').click();
+  else if (s === 'cam') { state.trackMode = 'camera'; syncSeg(); save(); if (!camRunning) startCamera(); }
+  else if (s === 'calib') calibrate();
+  else if (s === 'stage') setStageMode(true);
+});
+function bind(id, key, onChange) {
+  const el = $('#' + id); const out = el.parentElement.querySelector('output');
+  const show = () => { if (out) out.textContent = (+el.value).toFixed(el.step && +el.step < 1 ? 2 : 0); };
+  if (el.type === 'checkbox') { el.checked = !!state[key]; el.onchange = () => { state[key] = el.checked; save(); onChange?.(); }; }
+  else { el.value = state[key]; show(); el.oninput = () => { state[key] = el.type === 'range' ? parseFloat(el.value) : el.value; show(); save(); onChange?.(); }; }
+}
+const rebuild = () => buildAvatar();
+bind('model', 'model', rebuild); bind('layerMode', 'layerMode', rebuild);
+bind('mouthColor', 'mouthColor'); bind('lidAuto', 'lidAuto'); bind('lidColor', 'lidColor');
+bind('talkScope', 'talkScope', () => { lastFaceKey = ''; });
+$('#btnFigFiles').onclick = () => $('#figFiles').click();
+$('#btnFigFolder').onclick = () => $('#figFolder').click();
+for (const id of ['figFiles', 'figFolder']) $('#' + id).onchange = async e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) await loadFiguraFiles(fs); };
+bind('figPhysOn', 'figPhysOn', () => { if (!state.figPhysOn) attachFigura(); });
+bind('figPhysSoft', 'figPhysSoft', () => attachFigura()); bind('figPhysCollide', 'figPhysCollide', () => attachFigura()); bind('figPhysTip', 'figPhysTip'); bind('figPhysIdle', 'figPhysIdle');
+$('#btnPhysReset').onclick = () => { state.figuraPhys = {}; save(); attachFigura(); renderFiguraUI(); };
+bind('figPhysEngine', 'figPhysEngine', () => { attachFigura(); renderFiguraUI(); });
+bind('figPhysStiff', 'figPhysStiff'); bind('figPhysInertia', 'figPhysInertia'); bind('figPhysGravity', 'figPhysGravity');
+$('#figuraMode').onchange = e => { state.figuraMode = e.target.value; save(); attachFigura(); renderFiguraUI(); };
+$$('[data-hide]').forEach(cb => cb.onchange = () => { state.figuraHideSkin = { ...(state.figuraHideSkin || {}), [cb.dataset.hide]: cb.checked }; save(); attachFigura(); });
+$('#figuraFlip').onchange = e => { state.figuraFlip = e.target.checked; save(); attachFigura(); };
+$('#btnFigRemove').onclick = async () => { disposeFigura(); state.figuraRoles = {}; save(); try { await idb.del('figura'); } catch {} attachFigura(); renderFiguraUI(); };
+let talkTarget = 'talkSkin';
+$('#btnTalkSkin').onclick = () => { talkTarget = 'talkSkin'; $('#talkFile').click(); };
+$('#btnBlinkSkin').onclick = () => { talkTarget = 'blinkSkin'; $('#talkFile').click(); };
+$('#btnBlinkClear').onclick = async () => { state.blinkSkin = null; await refreshTalkSkins(); save(); };
+$('#talkFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const url = await fileToDataURL(f); if (!(await decodeSkin(url))) return;
+  state[talkTarget] = url; await refreshTalkSkins(); save();
+  toast({ talkSkin: 'ตั้งสกินปากอ้าแล้ว: ', blinkSkin: 'ตั้งสกินตาหลับแล้ว: ' }[talkTarget] + f.name
+    + (talkTarget === 'blinkSkin' ? ' — กด “ทดสอบกะพริบ” เพื่อดู' : ' — กด “ทดสอบพูด” เพื่อดู'));
+};
+$('#btnTalkClear').onclick = async () => { state.talkSkin = null; await refreshTalkSkins(); save(); };
+bind('mirror', 'mirror'); bind('invertYaw', 'invertYaw'); bind('invertPitch', 'invertPitch'); bind('sensitivity', 'sensitivity'); bind('smoothing', 'smoothing'); bind('autoBlink', 'autoBlink');
+bind('micMouth', 'micMouth'); bind('micThreshold', 'micThreshold'); bind('voiceHop', 'voiceHop');
+bind('awayEnabled', 'awayEnabled'); bind('awaySeconds', 'awaySeconds');
+const reAcc = () => { buildEars(); buildTail(); };
+bind('ears', 'ears', reAcc); bind('tail', 'tail', reAcc); bind('accMatchHair', 'accMatchHair', reAcc);
+bind('accColor', 'accColor', reAcc); bind('accInner', 'accInner', reAcc); bind('accTip', 'accTip', reAcc);
+bind('earSize', 'earSize', buildEars); bind('earSpread', 'earSpread', buildEars); bind('tailLen', 'tailLen', buildTail); bind('physics', 'physics');
+bind('bgColor', 'bgColor', () => { state.bgMode = 'color'; syncSeg(); applyBackground(); });
+bind('lightStrength', 'lightStrength', applyLight); bind('lightAngle', 'lightAngle', applyLight);
+bind('shadow', 'shadow', () => avatar && (avatar.shadow.visible = state.shadow));
+
+function syncSeg() {
+  $$('#trackSeg button').forEach(b => b.classList.toggle('on', b.dataset.mode === state.trackMode));
+  $$('#bgSeg button').forEach(b => b.classList.toggle('on', b.dataset.bg === state.bgMode));
+  $$('#lightSeg button').forEach(b => b.classList.toggle('on', b.dataset.light === state.light));
+  $('#camBox').style.display = state.trackMode === 'camera' ? '' : 'none';
+}
+$$('#trackSeg button').forEach(b => b.onclick = () => { state.trackMode = b.dataset.mode; if (state.trackMode !== 'camera' && camRunning) stopCamera(); syncSeg(); save(); });
+$$('#bgSeg button').forEach(b => b.onclick = () => { if (b.dataset.bg === 'image' && !state.bgImage) { $('#bgFile').click(); return; } state.bgMode = b.dataset.bg; syncSeg(); applyBackground(); save(); });
+$$('#lightSeg button').forEach(b => b.onclick = () => { state.light = b.dataset.light; syncSeg(); applyLight(); save(); });
+$$('[data-frame]').forEach(b => b.onclick = () => { setView(FRAMES[b.dataset.frame]); state.view = FRAMES[b.dataset.frame]; save(); });
+$('#btnCam').onclick = () => camRunning ? stopCamera() : startCamera();
+$('#btnCalib').onclick = calibrate;
+$('#camSelect').onchange = e => { state.camId = e.target.value; save(); if (camRunning) { stopCamera(); startCamera(); } };
+$('#btnMic').onclick = toggleMic;
+$('#btnBgImage').onclick = () => $('#bgFile').click();
+$('#bgFile').onchange = async e => { const f = e.target.files[0]; if (!f) return; state.bgImage = await fileToDataURL(f); state.bgMode = 'image'; syncSeg(); applyBackground(); save(); e.target.value = ''; };
+$$('#quick [data-act]').forEach(b => b.onclick = () => doAction(b.dataset.act));
+
+// skin files
+function fileToDataURL(f) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); }); }
+$('#skinDrop').onclick = () => $('#skinFile').click();
+$('#skinFile').onchange = async e => { const f = e.target.files[0]; if (f) await loadSkinFile(f); e.target.value = ''; };
+async function loadSkinFile(f) { if (await setSkin(await fileToDataURL(f), { resetFace: true })) toast('โหลดสกินแล้ว: ' + f.name); }
+$('#btnDefaultSkin').onclick = () => setSkin(makeDefaultSkin(), { resetFace: true });
+$('#btnSaveAvatar').onclick = () => { const { view, ...rest } = state; download(new Blob([JSON.stringify(rest)], { type: 'application/json' }), 'avatar.cubecast.json'); };
+$('#btnLoadAvatar').onclick = () => $('#avatarFile').click();
+$('#avatarFile').onchange = async e => { const f = e.target.files[0]; if (f) await loadAvatarFile(f); e.target.value = ''; };
+async function loadAvatarFile(f) {
+  try { const data = JSON.parse(await f.text()); Object.assign(state, data); state.hotkeys = { ...DEFAULT_HOTKEYS, ...(data.hotkeys || {}) };
+    state.expressions = (data.expressions || DEFAULT_EXPRS()).map(e => ({ ...EXPR_BASE, ...e }));
+    dropWideMouth(state); save(); setTimeout(() => location.reload(), 300);
+  } catch { toast('ไฟล์อวาตาร์ไม่ถูกต้อง'); }
+}
+$('#btnReset').onclick = () => { if (confirm('รีเซ็ตการตั้งค่าทั้งหมด รวมถึงสกินและอารมณ์ที่สร้างไว้?')) { localStorage.removeItem(LS_KEY); location.reload(); } };
+// drag & drop anywhere
+let dragDepth = 0;
+addEventListener('dragenter', e => { e.preventDefault(); dragDepth++; $('#dropOverlay').classList.add('on'); });
+addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; $('#dropOverlay').classList.remove('on'); } });
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', async e => {
+  e.preventDefault(); dragDepth = 0; $('#dropOverlay').classList.remove('on');
+  const f = e.dataTransfer.files[0]; if (!f) return;
+  const all = [...e.dataTransfer.files];
+  if (all.some(x => /\.(bbmodel|lua)$/i.test(x.name))) loadFiguraFiles(all); // a model, or just its Figura scripts
+  else if (f.name.endsWith('.json')) loadAvatarFile(f); else if (f.type.startsWith('image/')) loadSkinFile(f);
+});
+
+/* ---------- expression UI ---------- */
+let selEx = state.expressions[0]?.id;
+const keyLabel = k => k ? k.replace(/Key|Digit/g, '').replace('Arrow', '').replace(/\+/g, '+') : '—';
+function renderExprList() {
+  $('#exList').innerHTML = state.expressions.map(e => `<div class="exitem"><button class="name ${e.id === selEx ? 'on' : ''}" data-sel="${e.id}">${esc(e.name)}</button><span class="key">${e.key ? `<kbd>${keyLabel(e.key)}</kbd>` : ''}</span><button class="trig" data-ex="${e.id}">${{ toggle: 'สลับ', hold: 'กดค้าง', once: 'ครั้งเดียว' }[e.mode]}</button></div>`).join('');
+  $('#quickEx').innerHTML = state.expressions.slice(0, 8).map(e => `<button data-ex="${e.id}">${esc(e.name)}</button>`).join('');
+  $$('[data-sel]').forEach(b => b.onclick = () => { selEx = b.dataset.sel; renderExprList(); fillExEditor(); });
+  $$('[data-ex]').forEach(b => {
+    b.onpointerdown = () => triggerExpr(b.dataset.ex, 'down');
+    b.onpointerup = b.onpointerleave = () => { if (exprById(b.dataset.ex)?.mode === 'hold' && activeEx.has(b.dataset.ex)) triggerExpr(b.dataset.ex, 'up'); };
+  });
+  refreshExprUI();
+}
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function refreshExprUI() {
+  $$('[data-ex]').forEach(b => b.classList.toggle('on', activeEx.has(b.dataset.ex)));
+  const names = [...activeEx.keys()].map(id => exprById(id)?.name).filter(Boolean);
+  $('#exprChip').style.display = names.length ? '' : 'none'; $('#exprChip').textContent = '✦ ' + names.join(', ');
+}
+const EXF = { exName: 'name', exEyeA: 'eyeA', exEyeB: 'eyeB', exMouth: 'mouth', exBlush: 'blush', exTears: 'tears', exSweat: 'sweat', exAnger: 'anger', exPitch: 'pitch', exRoll: 'roll', exMode: 'mode' };
+function fillExEditor() {
+  const ex = exprById(selEx); $('#exEditor').style.display = ex ? '' : 'none'; if (!ex) return;
+  for (const [id, k] of Object.entries(EXF)) { const el = $('#' + id); if (el.type === 'checkbox') el.checked = ex[k]; else el.value = ex[k]; const o = el.parentElement.querySelector('output'); if (o) o.textContent = (+ex[k]).toFixed(2); }
+  $('#exKey').textContent = keyLabel(ex.key);
+}
+for (const [id, k] of Object.entries(EXF)) {
+  const el = $('#' + id);
+  el.addEventListener(el.type === 'checkbox' || el.tagName === 'SELECT' ? 'change' : 'input', () => {
+    const ex = exprById(selEx); if (!ex) return;
+    ex[k] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? parseFloat(el.value) : el.value;
+    const o = el.parentElement.querySelector('output'); if (o) o.textContent = (+el.value).toFixed(2);
+    if (k === 'name' || k === 'mode') renderExprList(); save();
+  });
+}
+$('#btnAddExpr').onclick = () => { const e = { ...EXPR_BASE, id: 'x' + Date.now().toString(36), name: 'อารมณ์ใหม่' }; state.expressions.push(e); selEx = e.id; renderExprList(); fillExEditor(); save(); };
+$('#btnDelExpr').onclick = () => { state.expressions = state.expressions.filter(e => e.id !== selEx); activeEx.delete(selEx); selEx = state.expressions[0]?.id; renderExprList(); fillExEditor(); save(); };
+$('#btnClearExpr').onclick = () => doAction('clearExpr');
+$('#exKey').onclick = () => startRecording(combo => { const ex = exprById(selEx); if (ex) { ex.key = combo; fillExEditor(); renderExprList(); save(); } }, $('#exKey'));
+
+/* ---------- hotkeys ---------- */
+let recording = null;
+function comboOf(e) { const p = []; if (e.ctrlKey) p.push('Ctrl'); if (e.altKey) p.push('Alt'); if (e.shiftKey) p.push('Shift'); p.push(e.code); return p.join('+'); }
+function startRecording(cb, btn) { recording = { cb, btn }; btn.textContent = 'กดคีย์…'; btn.classList.add('on'); }
+function renderHotkeys() {
+  $('#hkTable').innerHTML = Object.keys(DEFAULT_HOTKEYS).map(a => `<tr><td>${ACTION_NAMES[a]}</td><td><button data-hk="${a}">${keyLabel(state.hotkeys[a])}</button></td></tr>`).join('');
+  $$('[data-hk]').forEach(b => b.onclick = () => startRecording(c => { state.hotkeys[b.dataset.hk] = c; renderHotkeys(); save(); }, b));
+}
+$('#btnResetKeys').onclick = () => { state.hotkeys = { ...DEFAULT_HOTKEYS }; state.expressions.forEach((e, i) => { const d = DEFAULT_EXPRS().find(x => x.id === e.id); if (d) e.key = d.key; }); renderHotkeys(); renderExprList(); fillExEditor(); save(); };
+const heldExpr = new Map(); // code -> expr id
+addEventListener('keydown', e => {
+  if (recording) {
+    if (['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) return;
+    e.preventDefault(); const r = recording; recording = null; r.btn.classList.remove('on');
+    r.cb(e.code === 'Backspace' || e.code === 'Escape' ? '' : comboOf(e)); return;
+  }
+  if (e.code === 'Escape' && document.body.classList.contains('stage-mode')) { setStageMode(false); return; }
+  if (e.target?.closest?.('input[type=text],input[type=number],textarea,select,[contenteditable]')) return;
+  if (e.repeat) return;
+  const c = comboOf(e);
+  for (const [a, k] of Object.entries(state.hotkeys)) if (k && k === c) { e.preventDefault(); doAction(a); return; }
+  for (const ex of state.expressions) if (ex.key && ex.key === c) { e.preventDefault(); triggerExpr(ex.id, 'down'); heldExpr.set(e.code, ex.id); return; }
+});
+addEventListener('keyup', e => { const id = heldExpr.get(e.code); if (id) { heldExpr.delete(e.code); if (exprById(id)?.mode === 'hold') triggerExpr(id, 'up'); } });
+
+/* ---------- stage mode ---------- */
+function setStageMode(on) { document.body.classList.toggle('stage-mode', on); if (on) toast('โหมดเวที — กด Esc หรือดับเบิลคลิกเพื่อออก', 2000); }
+$('#btnStage').onclick = $('#btnStage2').onclick = () => setStageMode(true);
+stageEl.addEventListener('dblclick', () => document.body.classList.contains('stage-mode') && setStageMode(false));
+
+/* ============================ EXPORT ============================ */
+let snapR = null;
+function snapshot(w, h, mode) {
+  snapR ||= new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  snapR.outputColorSpace = THREE.SRGBColorSpace; snapR.setPixelRatio(1); snapR.setSize(w, h, false); snapR.setClearColor(0, 0);
+  const cam = new THREE.PerspectiveCamera(30, w / h, .5, 600);
+  const head = new THREE.Vector3(); avatar.head.getWorldPosition(head);
+  const shadowVis = avatar.shadow.visible;
+  if (mode === 'head') { avatar.shadow.visible = false; cam.position.set(head.x, head.y + 5, head.z + 30); cam.lookAt(head.x, head.y + 4.6, head.z); }
+  else if (mode === 'body') { cam.position.set(0, 17, 82); cam.lookAt(0, 17.5, 0); }
+  else if (mode === 'thumb') { cam.fov = 26; cam.updateProjectionMatrix(); cam.position.set(-14, 26, 52); cam.lookAt(-6, 22, 0); }
+  else { cam.copy(camera); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+  snapR.render(scene, cam); avatar.shadow.visible = shadowVis;
+  return snapR.domElement;
+}
+function canvasTo(srcCanvas, size) { const c = document.createElement('canvas'); c.width = c.height = size; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(srcCanvas, 0, 0, size, size); return c.toDataURL('image/png'); }
+function download(blobOrUrl, name) { const a = document.createElement('a'); a.href = typeof blobOrUrl === 'string' ? blobOrUrl : URL.createObjectURL(blobOrUrl); a.download = name; a.click(); }
+function showModal(html) { $('#modalBody').innerHTML = html; $('#modal').classList.add('on'); }
+$('#modalClose').onclick = () => $('#modal').classList.remove('on');
+$('#btnEmote').onclick = () => {
+  if (!avatar) return; const big = snapshot(448, 448, 'head'); const tag = [...activeEx.keys()].map(id => exprById(id)?.name).join('-') || 'neutral';
+  const items = [112, 56, 28].map(s => ({ s, url: canvasTo(big, s) }));
+  showModal(`<h3 style="margin-top:0">อิโมต (${esc(tag)})</h3><div class="thumbs">${items.map(i => `<figure><img src="${i.url}" width="${i.s}" height="${i.s}"><a href="${i.url}" download="emote_${i.s}.png" style="color:var(--acc)">${i.s}px ⬇</a></figure>`).join('')}</div><p class="hint">ตั้งอารมณ์ (เช่น ดีใจ/เขิน) ก่อนกดสร้าง เพื่อได้อิโมตหลายแบบ</p>`);
+};
+$('#btnFullBody').onclick = () => { if (avatar) download(snapshot(1024, 1024, 'body').toDataURL('image/png'), 'avatar_fullbody.png'); };
+$('#btnThumb').onclick = () => {
+  if (!avatar) return; const src = snapshot(1920, 1080, 'thumb');
+  const c = document.createElement('canvas'); c.width = 1920; c.height = 1080; const x = c.getContext('2d');
+  if (state.bgMode === 'color') { x.fillStyle = state.bgColor; x.fillRect(0, 0, 1920, 1080); }
+  else { const g = x.createLinearGradient(0, 0, 1920, 1080); g.addColorStop(0, '#1c2340'); g.addColorStop(1, '#3b2a55'); x.fillStyle = g; x.fillRect(0, 0, 1920, 1080); }
+  const finish = () => { x.drawImage(src, 0, 0); download(c.toDataURL('image/png'), 'thumbnail_1920x1080.png'); };
+  if (state.bgMode === 'image' && state.bgImage) loadImage(state.bgImage).then(img => { const k = Math.max(1920 / img.width, 1080 / img.height); x.drawImage(img, (1920 - img.width * k) / 2, (1080 - img.height * k) / 2, img.width * k, img.height * k); finish(); });
+  else finish();
+};
+$('#btnShot').onclick = () => { const r = renderer.domElement; download(snapshot(r.width, r.height, 'view').toDataURL('image/png'), 'avatar_view.png'); };
+
+/* ============================ BOOT ============================ */
+syncSeg(); applyLight(); applyBackground(); renderHotkeys(); renderExprList(); fillExEditor();
+faceHistory = state.faceMap ? [state.faceMap.slice()] : []; faceHistIdx = faceHistory.length - 1;
+await setSkin(state.skin || makeDefaultSkin());
+if (faceHistIdx < 0) { faceHistory = [state.faceMap.slice()]; faceHistIdx = 0; }
+try { const ff = await idb.get('figura'); if (ff?.length) await setFigura(ff, false); } catch (e) { console.warn('figura restore failed', e); }
+if (params.has('stage')) { setStageMode(true); if (state.trackMode === 'camera') startCamera(); }
+requestAnimationFrame(frame);
+window.__cubecast = { state, doAction, triggerExpr, get avatar() { return avatar; }, get figura() { return figura; }, _dbg: { collisionBoxes, boxDepth, THREE } };
+</script>
+</body>
+</html>

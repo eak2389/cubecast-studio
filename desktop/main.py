@@ -1,0 +1,59 @@
+"""CubeCast Studio — desktop app.
+
+Opens the studio (app/index.html) in its own window using Edge WebView2, which ships with Windows 11.
+Everything the page needs (three.js, the face-tracking model) is bundled, so it also runs offline.
+Settings, skins and models are kept in %APPDATA%\\CubeCastStudio between launches.
+"""
+import os
+import sys
+
+import webview
+
+APP_NAME = 'CubeCast Studio'
+# A fixed address: the browser keeps saved data per address, so it must not change between launches.
+PORT = 51730
+
+
+def resource(*parts):
+    base = getattr(sys, '_MEIPASS', os.path.dirname(os.path.abspath(__file__)))  # PyInstaller unpacks here
+    return os.path.join(base, *parts)
+
+
+def allow_camera_and_mic(window):
+    """Face tracking and lip-sync need the camera/microphone; grant them without a browser prompt."""
+    if getattr(allow_camera_and_mic, 'done', False):  # 'loaded' fires on every reload; hook once
+        return
+    allow_camera_and_mic.done = True
+    try:
+        from System import Action
+        from Microsoft.Web.WebView2.Core import CoreWebView2PermissionKind as Kind, CoreWebView2PermissionState as State
+
+        def on_permission(sender, args):
+            if args.PermissionKind in (Kind.Camera, Kind.Microphone):
+                args.State = State.Allow
+
+        form = window.native
+        form.Invoke(Action(lambda: form.webview.CoreWebView2.add_PermissionRequested(on_permission)))
+    except Exception as e:  # never stop the app over this; WebView2 then just asks the user itself
+        print('permission hook not installed:', e)
+
+
+def main():
+    data_dir = os.path.join(os.environ.get('APPDATA', os.path.expanduser('~')), 'CubeCastStudio')
+    os.makedirs(data_dir, exist_ok=True)
+    webview.settings['ALLOW_DOWNLOADS'] = True  # "save .json", screenshots, emotes
+    webview.settings['OPEN_DEVTOOLS_IN_DEBUG'] = False
+    window = webview.create_window(
+        APP_NAME, resource('app', 'index.html'),
+        width=1360, height=860, min_size=(900, 600), background_color='#0e1015', text_select=True,
+    )
+    window.events.loaded += lambda: allow_camera_and_mic(window)
+    webview.start(
+        gui='edgechromium', http_server=True, http_port=PORT,
+        private_mode=False, storage_path=data_dir, debug='--debug' in sys.argv,
+        icon=resource('icon.ico'),
+    )
+
+
+if __name__ == '__main__':
+    main()

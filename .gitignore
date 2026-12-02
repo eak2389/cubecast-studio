@@ -1,0 +1,12 @@
+# build output (made by desktop/build.py)
+desktop/app/
+desktop/vendor/
+desktop/dist/
+desktop/build/
+*.spec
+__pycache__/
+*.pyc
+
+# local editor / tool settings
+.claude/
+.vscode/
