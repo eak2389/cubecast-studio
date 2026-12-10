@@ -4,10 +4,13 @@ Opens the studio (app/index.html) in its own window using Edge WebView2, which s
 Everything the page needs (three.js, the face-tracking model) is bundled, so it also runs offline.
 Settings, skins and models are kept in %APPDATA%\\CubeCastStudio between launches.
 """
+import json
 import os
 import sys
 
 import webview
+
+from hotkeys import HotkeyManager
 
 APP_NAME = 'CubeCast Studio'
 # A fixed address: the browser keeps saved data per address, so it must not change between launches.
@@ -38,16 +41,38 @@ def allow_camera_and_mic(window):
         print('permission hook not installed:', e)
 
 
+class Api:
+    """What the page can call as window.pywebview.api.*: claim the hotkeys that work while gaming."""
+
+    def __init__(self, hotkeys):
+        self._hotkeys = hotkeys
+
+    def set_hotkeys(self, combos):
+        return self._hotkeys.set_hotkeys(combos)
+
+    def pause_hotkeys(self):
+        self._hotkeys.pause()
+
+    def resume_hotkeys(self):
+        return self._hotkeys.resume()
+
+
 def main():
     data_dir = os.path.join(os.environ.get('APPDATA', os.path.expanduser('~')), 'CubeCastStudio')
     os.makedirs(data_dir, exist_ok=True)
     webview.settings['ALLOW_DOWNLOADS'] = True  # "save .json", screenshots, emotes
     webview.settings['OPEN_DEVTOOLS_IN_DEBUG'] = False
+    # hotkeys with Ctrl/Alt work while a game has focus: presses are passed on to the page
+    def tell_page(phase):
+        return lambda combo: window.evaluate_js(f'window.__cubecast?.globalKey({json.dumps(combo)}, {json.dumps(phase)})')
+    hotkeys = HotkeyManager(tell_page('down'), tell_page('up'))
+    hotkeys.start()
     window = webview.create_window(
-        APP_NAME, resource('app', 'index.html'),
+        APP_NAME, resource('app', 'index.html'), js_api=Api(hotkeys),
         width=1360, height=860, min_size=(900, 600), background_color='#0e1015', text_select=True,
     )
     window.events.loaded += lambda: allow_camera_and_mic(window)
+    window.events.closing += hotkeys.stop
     webview.start(
         gui='edgechromium', http_server=True, http_port=PORT,
         private_mode=False, storage_path=data_dir, debug='--debug' in sys.argv,
