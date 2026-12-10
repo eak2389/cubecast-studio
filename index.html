@@ -465,13 +465,22 @@ function dropWideMouth(st) {
   delete st.wideSkin; return st;
 }
 const state = loadState();
-let saveTimer;
-function save() {
+// Skins and the background image are data URLs that can run to several MB each (HD skins), more than
+// localStorage holds, so they are kept in IndexedDB; everything else stays in localStorage.
+const BLOB_KEYS = ['skin', 'talkSkin', 'blinkSkin', 'bgImage'];
+let saveTimer, savedBlobs = null;
+function save() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 250); }
+async function saveNow() {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
-    try { localStorage.setItem(LS_KEY, JSON.stringify(state)); }
-    catch { const bg = state.bgImage; state.bgImage = null; try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch {} state.bgImage = bg; toast('Storage is full: the background image won\'t be remembered'); }
-  }, 250);
+  const small = { ...state }, blobs = {};
+  for (const k of BLOB_KEYS) { blobs[k] = state[k] ?? null; delete small[k]; }
+  let ok = true;
+  try { localStorage.setItem(LS_KEY, JSON.stringify(small)); } catch { ok = false; }
+  if (!savedBlobs || BLOB_KEYS.some(k => blobs[k] !== savedBlobs[k])) {
+    try { await idb.set('blobs', blobs); savedBlobs = blobs; } catch { ok = false; }
+  }
+  if (!ok) toast('Couldn\'t save your settings: the browser\'s storage is full', 4000);
+  return ok;
 }
 function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), ms); }
 
@@ -906,7 +915,13 @@ const S = { yaw: 0, pitch: 0, roll: 0, eyeA: 1, eyeB: 1, mouth: 0, exPitch: 0, e
 let faceLandmarker = null, video = null, camStream = null, camRunning = false, lastVideoTime = -1;
 let faceVisible = false, lastFaceSeen = performance.now(), calib = { yaw: 0, pitch: 0, roll: 0 }, rawHead = { yaw: 0, pitch: 0, roll: 0 };
 const MP_VER = '0.10.14';
-async function startCamera() {
+// one start at a time: loading the model takes seconds, and a second start would open a second stream
+let camStarting = null;
+function startCamera() {
+  if (camRunning) return Promise.resolve();
+  return camStarting ||= startCameraOnce().finally(() => { camStarting = null; });
+}
+async function startCameraOnce() {
   const btn = $('#btnCam'); btn.disabled = true; setCamStatus('Loading the face-tracking model…', 'warn');
   try {
     if (!faceLandmarker) {
@@ -1158,7 +1173,7 @@ function updateStatusUI() {
 // model files can be several MB, so they live in IndexedDB instead of localStorage
 const idb = (() => {
   let p; const open = () => p ||= new Promise((res, rej) => { const r = indexedDB.open('cubecast', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-  const tx = async (mode, fn) => { const db = await open(); return new Promise((res, rej) => { const t = db.transaction('kv', mode); const r = fn(t.objectStore('kv')); t.oncomplete = () => res(r.result); t.onerror = () => rej(t.error); }); };
+  const tx = async (mode, fn) => { const db = await open(); return new Promise((res, rej) => { const t = db.transaction('kv', mode); const r = fn(t.objectStore('kv')); t.oncomplete = () => res(r.result); t.onerror = t.onabort = () => rej(t.error || new Error('IndexedDB transaction aborted')); }); };
   return { get: k => tx('readonly', s => s.get(k)), set: (k, v) => tx('readwrite', s => s.put(v, k)), del: k => tx('readwrite', s => s.delete(k)) };
 })();
 const FIG_ROLES = { none: '—', head: 'Head', body: 'Body', rArm: 'Right arm', lArm: 'Left arm', rLeg: 'Right leg', lLeg: 'Left leg',
@@ -1865,10 +1880,15 @@ $('#avatarFile').onchange = async e => { const f = e.target.files[0]; if (f) awa
 async function loadAvatarFile(f) {
   try { const data = JSON.parse(await f.text()); Object.assign(state, data); state.hotkeys = { ...DEFAULT_HOTKEYS, ...(data.hotkeys || {}) };
     state.expressions = (data.expressions || DEFAULT_EXPRS()).map(e => ({ ...EXPR_BASE, ...e }));
-    dropWideMouth(state); save(); setTimeout(() => location.reload(), 300);
+    dropWideMouth(state); await saveNow(); location.reload();
   } catch { toast('That avatar file isn\'t valid'); }
 }
-$('#btnReset').onclick = () => { if (confirm('Reset all settings, including your skin and expressions?')) { localStorage.removeItem(LS_KEY); location.reload(); } };
+$('#btnReset').onclick = async () => {
+  if (!confirm('Reset all settings, including your skin, expressions and 3D model?')) return;
+  clearTimeout(saveTimer); localStorage.removeItem(LS_KEY);
+  try { await idb.del('blobs'); await idb.del('figura'); } catch (e) { console.warn('reset: IndexedDB not cleared', e); }
+  location.reload();
+};
 // drag & drop anywhere
 let dragDepth = 0;
 addEventListener('dragenter', e => { e.preventDefault(); dragDepth++; $('#dropOverlay').classList.add('on'); });
@@ -1988,10 +2008,16 @@ $('#btnThumb').onclick = () => {
 $('#btnShot').onclick = () => { const r = renderer.domElement; download(snapshot(r.width, r.height, 'view').toDataURL('image/png'), 'avatar_view.png'); };
 
 /* ============================ BOOT ============================ */
+// skins and background live in IndexedDB; settings saved before that still carry them in localStorage
+try { const b = await idb.get('blobs'); if (b) { for (const k of BLOB_KEYS) state[k] = b[k] ?? null; savedBlobs = b; } }
+catch (e) { console.warn('skin restore failed', e); }
 syncSeg(); applyLight(); applyBackground(); renderHotkeys(); renderExprList(); fillExEditor();
 faceHistory = state.faceMap ? [state.faceMap.slice()] : []; faceHistIdx = faceHistory.length - 1;
-await setSkin(state.skin || makeDefaultSkin());
-if (faceHistIdx < 0) { faceHistory = [state.faceMap.slice()]; faceHistIdx = 0; }
+if (!(await setSkin(state.skin || makeDefaultSkin()))) {
+  await setSkin(makeDefaultSkin()); // the saved skin can't be read: show the sample instead of an empty stage
+  toast('Couldn\'t read the saved skin, so the sample skin is shown. Open your skin again.', 5000);
+}
+if (faceHistIdx < 0 && state.faceMap) { faceHistory = [state.faceMap.slice()]; faceHistIdx = 0; }
 try { const ff = await idb.get('figura'); if (ff?.length) await setFigura(ff, false); } catch (e) { console.warn('figura restore failed', e); }
 if (params.has('stage')) { setStageMode(true); if (state.trackMode === 'camera') startCamera(); }
 requestAnimationFrame(frame);
