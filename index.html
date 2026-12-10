@@ -2322,9 +2322,12 @@ function comboTarget(c) {
 /* ---------- global hotkeys (Windows app only) ---------- */
 // The desktop app claims hotkeys that have Ctrl or Alt from Windows, so they work while a game has focus.
 // In a browser there is no window.pywebview and everything stays window-only.
-const isGlobalCombo = c => /(^|\+)(Ctrl|Alt)\+/.test(c || '');
+// shortcuts every Windows user relies on stay window-only (same list as desktop/hotkeys.py SYSTEM_SHORTCUTS)
+const SYSTEM_SHORTCUTS = new Set([...'ACFNOPRSTVWXYZ'].map(c => 'Ctrl+Key' + c).concat(['Ctrl+Tab', 'Ctrl+Escape', 'Alt+F4', 'Alt+Tab', 'Alt+Space', 'Alt+Escape']));
+const isGlobalCombo = c => /(^|\+)(Ctrl|Alt)\+/.test(c || '') && !SYSTEM_SHORTCUTS.has(c);
 let desktopApi = null;
 const globalStatus = new Map(); // combo -> claimed from Windows?
+let syncSeq = 0; // answers can come back out of order: only the latest request's answer counts
 function globalBadge(c) {
   if (!desktopApi || !globalStatus.has(c)) return '';
   return globalStatus.get(c) ? ` <span title="${esc(t('Works while you\'re in a game'))}">🌐</span>` : ` <span title="${esc(t('Another app already uses this combo'))}">⚠</span>`;
@@ -2332,8 +2335,9 @@ function globalBadge(c) {
 async function syncGlobalHotkeys() {
   if (!desktopApi) return;
   const combos = [...new Set([...Object.values(state.hotkeys), ...state.expressions.map(e => e.key)].filter(isGlobalCombo))];
-  let claimed = {};
+  let claimed = {}; const seq = ++syncSeq;
   try { claimed = (await desktopApi.set_hotkeys(combos)) || {}; } catch (e) { console.warn('global hotkeys not claimed', e); }
+  if (seq !== syncSeq) return;
   globalStatus.clear(); for (const c of combos) globalStatus.set(c, !!claimed[c]);
   renderHotkeys(); renderExprList();
 }

@@ -104,6 +104,28 @@ class ManagerTest(unittest.TestCase):
         self.assertTrue(self.claim_here(self.A, 0xB02))
         user32.UnregisterHotKey(None, 0xB02)
 
+    def test_each_call_answers_for_its_own_combos(self):
+        # keep the hotkey thread busy so two set_hotkeys calls are queued together
+        threading.Thread(target=self.m._on_thread, args=(lambda: time.sleep(0.3),)).start()
+        time.sleep(0.05)
+        first = {}
+        t = threading.Thread(target=lambda: first.update(self.m.set_hotkeys([self.A])))
+        t.start(); time.sleep(0.05)
+        second = self.m.set_hotkeys([self.B])
+        t.join(2)
+        self.assertEqual((first, second), ({self.A: True}, {self.B: True}))
+
+    def test_release_still_reported_when_press_callback_fails(self):
+        def boom(combo):
+            self.pressed.append(combo); self.press_evt.set()
+            raise RuntimeError('page went away')
+        self.m.on_press = boom
+        self.m.set_hotkeys([self.A])
+        press_mods(); send_keys((VK_F13, True))
+        self.assertTrue(self.press_evt.wait(1))
+        send_keys((VK_F13, False)); release_mods()
+        self.assertTrue(self.release_evt.wait(1))
+
     def test_duplicates_and_invalid(self):
         self.assertEqual(self.m.set_hotkeys([self.A, self.A, 'Digit1']), {self.A: True, 'Digit1': False})
 
@@ -132,6 +154,11 @@ class ParseComboTest(unittest.TestCase):
 
     def test_unmapped_code(self):
         self.assertIsNone(parse_combo('Ctrl+IntlRo'))
+
+    def test_system_shortcuts_are_never_claimed(self):
+        for combo in ('Ctrl+KeyC', 'Ctrl+KeyV', 'Ctrl+KeyS', 'Ctrl+KeyZ', 'Alt+F4', 'Alt+Tab', 'Ctrl+Tab'):
+            self.assertIsNone(parse_combo(combo), combo)
+        self.assertEqual(parse_combo('Ctrl+Shift+KeyC'), (0x6, 0x43))  # with another modifier it's free
 
 
 if __name__ == '__main__':

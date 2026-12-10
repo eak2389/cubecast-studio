@@ -29,11 +29,18 @@ CODE_TO_VK = {
     'Backslash': 0xDC, 'Semicolon': 0xBA, 'Quote': 0xDE, 'Comma': 0xBC, 'Period': 0xBE, 'Slash': 0xBF,
 }
 
+# Shortcuts every Windows user relies on: claiming one would stop copy, save, close… in every app,
+# so these stay window-only. With an extra modifier (Ctrl+Shift+C) they're fair game.
+SYSTEM_SHORTCUTS = {
+    *(f'Ctrl+Key{c}' for c in 'ACFNOPRSTVWXYZ'), 'Ctrl+Tab', 'Ctrl+Escape',
+    'Alt+F4', 'Alt+Tab', 'Alt+Space', 'Alt+Escape',
+}
+
 
 def parse_combo(combo):
     """'Ctrl+Alt+Digit1' -> (modifiers, vk), or None if it has no Ctrl/Alt or the key isn't known."""
     *mods, code = (combo or '').split('+')
-    if any(m not in _MODS for m in mods):
+    if combo in SYSTEM_SHORTCUTS or any(m not in _MODS for m in mods):
         return None
     flags = 0
     for m in mods:
@@ -72,8 +79,8 @@ class HotkeyManager:
 
     def set_hotkeys(self, combos):
         """Claim exactly these combos (releasing the rest). Returns {combo: claimed?}."""
-        self._wanted = list(combos)
-        return self._on_thread(lambda: self._claim(self._wanted))
+        wanted = self._wanted = list(combos)
+        return self._on_thread(lambda: self._claim(wanted))  # this call's combos, even if another call follows
 
     def pause(self):
         self._on_thread(self._release_all)
@@ -141,10 +148,12 @@ class HotkeyManager:
 
     # ---- elsewhere ----
     def _press_then_release(self, combo, vk):
-        self.on_press(combo)
-        while self._user32.GetAsyncKeyState(vk) & 0x8000:
-            time.sleep(0.02)
-        self.on_release(combo)
+        try:
+            self.on_press(combo)
+        finally:  # a failed press must still be released, or a Hold expression stays on
+            while self._user32.GetAsyncKeyState(vk) & 0x8000:
+                time.sleep(0.02)
+            self.on_release(combo)
 
     def _on_thread(self, fn):
         if self._tid is None:

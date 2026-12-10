@@ -76,5 +76,24 @@
     return S.hotkeys.bighop === 'Ctrl+Alt+KeyJ' && S.hotkeys.toggleEars === 'Ctrl+Alt+Shift+KeyE' && e2.key === 'Ctrl+Alt+Digit2' && S.hotkeys.stage === 'Ctrl+Alt+KeyH'
       || JSON.stringify({ bighop: S.hotkeys.bighop, ears: S.hotkeys.toggleEars, e2: e2.key, stage: S.hotkeys.stage });
   });
+  await check('systemCombosStayLocal', async () => {
+    S.hotkeys.squash = 'Ctrl+KeyS'; S.hotkeys.tiltL = 'Alt+F4'; await syncNow();
+    const s = lastSet();
+    return !s.includes('Ctrl+KeyS') && !s.includes('Alt+F4') || JSON.stringify(s);
+  });
+
+  await check('staleSyncIgnored', async () => {
+    // an older sync that answers last must not overwrite the newer answer
+    const real = window.pywebview.api.set_hotkeys; let n = 0;
+    window.pywebview.api.set_hotkeys = combos => {
+      const first = ++n === 1, ans = Object.fromEntries(combos.map(c => [c, !first]));
+      return new Promise(r => setTimeout(() => r(ans), first ? 300 : 20));
+    };
+    S.hotkeys.nod = 'Ctrl+Alt+KeyN';
+    const p1 = C.syncGlobalHotkeys(), p2 = C.syncGlobalHotkeys(); await Promise.all([p1, p2]);
+    window.pywebview.api.set_hotkeys = real;
+    const cell = document.querySelector('[data-hk="nod"]').textContent;
+    return cell.includes('🌐') && !cell.includes('⚠') || 'nod shows: ' + cell;
+  });
   return out;
 })();
