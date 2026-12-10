@@ -19,6 +19,8 @@ aside{width:372px;flex:none;background:var(--panel);border-right:1px solid var(-
 .logo i{display:block}
 .brand b{font-size:15px;letter-spacing:.01em}
 .brand small{display:block;color:var(--mute);font-size:11.5px;margin-top:-2px}
+.brand .lang{margin-left:auto;padding:2px;gap:2px}
+.brand .lang button{padding:3px 8px;font-size:11.5px}
 .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:8px;border-bottom:1px solid var(--line)}
 .tabs button{display:flex;align-items:center;gap:6px;padding:7px 8px;font-size:12.5px;border-radius:8px;background:transparent;border:1px solid transparent;color:var(--mute);text-align:left;white-space:nowrap}
 .tabs button .ic{font-size:14px;line-height:1;filter:saturate(.85)}
@@ -145,6 +147,7 @@ body.stage-mode main{cursor:none}
   <div class="brand">
     <div class="logo"><i style="background:#8aa4ff"></i><i style="background:#6b86e6"></i><i style="background:#8aa4ff"></i><i style="background:#ffb86b"></i><i style="background:#e9b48f"></i><i style="background:#ffb86b"></i><i style="background:#4a5aa0"></i><i style="background:#8aa4ff"></i><i style="background:#4a5aa0"></i></div>
     <div><b>CubeCast Studio</b><small>Block skin → 3D VTuber avatar</small></div>
+    <div class="seg lang" id="langSeg" title="Language"><button data-lang="th">TH</button><button data-lang="en">EN</button></div>
   </div>
   <nav class="tabs">
     <button data-tab="skin" class="on"><span class="ic">🧍</span>Skin</button>
@@ -441,7 +444,7 @@ const DEFAULTS = {
   ears: 'none', tail: 'none', accMatchHair: false, accColor: '#e0823d', accInner: '#f7d4c2', accTip: '#ffffff',
   earSize: 1, earSpread: 1, tailLen: 1, physics: 1,
   bgMode: 'transparent', bgColor: '#00b140', bgImage: null, light: 'studio', lightStrength: 1, lightAngle: 35, shadow: true,
-  view: null, hotkeys: { ...DEFAULT_HOTKEYS }, expressions: DEFAULT_EXPRS(),
+  view: null, hotkeys: { ...DEFAULT_HOTKEYS }, expressions: DEFAULT_EXPRS(), lang: null,
 };
 function loadState() {
   try {
@@ -465,6 +468,331 @@ function dropWideMouth(st) {
   delete st.wideSkin; return st;
 }
 const state = loadState();
+
+/* ============================ LANGUAGE ============================ */
+// The page is written in English; Thai comes from this table, keyed by the English text ({0} = a value filled in).
+const TH = {
+  " (legacy: left arm and leg added)": " (แบบเก่า — สร้างแขนขาซ้ายให้แล้ว)",
+  "(start OBS with": "(ต้องเปิด OBS ด้วย",
+  "(you can pick its .png and .lua files along with it) or a whole Figura avatar folder. Head, body, arms and legs follow the camera automatically.": "ของ Figura / Blockbench (เลือกไฟล์ .png และ .lua ที่ใช้คู่กันมาด้วยได้) หรือเลือกทั้งโฟลเดอร์อวาตาร์ — หัว ตัว แขน ขา จะขยับตามกล้องให้เอง",
+  "): blink, talk, swing": ") — ตาหลับ ปากอ้า แกว่ง",
+  "+ New expression": "+ อารมณ์ใหม่",
+  ". Uses the script's values; “Swing when moving” scales the force (1 = same as in-game).": " — ใช้ค่าตามสคริปต์ “แรงเหวี่ยงตอนขยับ” = คูณแรง (1 = เท่าในเกม)",
+  "3D model": "โมเดล 3D",
+  "3D voxels": "วอกเซล 3D",
+  "= clear · Expression hotkeys are set in the 😊 Expressions tab.": "= ล้าง · ปุ่มลัดอารมณ์ตั้งได้ในแท็บ 😊 อารมณ์",
+  "Add the Figura avatar's .lua files (e.g. script.lua + swinging_physics.lua) with Choose files/folder to make hair swing just like in-game.": "ใส่ไฟล์ .lua ของอวาตาร์ Figura (เช่น script.lua + swinging_physics.lua) ด้วยปุ่มเลือกไฟล์/โฟลเดอร์ เพื่อให้ผมแกว่งแบบเดียวกับในเกม",
+  "After (seconds)": "หลังจาก (วินาที)",
+  "Already drew a skin with closed eyes or an open mouth? Add it here and it's used instead of the painted map above.": "มีสกินที่วาดตาหลับ / ปากอ้าไว้แล้ว? ใส่ตรงนี้ แอปจะสลับไปใช้แทนการระบายสีด้านบน",
+  "Always hidden": "ซ่อนตลอด",
+  "Angry": "โกรธ",
+  "Angry (💢)": "โกรธ (💢)",
+  "Arm width": "ขนาดแขน",
+  "Arms": "แขน",
+  "Auto": "อัตโนมัติ",
+  "Auto-detect": "หาให้อัตโนมัติ",
+  "Automatic eyelid color": "สีเปลือกตาอัตโนมัติ",
+  "Avatar file": "ไฟล์อวาตาร์",
+  "Avatar moves with": "ตัวละครขยับตาม",
+  "Avatar moving the opposite way? Tick the matching box.": "ตัวละครขยับกลับด้านกับคุณ? ติ๊กช่องที่ตรงกัน",
+  "Away (asleep)": "ไม่อยู่ (หลับ)",
+  "Back ↔ front": "หลัง ↔ หน้า",
+  "Background": "พื้นหลัง",
+  "Background color (green = chroma key)": "สีพื้นหลัง (เขียว = Chroma key)",
+  "Bear": "หมี",
+  "Behavior": "การทำงาน",
+  "Bendy (tip flicks, root stays put)": "โค้งงอได้ (ปลายสะบัด โคนติดแน่น)",
+  "Big hop": "กระโดดสูง",
+  "Blink on its own without a camera": "กะพริบตาเองเมื่อไม่ใช้กล้อง",
+  "Blinking and away mode": "กะพริบตา และโหมดไม่อยู่",
+  "Block skin → 3D VTuber avatar": "สกินบล็อก → อวาตาร์ VTuber 3D",
+  "Blush": "แก้มแดง",
+  "Body": "ลำตัว",
+  "Bounciness": "ความเด้ง",
+  "Bunny": "กระต่าย",
+  "Camera": "กล้อง",
+  "Camera framing": "มุมกล้อง",
+  "Camera on. Look straight ahead and press “Recenter”.": "กล้องทำงาน — มองตรงแล้วกด “ปรับศูนย์” ได้",
+  "Camera stopped": "หยุดกล้องแล้ว",
+  "Camera video is processed on this computer only. It is never uploaded or recorded.": "ภาพจากกล้องประมวลผลในเครื่องนี้เท่านั้น ไม่ถูกส่งออกหรือบันทึก",
+  "Camera {0}": "กล้อง {0}",
+  "Camera/mic": "กล้อง/ไมค์",
+  "Camera: not started": "กล้อง: ยังไม่เริ่ม",
+  "Cat": "แมว",
+  "Choose a skin": "เลือกสกิน",
+  "Choose background image…": "เลือกรูปพื้นหลัง…",
+  "Choose files…": "เลือกไฟล์…",
+  "Choose folder…": "เลือกโฟลเดอร์…",
+  "Choose which groups swing with the 〰 boxes under “Model groups” below.": "เลือกกลุ่มที่จะแกว่งได้ด้วยช่อง 〰 ใน “กลุ่มในโมเดล” ด้านล่าง",
+  "Choose…": "เลือก…",
+  "Classic (4px)": "ปกติ (4px)",
+  "Clear active ones": "ล้างอารมณ์ที่เปิดอยู่",
+  "Clear expressions": "ล้างอารมณ์",
+  "Click a button, then press the key you want (Ctrl/Alt/Shift work too) ·": "คลิกปุ่มแล้วกดคีย์ที่ต้องการ (ใช้ Ctrl/Alt/Shift ร่วมได้) ·",
+  "Click a group name under “Model groups”, or this button, then slide left/right, up/down, back/front.": "คลิกชื่อกลุ่มใน “กลุ่มในโมเดล” หรือกดปุ่มนี้ แล้วเลื่อนซ้าย-ขวา ขึ้น-ลง หน้า-หลัง",
+  "Click a name to edit it, click the right button to trigger it.": "กดชื่อเพื่อแก้ไข กดปุ่มขวาเพื่อสั่งอารมณ์ —",
+  "Click to move · {0}": "คลิกเพื่อเลื่อนตำแหน่ง · {0}",
+  "Close": "ปิด",
+  "Closed": "ปิด",
+  "Color": "สีพื้น",
+  "Colors": "สี",
+  "Couldn't read that image": "อ่านไฟล์รูปไม่ได้",
+  "Couldn't read the saved skin, so the sample skin is shown. Open your skin again.": "อ่านสกินที่บันทึกไว้ไม่ได้ เลยแสดงสกินตัวอย่างแทน — เปิดไฟล์สกินใหม่อีกครั้ง",
+  "Couldn't read {0}": "อ่านไฟล์ไม่ได้: {0}",
+  "Couldn't save your settings: the browser's storage is full": "บันทึกการตั้งค่าไม่ได้ — พื้นที่เก็บข้อมูลของเบราว์เซอร์เต็ม",
+  "Couldn't start the camera: {0}": "เปิดกล้องไม่ได้: {0}",
+  "Couldn't store the model: you'll need to open it again next time": "บันทึกโมเดลไว้ในเบราว์เซอร์ไม่ได้ — ต้องเปิดใหม่ทุกครั้ง",
+  "Couldn't turn on the microphone: {0}": "เปิดไมโครโฟนไม่ได้: {0}",
+  "Cozy": "อบอุ่น",
+  "Default": "ค่าเริ่มต้น",
+  "Delete this expression": "ลบอารมณ์นี้",
+  "Demo": "เดโม",
+  "Demo (no camera)": "เดโม (ไม่ใช้กล้อง)",
+  "Direction": "ทิศทาง",
+  "Display": "การแสดงผล",
+  "Don't pass through the body": "กันทะลุตัว",
+  "Down ↕ up": "ลง ↕ ขึ้น",
+  "Drag on the scene to orbit · right-drag to pan · scroll to zoom (the view is remembered)": "ลากเมาส์บนฉากเพื่อหมุน · คลิกขวาลากเพื่อเลื่อน · สกรอลเพื่อซูม (มุมจะถูกจำไว้)",
+  "Dramatic": "ดราม่า",
+  "Drop a skin PNG, avatar .json or .bbmodel here": "วางไฟล์สกิน PNG, อวาตาร์ .json หรือ .bbmodel ที่นี่",
+  "Ear size": "ขนาดหู",
+  "Ear spacing": "ระยะห่างหู",
+  "Ears": "หู",
+  "Ears on/off": "เปิด/ปิดหู",
+  "Ears/tail": "หู/หาง",
+  "Emotes": "อิโมต",
+  "Emotes ({0})": "อิโมต ({0})",
+  "Enter": "เข้า",
+  "Enter stage mode": "เข้าโหมดเวที",
+  "Enter stage mode (hide menus)": "เข้าโหมดเวที (ซ่อนเมนู)",
+  "Erase": "ลบ",
+  "Expressions": "อารมณ์",
+  "Eyes and mouth detected again": "ตรวจหาตาและปากใหม่แล้ว",
+  "Eyes closed (blink)": "ตาหลับ (กะพริบ)",
+  "Eyes-closed skin set: {0}. Press “Test blink” to see it": "ตั้งสกินตาหลับแล้ว: {0} — กด “ทดสอบกะพริบ” เพื่อดู",
+  "Eyes/mouth": "ตา/ปาก",
+  "Face": "ใกล้หน้า",
+  "Face (front of head)": "หน้า (ด้านหน้าหัว)",
+  "Fall asleep when no face is seen": "หลับเมื่อไม่เห็นหน้า",
+  "Figura script (like in-game)": "ตามสคริปต์ Figura (เหมือนในเกม)",
+  "Fine-tune the soft chain": "ปรับโซ่นุ่มละเอียด",
+  "Flat": "แบน",
+  "Flip left/right turning": "กลับทิศหันซ้าย-ขวา",
+  "Flip looking up/down": "กลับทิศเงย-ก้ม",
+  "Follow tracking": "ตามการติดตาม",
+  "Found a Swinging Physics script: {0} parts ({1}) · gravity {2} · friction {3}": "พบสคริปต์ Swinging Physics: {0} ชิ้น ({1}) · gravity {2} · friction {3}",
+  "Fox": "จิ้งจอก",
+  "Full body": "เต็มตัว",
+  "Full body 1024px": "เต็มตัว 1024px",
+  "Get started in 4 steps": "เริ่มใช้งานใน 4 ขั้น",
+  "Gravity": "แรงโน้มถ่วง",
+  "Group: {0}": "กลุ่ม: {0}",
+  "Half body": "ครึ่งตัว",
+  "Happy": "ดีใจ",
+  "Have a Figura / Blockbench model (hair, braids…)? Go to the": "มีโมเดล Figura / Blockbench (ผม เปีย ฯลฯ)? ไปที่แท็บ",
+  "Head": "หัว",
+  "Head tilt": "เอียงหัว",
+  "Hidden": "ซ่อน",
+  "Hide skin parts the model already has (avoids overlap)": "ซ่อนส่วนของสกินที่โมเดลมีอยู่แล้ว (กันซ้อนกัน)",
+  "Hide when blinking": "ซ่อนตอนหลับตา",
+  "Hide when talking": "ซ่อนตอนพูด",
+  "Hides the menus for OBS capture": "ซ่อนเมนูไว้จับภาพใน OBS",
+  "Hold": "กดค้าง",
+  "Hop": "กระโดด",
+  "Hop when you start talking": "เด้งเมื่อเริ่มพูด",
+  "Hotkey": "ปุ่มลัด",
+  "Hotkey C": "ปุ่มลัด C",
+  "Hotkeys": "ปุ่มลัด",
+  "Idle sway": "ไหวเบา ๆ ตอนอยู่นิ่ง",
+  "Image": "รูปภาพ",
+  "Images": "ภาพ",
+  "In use": "ใช้งานอยู่",
+  "Inner ear": "ด้านในหู",
+  "Inside of mouth": "สีในปาก",
+  "Keeps the skin, face map, expressions, ears/tail and hotkeys in one file. Settings already save automatically; use this for backups or moving to another computer.": "เก็บสกิน แผนที่ใบหน้า อารมณ์ หู/หาง และปุ่มลัดไว้ในไฟล์เดียว (การตั้งค่าบันทึกอัตโนมัติอยู่แล้ว ใช้ไฟล์นี้ไว้สำรองหรือย้ายเครื่อง)",
+  "Language": "ภาษา",
+  "Left arm": "แขนซ้าย",
+  "Left leg": "ขาซ้าย",
+  "Left ↔ right": "ซ้าย ↔ ขวา",
+  "Legs": "ขา",
+  "Let them swing": "ให้แกว่งได้",
+  "Level": "ระดับ",
+  "Light direction": "ทิศทางแสง",
+  "Light strength": "ความแรงแสง",
+  "Lighting": "แสง",
+  "Loading the face-tracking model…": "กำลังโหลดโมเดลติดตามใบหน้า…",
+  "Look straight and recenter": "มองตรงแล้วปรับศูนย์",
+  "Lua scripts: Swinging Physics (swingBody / swingOnHead) is supported. Other scripts and Figura animations aren't yet.": "สคริปต์ Lua: รองรับ Swinging Physics (swingBody / swingOnHead) — สคริปต์อื่นและแอนิเมชันของ Figura ยังไม่รองรับ",
+  "Main": "สีหลัก",
+  "Make emotes": "สร้างอิโมต",
+  "Match hair color": "ใช้สีเดียวกับผม",
+  "Mic": "ไมค์",
+  "Microphone": "ไมโครโฟน",
+  "Mirror left/right while painting": "วาดสะท้อนซ้าย-ขวา",
+  "Mirror mode (like a mirror)": "โหมดกระจก (เหมือนส่องกระจก)",
+  "Model and skin": "โมเดลกับสกิน",
+  "Model faces backwards → flip front/back": "โมเดลหันผิดด้าน → กลับหน้า-หลัง",
+  "Model groups (": "กลุ่มในโมเดล (",
+  "Model loaded ({0} groups)": "โหลดโมเดลแล้ว ({0} กลุ่ม)",
+  "Model off": "ปิดโมเดล",
+  "Mouth": "ปาก",
+  "Mouth open": "ปากอ้า",
+  "Mouth-open skin set: {0}. Press “Test talk” to see it": "ตั้งสกินปากอ้าแล้ว: {0} — กด “ทดสอบพูด” เพื่อดู",
+  "Move mouth with voice": "ขยับปากตามเสียง",
+  "Move parts": "เลื่อนตำแหน่ง",
+  "Move the whole model": "เลื่อนทั้งโมเดล",
+  "Name": "ชื่อ",
+  "New expression": "อารมณ์ใหม่",
+  "Night": "กลางคืน",
+  "No .bbmodel file found": "ไม่พบไฟล์ .bbmodel",
+  "No face seen": "ไม่เห็นใบหน้า",
+  "No model loaded. That's fine: the skin works on its own.": "ยังไม่ได้เปิดโมเดล — ถ้าไม่มี ใช้แค่สกินก็ได้",
+  "No usable model in the chosen files": "ไม่พบโมเดลที่ใช้ได้ในไฟล์ที่เลือก",
+  "Nod": "พยักหน้า",
+  "None": "ไม่มี",
+  "Not set": "ยังไม่ได้เลือก",
+  "Once": "ครั้งเดียว",
+  "Open": "เปิด",
+  "Open .json": "เปิด .json",
+  "Open a Figura / Blockbench": "เปิดไฟล์",
+  "Open a skin PNG": "เปิดไฟล์สกิน PNG",
+  "Outer layer": "ชั้นนอก",
+  "Outer layer (hat/jacket)": "ชั้นนอก (หมวก/เสื้อคลุม)",
+  "Paint the 8×8 face to mark the eyes and mouth. Those pixels change color when you blink and talk. Paint “Tears” where tears should run.": "ระบายบนหน้า 8×8 ว่าช่องไหนคือตาและปาก — ช่องเหล่านี้จะเปลี่ยนสีตอนกะพริบตาและพูด (ระบาย “น้ำตา” ตรงที่อยากให้น้ำตาไหล)",
+  "Physics (hair, braids, tails, ribbons)": "ฟิสิกส์ (ผม เปีย หาง ริบบิ้น)",
+  "Point an OBS “Browser Source” at this page with": "ใช้ OBS “Browser Source” ชี้มาที่หน้านี้พร้อม",
+  "Press": "กด",
+  "Press a key…": "กดคีย์…",
+  "Recenter": "ปรับศูนย์",
+  "Recenter camera": "ปรับศูนย์กล้อง",
+  "Recentered: this pose is now straight ahead": "ปรับศูนย์แล้ว — ท่าตอนนี้คือท่าตรง",
+  "Redo": "ทำซ้ำ",
+  "Remove": "ลบ",
+  "Remove model": "ลบโมเดล",
+  "Replace the skin": "แทนสกินทั้งหมด",
+  "Reset": "รีเซ็ต",
+  "Reset all settings": "รีเซ็ตการตั้งค่าทั้งหมด",
+  "Reset all settings, including your skin, expressions and 3D model?": "รีเซ็ตการตั้งค่าทั้งหมด รวมถึงสกิน อารมณ์ และโมเดล 3D?",
+  "Reset which groups swing": "คืนค่าการเลือกกลุ่มที่แกว่ง",
+  "Restore default hotkeys": "คืนค่าปุ่มลัดเริ่มต้น",
+  "Right arm": "แขนขวา",
+  "Right leg": "ขาขวา",
+  "Sad": "เศร้า",
+  "Save": "บันทึก",
+  "Save .json": "บันทึก .json",
+  "Save current view (PNG)": "บันทึกมุมปัจจุบัน (PNG)",
+  "Scene/OBS": "ฉาก/OBS",
+  "Screen-left eye": "ตาซ้ายจอ",
+  "Screen-right eye": "ตาขวาจอ",
+  "Script added, but no swingBody/swingOnHead setup was found": "เพิ่มสคริปต์แล้ว แต่ไม่พบการตั้งค่า swingBody/swingOnHead",
+  "Send to OBS": "ส่งเข้า OBS",
+  "Set closed-eye groups to “Show when blinking” and open-mouth groups to “Show when talking”. Click a group name to move it.": "ตั้งกลุ่มตาหลับเป็น “แสดงตอนหลับตา”, กลุ่มปากอ้าเป็น “แสดงตอนพูด” · คลิกชื่อกลุ่มเพื่อเลื่อนตำแหน่ง",
+  "Shadow under feet": "เงาใต้เท้า",
+  "Shape": "รูปทรง",
+  "Show when blinking": "แสดงตอนหลับตา",
+  "Show when talking": "แสดงตอนพูด",
+  "Shy": "เขิน",
+  "Skin": "สกิน",
+  "Skin file": "ไฟล์สกิน",
+  "Skin loaded: {0}": "โหลดสกินแล้ว: {0}",
+  "Skin size {0}×{1} isn't supported (use 64×64, 64×32 or an HD multiple of 64)": "ขนาดสกิน {0}×{1} ไม่รองรับ (ต้องเป็น 64×64, 64×32 หรือ HD ทวีคูณของ 64)",
+  "Skin {0}×{1}": "สกิน {0}×{1}",
+  "Sleepy": "ง่วง",
+  "Slim (3px)": "เรียว (3px)",
+  "Smoothing": "ความนุ่มนวล",
+  "Soft chain (built-in)": "โซ่นุ่ม (ของแอป)",
+  "Squash": "ยุบตัว",
+  "Stage mode": "โหมดเวที",
+  "Stage mode (F)": "โหมดเวที (F)",
+  "Stage mode: press Esc or double-click to leave": "โหมดเวที — กด Esc หรือดับเบิลคลิกเพื่อออก",
+  "Start": "เปิด",
+  "Start camera": "เริ่มกล้อง",
+  "Starting the camera…": "กำลังเปิดกล้อง…",
+  "Stiffness": "ความแข็ง",
+  "Still": "อยู่นิ่ง",
+  "Stop camera": "หยุดกล้อง",
+  "Studio": "สตูดิโอ",
+  "Supports 64×64, 64×32 (legacy) and HD 128–2048": "รองรับ 64×64, 64×32 (แบบเก่า) และ HD 128–2048",
+  "Surprised": "ตกใจ",
+  "Swap only": "สลับเฉพาะ",
+  "Swap skins (optional)": "สกินสลับ (ทางเลือก)",
+  "Sweat drop": "เหงื่อตก",
+  "Swing style": "แบบการแกว่ง",
+  "Swing when moving": "แรงเหวี่ยงตอนขยับ",
+  "Swings with physics": "แกว่งตามฟิสิกส์",
+  "Tail": "หาง",
+  "Tail length": "ความยาวหาง",
+  "Tail on/off": "เปิด/ปิดหาง",
+  "Tears": "น้ำตา",
+  "That avatar file isn't valid": "ไฟล์อวาตาร์ไม่ถูกต้อง",
+  "The avatar's head with the current expression, transparent, 112 / 56 / 28 px (Twitch sizes)": "หัวตัวละครพร้อมอารมณ์ปัจจุบัน พื้นโปร่งใส 112 / 56 / 28 px (ขนาด Twitch)",
+  "Threshold": "เกณฑ์เสียง",
+  "Thumbnail 1920×1080": "ภาพปก 1920×1080",
+  "Tilt left": "เอียงซ้าย",
+  "Tilt right": "เอียงขวา",
+  "Tip": "ปลาย",
+  "Tip flow": "ความพลิ้วปลาย",
+  "Toggle": "สลับ",
+  "Tracking face": "ติดตามใบหน้า",
+  "Transparent": "โปร่งใส",
+  "True transparency (Browser Source)": "พื้นหลังโปร่งใสจริง (Browser Source)",
+  "Turn off microphone": "ปิดไมโครโฟน",
+  "Turn on an expression (e.g. Happy or Shy) before making emotes to get different ones.": "ตั้งอารมณ์ (เช่น ดีใจ/เขิน) ก่อนกดสร้าง เพื่อได้อิโมตหลายแบบ",
+  "Turn on microphone": "เปิดไมโครโฟน",
+  "Turn on the camera": "เปิดกล้อง",
+  "Turn sensitivity": "ความไวการหัน",
+  "Undo": "ย้อนกลับ",
+  "Up ← → down": "เงย ← → ก้ม",
+  "Use the sample skin": "ใช้สกินตัวอย่าง",
+  "Use with the skin": "ใช้ร่วมกับสกิน",
+  "Using the script's physics ({0} parts)": "ใช้ฟิสิกส์จากสคริปต์แล้ว ({0} ชิ้น)",
+  "White line = threshold. Sound louder than it moves the mouth.": "เส้นขาว = เกณฑ์ เสียงดังเกินเส้นนี้ปากจะขยับ",
+  "Whole model": "ทั้งโมเดล",
+  "Whole skin": "ทั้งสกิน",
+  "Wink left": "หลิ่วตาซ้าย",
+  "Wink right": "หลิ่วตาขวา",
+  "Wolf": "หมาป่า",
+  "Your Minecraft skin PNG": "ไฟล์ PNG ของ Minecraft",
+  "Your avatar follows your face": "ให้ตัวละครขยับตามหน้าคุณ",
+  "classic arms (detected)": "แขนปกติ (ตรวจพบ)",
+  "lasts 1.5 seconds.": "1.5 วินาที",
+  "neutral": "ปกติ",
+  "or double-click to leave.": "หรือดับเบิลคลิกเพื่อออก",
+  "or drop a file anywhere": "หรือลากไฟล์มาวางที่ไหนก็ได้",
+  "permission denied": "ไม่ได้รับอนุญาต",
+  "slim arms (detected)": "แขนเรียว (ตรวจพบ)",
+  "stays on,": "เปิดค้าง,",
+  "tab.": "",
+  "to use the camera).": "ถ้าจะใช้กล้อง)",
+  "works while pressed,": "ทำงานเฉพาะตอนกด,",
+  "{0} · {1} groups · {2} linked to the body": "{0} · {1} กลุ่ม · ผูกกับร่างกาย {2} กลุ่ม",
+  "↶ Tilt": "↶ เอียง",
+  "↷ Tilt": "↷ เอียง",
+  "⇈ Big hop": "⇈ สูง",
+  "① Set the background to green ② OBS → “Window Capture” this window ③ Add a Chroma Key filter": "① ตั้งพื้นหลังเป็นสีเขียว ② OBS → “Window Capture” จับหน้าต่างนี้ ③ ใส่ฟิลเตอร์ Chroma Key",
+  "▶ Test blink": "▶ ทดสอบกะพริบ",
+  "▶ Test talk": "▶ ทดสอบพูด",
+  "⛶ Stage mode": "⛶ โหมดเวที",
+  "⤒ Hop": "⤒ กระโดด",
+  "📷 Camera": "📷 กล้อง",
+  "🧊 3D model": "🧊 โมเดล 3D",
+};
+if (state.lang !== 'th' && state.lang !== 'en') state.lang = /^th\b/i.test(navigator.language || '') ? 'th' : 'en';
+function t(en, ...args) { const s = state.lang === 'th' && en in TH ? TH[en] : en; return s.replace(/\{(\d)\}/g, (_, i) => args[i]); }
+// static text in the HTML: swap each text node and title that has a Thai entry (switching language reloads the page)
+function translatePage() {
+  document.documentElement.lang = state.lang; if (state.lang === 'en') return;
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement?.closest('script,style') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+  for (let n; (n = w.nextNode());) {
+    const k = n.nodeValue.replace(/\s+/g, ' ').trim(); if (!k || !(k in TH)) continue;
+    const [, lead, , trail] = n.nodeValue.match(/^(\s*)([\s\S]*?)(\s*)$/); n.nodeValue = lead + TH[k] + trail;
+  }
+  for (const el of document.querySelectorAll('[title]')) { const k = el.title.trim(); if (k in TH) el.title = TH[k]; }
+}
+translatePage();
+// built-in expressions keep their English name in the settings; show it translated unless the user renamed it
+const DEFAULT_EX_NAMES = Object.fromEntries(DEFAULT_EXPRS().map(e => [e.id, e.name]));
+const exName = e => DEFAULT_EX_NAMES[e.id] === e.name ? t(e.name) : e.name;
 // Skins and the background image are data URLs that can run to several MB each (HD skins), more than
 // localStorage holds, so they are kept in IndexedDB; everything else stays in localStorage.
 const BLOB_KEYS = ['skin', 'talkSkin', 'blinkSkin', 'bgImage'];
@@ -479,7 +807,7 @@ async function saveNow() {
   if (!savedBlobs || BLOB_KEYS.some(k => blobs[k] !== savedBlobs[k])) {
     try { await idb.set('blobs', blobs); savedBlobs = blobs; } catch { ok = false; }
   }
-  if (!ok) toast('Couldn\'t save your settings: the browser\'s storage is full', 4000);
+  if (!ok) toast(t('Couldn\'t save your settings: the browser\'s storage is full'), 4000);
   return ok;
 }
 function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), ms); }
@@ -563,9 +891,9 @@ function loadImage(src) { return new Promise((res, rej) => { const i = new Image
 
 // PNG → square 64-multiple canvas (legacy 64×32 converted). Returns null (and toasts) if unsupported.
 async function decodeSkin(dataURL) {
-  let img; try { img = await loadImage(dataURL); } catch { toast('Couldn\'t read that image'); return null; }
+  let img; try { img = await loadImage(dataURL); } catch { toast(t('Couldn\'t read that image')); return null; }
   const W = img.width, H = img.height;
-  if (W % 64 || W < 64 || W > 2048 || (H !== W && H !== W / 2)) { toast(`Skin size ${W}×${H} isn't supported (use 64×64, 64×32 or an HD multiple of 64)`); return null; }
+  if (W % 64 || W < 64 || W > 2048 || (H !== W && H !== W / 2)) { toast(t('Skin size {0}×{1} isn\'t supported (use 64×64, 64×32 or an HD multiple of 64)', W, H)); return null; }
   const s = W / 64;
   const c = document.createElement('canvas'); c.width = c.height = W; const x = c.getContext('2d', { willReadFrequently: true });
   x.imageSmoothingEnabled = false; x.drawImage(img, 0, 0);
@@ -585,7 +913,7 @@ async function refreshTalkSkins() {
   for (const [id, cv, nameId] of [['talkThumb', talkCanvas, 'talkName'], ['blinkThumb', blinkCanvas, 'blinkName']]) {
     const el = $('#' + id), x = el.getContext('2d'); x.clearRect(0, 0, 48, 48); x.imageSmoothingEnabled = false;
     if (cv) { const s = cv.width / 64; x.drawImage(cv, 8 * s, 8 * s, 8 * s, 8 * s, 0, 0, 48, 48); x.drawImage(cv, 40 * s, 8 * s, 8 * s, 8 * s, 0, 0, 48, 48); }
-    $('#' + nameId).textContent = cv ? 'In use' : 'Not set';
+    $('#' + nameId).textContent = t(cv ? 'In use' : 'Not set');
   }
 }
 
@@ -607,7 +935,7 @@ async function setSkin(dataURL, { resetFace = false } = {}) {
   figura?.skinMats.forEach(m => { m.map = liveTex; m.needsUpdate = true; });
   state.skin = dataURL;
   if (resetFace || !Array.isArray(state.faceMap) || state.faceMap.length !== 64) { state.faceMap = autoDetectFace(); faceHistory = [state.faceMap.slice()]; faceHistIdx = 0; }
-  $('#skinInfo').textContent = `Skin ${W}×${H}${legacy ? ' (legacy: left arm and leg added)' : ''}${s > 1 ? ` · HD ×${s}` : ''} · ${detectedSlim ? 'slim' : 'classic'} arms (detected)`;
+  $('#skinInfo').textContent = t('Skin {0}×{1}', W, H) + (legacy ? t(' (legacy: left arm and leg added)') : '') + (s > 1 ? ` · HD ×${s}` : '') + ' · ' + t(detectedSlim ? 'slim arms (detected)' : 'classic arms (detected)');
   await refreshTalkSkins();
   lastFaceKey = ''; buildAvatar(); drawFaceEditor(); save();
   return true;
@@ -902,7 +1230,7 @@ faceCv.addEventListener('pointerdown', e => { painting = true; faceCv.setPointer
 faceCv.addEventListener('pointermove', e => painting && paintAt(e));
 faceCv.addEventListener('pointerup', () => { if (painting) { painting = false; pushFaceHistory(); save(); } });
 $$('#brushes button').forEach(b => b.onclick = () => { brush = +b.dataset.brush; $$('#brushes button').forEach(o => o.classList.toggle('on', o === b)); });
-$('#btnAutoFace').onclick = () => { state.faceMap = autoDetectFace(); pushFaceHistory(); lastFaceKey = ''; drawFaceEditor(); save(); toast('Eyes and mouth detected again'); };
+$('#btnAutoFace').onclick = () => { state.faceMap = autoDetectFace(); pushFaceHistory(); lastFaceKey = ''; drawFaceEditor(); save(); toast(t('Eyes and mouth detected again')); };
 $('#btnUndoFace').onclick = () => { if (faceHistIdx > 0) { state.faceMap = faceHistory[--faceHistIdx].slice(); lastFaceKey = ''; drawFaceEditor(); save(); } };
 $('#btnRedoFace').onclick = () => { if (faceHistIdx < faceHistory.length - 1) { state.faceMap = faceHistory[++faceHistIdx].slice(); lastFaceKey = ''; drawFaceEditor(); save(); } };
 let testBlinkUntil = 0, testTalkUntil = 0;
@@ -922,7 +1250,7 @@ function startCamera() {
   return camStarting ||= startCameraOnce().finally(() => { camStarting = null; });
 }
 async function startCameraOnce() {
-  const btn = $('#btnCam'); btn.disabled = true; setCamStatus('Loading the face-tracking model…', 'warn');
+  const btn = $('#btnCam'); btn.disabled = true; setCamStatus(t('Loading the face-tracking model…'), 'warn');
   try {
     if (!faceLandmarker) {
       const vision = await import(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}/vision_bundle.mjs`);
@@ -932,28 +1260,28 @@ async function startCameraOnce() {
       try { faceLandmarker = await vision.FaceLandmarker.createFromOptions(files, opts('GPU')); }
       catch { faceLandmarker = await vision.FaceLandmarker.createFromOptions(files, opts('CPU')); }
     }
-    setCamStatus('Starting the camera…', 'warn');
+    setCamStatus(t('Starting the camera…'), 'warn');
     const getCam = id => navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, ...(id ? { deviceId: { exact: id } } : {}) }, audio: false });
     try { camStream = await getCam(state.camId); }
     catch (e) { if (!state.camId || e.name === 'NotAllowedError') throw e; camStream = await getCam(null); } // the saved camera is gone (unplugged/replaced): use any camera
     video ||= Object.assign(document.createElement('video'), { muted: true, playsInline: true });
     video.srcObject = camStream; await video.play();
-    camRunning = true; lastFaceSeen = performance.now(); btn.textContent = 'Stop camera'; btn.classList.remove('primary');
-    setCamStatus('Camera on. Look straight ahead and press “Recenter”.', 'ok');
+    camRunning = true; lastFaceSeen = performance.now(); btn.textContent = t('Stop camera'); btn.classList.remove('primary');
+    setCamStatus(t('Camera on. Look straight ahead and press “Recenter”.'), 'ok');
     listCameras();
   } catch (e) {
-    console.error(e); setCamStatus('Couldn\'t start the camera: ' + (e.name === 'NotAllowedError' ? 'permission denied' : e.message || e), 'bad');
+    console.error(e); setCamStatus(t('Couldn\'t start the camera: {0}', e.name === 'NotAllowedError' ? t('permission denied') : e.message || e), 'bad');
   } finally { btn.disabled = false; }
 }
 function stopCamera() {
   camRunning = false; faceVisible = false; camStream?.getTracks().forEach(t => t.stop()); camStream = null;
-  const btn = $('#btnCam'); btn.textContent = 'Start camera'; btn.classList.add('primary'); setCamStatus('Camera stopped', '');
+  const btn = $('#btnCam'); btn.textContent = t('Start camera'); btn.classList.add('primary'); setCamStatus(t('Camera stopped'), '');
 }
 function setCamStatus(msg, cls) { $('#camStatus').textContent = msg; $('#camStatus').style.color = cls === 'bad' ? 'var(--bad)' : cls === 'ok' ? 'var(--ok)' : ''; }
 async function listCameras() {
   try {
     const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
-    const sel = $('#camSelect'); sel.innerHTML = '<option value="">Default</option>' + devs.map((d, i) => `<option value="${d.deviceId}">${(d.label || 'Camera ' + (i + 1)).replace(/</g, '')}</option>`).join('');
+    const sel = $('#camSelect'); sel.innerHTML = `<option value="">${t('Default')}</option>` + devs.map((d, i) => `<option value="${d.deviceId}">${(d.label || t('Camera {0}', i + 1)).replace(/</g, '')}</option>`).join('');
     sel.value = state.camId;
   } catch {}
 }
@@ -981,7 +1309,7 @@ function readCamera(now) {
   T.mouth = clamp(((bs.jawOpen || 0) - .06) * 2.4 + (bs.mouthFunnel || 0) * .4);
 }
 let calibrated = false;
-function calibrate() { calib = { ...rawHead }; calibrated = camRunning; toast('Recentered: this pose is now straight ahead'); }
+function calibrate() { calib = { ...rawHead }; calibrated = camRunning; toast(t('Recentered: this pose is now straight ahead')); }
 
 // demo motion (no camera)
 function readDemo(t) {
@@ -1002,13 +1330,13 @@ function autoBlinkAmt(now) {
 /* ---------- mic ---------- */
 let micAnalyser = null, micBuf = null, micLevel = 0, micStream = null, micCtx = null, lastLoud = 0, wasLoud = false;
 async function toggleMic() {
-  if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; micAnalyser = null; micCtx?.close(); micCtx = null; $('#btnMic').textContent = 'Turn on microphone'; $('#micChip').style.display = 'none'; return; }
+  if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; micAnalyser = null; micCtx?.close(); micCtx = null; $('#btnMic').textContent = t('Turn on microphone'); $('#micChip').style.display = 'none'; return; }
   try {
     micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: false } });
     micCtx = new AudioContext(); const src = micCtx.createMediaStreamSource(micStream);
     micAnalyser = micCtx.createAnalyser(); micAnalyser.fftSize = 1024; micBuf = new Float32Array(micAnalyser.fftSize); src.connect(micAnalyser);
-    $('#btnMic').textContent = 'Turn off microphone'; $('#micChip').style.display = '';
-  } catch (e) { micStream = null; toast('Couldn\'t turn on the microphone: ' + (e.message || e)); }
+    $('#btnMic').textContent = t('Turn off microphone'); $('#micChip').style.display = '';
+  } catch (e) { micStream = null; toast(t('Couldn\'t turn on the microphone: {0}', e.message || e)); }
 }
 function readMic(now) {
   if (!micAnalyser) { micLevel = 0; return; }
@@ -1154,11 +1482,11 @@ function frame(now) {
 function updateStatusUI() {
   const dot = $('#trackDot'), txt = $('#trackText');
   if (state.trackMode === 'camera') {
-    if (!camRunning) { dot.className = 'dot bad'; txt.textContent = 'Camera: not started'; }
-    else if (isAway) { dot.className = 'dot warn'; txt.textContent = 'Away (asleep)'; }
-    else if (faceVisible) { dot.className = 'dot ok'; txt.textContent = 'Tracking face'; }
-    else { dot.className = 'dot warn'; txt.textContent = 'No face seen'; }
-  } else { dot.className = 'dot' + (state.trackMode === 'demo' ? ' ok' : ''); txt.textContent = state.trackMode === 'demo' ? 'Demo (no camera)' : 'Still'; }
+    if (!camRunning) { dot.className = 'dot bad'; txt.textContent = t('Camera: not started'); }
+    else if (isAway) { dot.className = 'dot warn'; txt.textContent = t('Away (asleep)'); }
+    else if (faceVisible) { dot.className = 'dot ok'; txt.textContent = t('Tracking face'); }
+    else { dot.className = 'dot warn'; txt.textContent = t('No face seen'); }
+  } else { dot.className = 'dot' + (state.trackMode === 'demo' ? ' ok' : ''); txt.textContent = t(state.trackMode === 'demo' ? 'Demo (no camera)' : 'Still'); }
   // getting-started steps: tick what's done, highlight the next one
   updateStatusUI.defSkin ||= makeDefaultSkin(); // the built-in sample doesn't count as "chose a skin"
   const done = [!!state.skin && state.skin !== updateStatusUI.defSkin, state.trackMode === 'camera' && camRunning, calibrated && camRunning, document.body.classList.contains('stage-mode')];
@@ -1319,13 +1647,13 @@ async function setFigura(files, fresh) {
   const pngs = files.filter(f => f.kind === 'png').map(f => ({ name: f.name.split('/').pop(), dataURL: f.data }));
   const root = new THREE.Group(), parts = [], skinMats = [];
   for (const f of files.filter(f => f.kind === 'bbmodel')) {
-    let json; try { json = JSON.parse(f.data); } catch { toast('Couldn\'t read ' + f.name); continue; }
+    let json; try { json = JSON.parse(f.data); } catch { toast(t('Couldn\'t read {0}', f.name)); continue; }
     const r = await buildBBModel(json, pngs, f.name.split('/').pop().replace(/\.bbmodel$/i, ''), skinMats);
     root.add(r.root); parts.push(...r.parts);
   }
-  if (!root.children.length) { toast('No usable model in the chosen files'); return false; }
+  if (!root.children.length) { toast(t('No usable model in the chosen files')); return false; }
   figura = { files, root, parts, skinMats, swing: parseSwingScripts(files.filter(f => f.kind === 'lua'), parts) };
-  if (fresh) { state.figuraRoles = {}; state.figuraPhys = {}; if (state.figuraMode === 'off') state.figuraMode = 'combine'; try { await idb.set('figura', files); } catch { toast('Couldn\'t store the model: you\'ll need to open it again next time'); } save(); }
+  if (fresh) { state.figuraRoles = {}; state.figuraPhys = {}; if (state.figuraMode === 'off') state.figuraMode = 'combine'; try { await idb.set('figura', files); } catch { toast(t('Couldn\'t store the model: you\'ll need to open it again next time')); } save(); }
   attachFigura(); renderFiguraUI();
   return true;
 }
@@ -1342,12 +1670,12 @@ async function loadFiguraFiles(list) {
     if (figura && files.some(f => f.kind === 'lua')) {
       const merged = [...figura.files.filter(f => f.kind !== 'lua'), ...files.filter(f => f.kind === 'lua')];
       await setFigura(merged, false); try { await idb.set('figura', merged); } catch {}
-      toast(figura.swing ? `Using the script's physics (${figura.swing.handlers.length} parts)` : 'Script added, but no swingBody/swingOnHead setup was found');
+      toast(figura.swing ? t('Using the script\'s physics ({0} parts)', figura.swing.handlers.length) : t('Script added, but no swingBody/swingOnHead setup was found'));
       return;
     }
-    toast('No .bbmodel file found'); return;
+    toast(t('No .bbmodel file found')); return;
   }
-  if (await setFigura(files, true)) toast(`Model loaded (${figura.parts.length} groups)`);
+  if (await setFigura(files, true)) toast(t('Model loaded ({0} groups)', figura.parts.length));
 }
 const figRole = p => state.figuraRoles?.[p.path] ?? p.auto;
 function attachFigura() {
@@ -1745,7 +2073,7 @@ function renderFiguraUI() {
   if (!figura) return;
   const models = figura.files.filter(f => f.kind === 'bbmodel').map(f => f.name.split('/').pop());
   const assigned = figura.parts.filter(p => RIG_ROLES.includes(figRole(p))).length;
-  $('#figInfo').textContent = `${models.join(', ')} · ${figura.parts.length} groups · ${assigned} linked to the body`;
+  $('#figInfo').textContent = t('{0} · {1} groups · {2} linked to the body', models.join(', '), figura.parts.length, assigned);
   $('#figuraMode').value = state.figuraMode; $('#figuraFlip').checked = !!state.figuraFlip;
   $('#figHideBox').style.display = state.figuraMode === 'combine' ? '' : 'none';
   $$('[data-hide]').forEach(cb => cb.checked = !!state.figuraHideSkin?.[cb.dataset.hide]);
@@ -1754,11 +2082,11 @@ function renderFiguraUI() {
   const sw = figura.swing, script = useSwingScript();
   $('#figEngineRow').style.display = sw ? '' : 'none'; $('#figPhysEngine').value = state.figPhysEngine === 'chain' ? 'chain' : 'script';
   $('#figScriptInfo').textContent = sw
-    ? `Found a Swinging Physics script: ${sw.handlers.length} parts (${sw.handlers.map(h => h.part.name).join(', ')}) · gravity ${sw.K.gravity} · friction ${sw.K.friction}` + (script ? '. Uses the script\'s values; “Swing when moving” scales the force (1 = same as in-game).' : '')
-    : 'Add the Figura avatar\'s .lua files (e.g. script.lua + swinging_physics.lua) with Choose files/folder to make hair swing just like in-game.';
+    ? t('Found a Swinging Physics script: {0} parts ({1}) · gravity {2} · friction {3}', sw.handlers.length, sw.handlers.map(h => h.part.name).join(', '), sw.K.gravity, sw.K.friction) + (script ? t('. Uses the script\'s values; “Swing when moving” scales the force (1 = same as in-game).') : '')
+    : t('Add the Figura avatar\'s .lua files (e.g. script.lua + swinging_physics.lua) with Choose files/folder to make hair swing just like in-game.');
   $$('[data-chainonly]').forEach(el => el.style.display = script ? 'none' : '');
   const offs = state.figuraOffsets || {};
-  $('#figParts').innerHTML = figura.parts.map((p, i) => `<div class="figpart" style="padding-left:${p.depth * 12}px"><span class="fsel${figOffSel === p.path ? ' sel' : ''}" data-fsel="${i}" title="Click to move · ${esc(p.path)}">${esc(p.name)}${offs[p.path]?.some(v => v) ? ' ✥' : ''}</span><label class="physbox" title="Swings with physics"><input type="checkbox" data-pp="${i}"${figPhys(p) ? ' checked' : ''}>〰</label><select data-fp="${i}">${Object.entries(FIG_ROLES).map(([k, v]) => `<option value="${k}"${figRole(p) === k ? ' selected' : ''}>${v}</option>`).join('')}</select></div>`).join('');
+  $('#figParts').innerHTML = figura.parts.map((p, i) => `<div class="figpart" style="padding-left:${p.depth * 12}px"><span class="fsel${figOffSel === p.path ? ' sel' : ''}" data-fsel="${i}" title="${esc(t('Click to move · {0}', p.path))}">${esc(p.name)}${offs[p.path]?.some(v => v) ? ' ✥' : ''}</span><label class="physbox" title="${t('Swings with physics')}"><input type="checkbox" data-pp="${i}"${figPhys(p) ? ' checked' : ''}>〰</label><select data-fp="${i}">${Object.entries(FIG_ROLES).map(([k, v]) => `<option value="${k}"${figRole(p) === k ? ' selected' : ''}>${t(v)}</option>`).join('')}</select></div>`).join('');
   $$('[data-fp]').forEach(s => s.onchange = () => {
     const p = figura.parts[+s.dataset.fp]; state.figuraRoles ||= {}; state.figuraRoles[p.path] = s.value; save(); attachFigura(); renderFiguraUI();
   });
@@ -1774,7 +2102,7 @@ let figOffSel = null, figOffLabel = '';
 function selectFigOffset(path, label) { figOffSel = path; figOffLabel = label; renderFiguraUI(); }
 function fillFigOffset() {
   $('#figOffBox').style.display = figOffSel ? '' : 'none'; if (!figOffSel) return;
-  $('#figOffName').textContent = figOffSel === '*' ? 'Whole model' : 'Group: ' + figOffLabel;
+  $('#figOffName').textContent = figOffSel === '*' ? t('Whole model') : t('Group: {0}', figOffLabel);
   const o = state.figuraOffsets?.[figOffSel] || [0, 0, 0];
   ['figOffX', 'figOffY', 'figOffZ'].forEach((id, k) => { const el = $('#' + id); el.value = o[k]; el.parentElement.querySelector('output').textContent = (+o[k]).toFixed(1); });
 }
@@ -1835,8 +2163,7 @@ $('#talkFile').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   const url = await fileToDataURL(f); if (!(await decodeSkin(url))) return;
   state[talkTarget] = url; await refreshTalkSkins(); save();
-  toast({ talkSkin: 'Mouth-open skin set: ', blinkSkin: 'Eyes-closed skin set: ' }[talkTarget] + f.name
-    + (talkTarget === 'blinkSkin' ? '. Press “Test blink” to see it' : '. Press “Test talk” to see it'));
+  toast(t(talkTarget === 'blinkSkin' ? 'Eyes-closed skin set: {0}. Press “Test blink” to see it' : 'Mouth-open skin set: {0}. Press “Test talk” to see it', f.name));
 };
 $('#btnTalkClear').onclick = async () => { state.talkSkin = null; await refreshTalkSkins(); save(); };
 bind('mirror', 'mirror'); bind('invertYaw', 'invertYaw'); bind('invertPitch', 'invertPitch'); bind('sensitivity', 'sensitivity'); bind('smoothing', 'smoothing'); bind('autoBlink', 'autoBlink');
@@ -1854,11 +2181,13 @@ function syncSeg() {
   $$('#trackSeg button').forEach(b => b.classList.toggle('on', b.dataset.mode === state.trackMode));
   $$('#bgSeg button').forEach(b => b.classList.toggle('on', b.dataset.bg === state.bgMode));
   $$('#lightSeg button').forEach(b => b.classList.toggle('on', b.dataset.light === state.light));
+  $$('#langSeg button').forEach(b => b.classList.toggle('on', b.dataset.lang === state.lang));
   $('#camBox').style.display = state.trackMode === 'camera' ? '' : 'none';
 }
 $$('#trackSeg button').forEach(b => b.onclick = () => { state.trackMode = b.dataset.mode; if (state.trackMode !== 'camera' && camRunning) stopCamera(); syncSeg(); save(); });
 $$('#bgSeg button').forEach(b => b.onclick = () => { if (b.dataset.bg === 'image' && !state.bgImage) { $('#bgFile').click(); return; } state.bgMode = b.dataset.bg; syncSeg(); applyBackground(); save(); });
 $$('#lightSeg button').forEach(b => b.onclick = () => { state.light = b.dataset.light; syncSeg(); applyLight(); save(); });
+$$('#langSeg button').forEach(b => b.onclick = async () => { if (b.dataset.lang === state.lang) return; state.lang = b.dataset.lang; await saveNow(); location.reload(); });
 $$('[data-frame]').forEach(b => b.onclick = () => { setView(FRAMES[b.dataset.frame]); state.view = FRAMES[b.dataset.frame]; save(); });
 $('#btnCam').onclick = () => camRunning ? stopCamera() : startCamera();
 $('#btnCalib').onclick = calibrate;
@@ -1872,7 +2201,7 @@ $$('#quick [data-act]').forEach(b => b.onclick = () => doAction(b.dataset.act));
 function fileToDataURL(f) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); }); }
 $('#skinDrop').onclick = () => $('#skinFile').click();
 $('#skinFile').onchange = async e => { const f = e.target.files[0]; if (f) await loadSkinFile(f); e.target.value = ''; };
-async function loadSkinFile(f) { if (await setSkin(await fileToDataURL(f), { resetFace: true })) toast('Skin loaded: ' + f.name); }
+async function loadSkinFile(f) { if (await setSkin(await fileToDataURL(f), { resetFace: true })) toast(t('Skin loaded: {0}', f.name)); }
 $('#btnDefaultSkin').onclick = () => setSkin(makeDefaultSkin(), { resetFace: true });
 $('#btnSaveAvatar').onclick = () => { const { view, ...rest } = state; download(new Blob([JSON.stringify(rest)], { type: 'application/json' }), 'avatar.cubecast.json'); };
 $('#btnLoadAvatar').onclick = () => $('#avatarFile').click();
@@ -1881,10 +2210,10 @@ async function loadAvatarFile(f) {
   try { const data = JSON.parse(await f.text()); Object.assign(state, data); state.hotkeys = { ...DEFAULT_HOTKEYS, ...(data.hotkeys || {}) };
     state.expressions = (data.expressions || DEFAULT_EXPRS()).map(e => ({ ...EXPR_BASE, ...e }));
     dropWideMouth(state); await saveNow(); location.reload();
-  } catch { toast('That avatar file isn\'t valid'); }
+  } catch { toast(t('That avatar file isn\'t valid')); }
 }
 $('#btnReset').onclick = async () => {
-  if (!confirm('Reset all settings, including your skin, expressions and 3D model?')) return;
+  if (!confirm(t('Reset all settings, including your skin, expressions and 3D model?'))) return;
   clearTimeout(saveTimer); localStorage.removeItem(LS_KEY);
   try { await idb.del('blobs'); await idb.del('figura'); } catch (e) { console.warn('reset: IndexedDB not cleared', e); }
   location.reload();
@@ -1906,8 +2235,8 @@ addEventListener('drop', async e => {
 let selEx = state.expressions[0]?.id;
 const keyLabel = k => k ? k.replace(/Key|Digit/g, '').replace('Arrow', '').replace(/\+/g, '+') : '—';
 function renderExprList() {
-  $('#exList').innerHTML = state.expressions.map(e => `<div class="exitem"><button class="name ${e.id === selEx ? 'on' : ''}" data-sel="${e.id}">${esc(e.name)}</button><span class="key">${e.key ? `<kbd>${keyLabel(e.key)}</kbd>` : ''}</span><button class="trig" data-ex="${e.id}">${{ toggle: 'Toggle', hold: 'Hold', once: 'Once' }[e.mode]}</button></div>`).join('');
-  $('#quickEx').innerHTML = state.expressions.slice(0, 8).map(e => `<button data-ex="${e.id}">${esc(e.name)}</button>`).join('');
+  $('#exList').innerHTML = state.expressions.map(e => `<div class="exitem"><button class="name ${e.id === selEx ? 'on' : ''}" data-sel="${e.id}">${esc(exName(e))}</button><span class="key">${e.key ? `<kbd>${keyLabel(e.key)}</kbd>` : ''}</span><button class="trig" data-ex="${e.id}">${t({ toggle: 'Toggle', hold: 'Hold', once: 'Once' }[e.mode])}</button></div>`).join('');
+  $('#quickEx').innerHTML = state.expressions.slice(0, 8).map(e => `<button data-ex="${e.id}">${esc(exName(e))}</button>`).join('');
   $$('[data-sel]').forEach(b => b.onclick = () => { selEx = b.dataset.sel; renderExprList(); fillExEditor(); });
   $$('[data-ex]').forEach(b => {
     b.onpointerdown = () => triggerExpr(b.dataset.ex, 'down');
@@ -1918,13 +2247,13 @@ function renderExprList() {
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 function refreshExprUI() {
   $$('[data-ex]').forEach(b => b.classList.toggle('on', activeEx.has(b.dataset.ex)));
-  const names = [...activeEx.keys()].map(id => exprById(id)?.name).filter(Boolean);
+  const names = [...activeEx.keys()].map(id => exprById(id)).filter(Boolean).map(exName);
   $('#exprChip').style.display = names.length ? '' : 'none'; $('#exprChip').textContent = '✦ ' + names.join(', ');
 }
 const EXF = { exName: 'name', exEyeA: 'eyeA', exEyeB: 'eyeB', exMouth: 'mouth', exBlush: 'blush', exTears: 'tears', exSweat: 'sweat', exAnger: 'anger', exPitch: 'pitch', exRoll: 'roll', exMode: 'mode' };
 function fillExEditor() {
   const ex = exprById(selEx); $('#exEditor').style.display = ex ? '' : 'none'; if (!ex) return;
-  for (const [id, k] of Object.entries(EXF)) { const el = $('#' + id); if (el.type === 'checkbox') el.checked = ex[k]; else el.value = ex[k]; const o = el.parentElement.querySelector('output'); if (o) o.textContent = (+ex[k]).toFixed(2); }
+  for (const [id, k] of Object.entries(EXF)) { const el = $('#' + id); if (el.type === 'checkbox') el.checked = ex[k]; else el.value = k === 'name' ? exName(ex) : ex[k]; const o = el.parentElement.querySelector('output'); if (o) o.textContent = (+ex[k]).toFixed(2); }
   $('#exKey').textContent = keyLabel(ex.key);
 }
 for (const [id, k] of Object.entries(EXF)) {
@@ -1936,7 +2265,7 @@ for (const [id, k] of Object.entries(EXF)) {
     if (k === 'name' || k === 'mode') renderExprList(); save();
   });
 }
-$('#btnAddExpr').onclick = () => { const e = { ...EXPR_BASE, id: 'x' + Date.now().toString(36), name: 'New expression' }; state.expressions.push(e); selEx = e.id; renderExprList(); fillExEditor(); save(); };
+$('#btnAddExpr').onclick = () => { const e = { ...EXPR_BASE, id: 'x' + Date.now().toString(36), name: t('New expression') }; state.expressions.push(e); selEx = e.id; renderExprList(); fillExEditor(); save(); };
 $('#btnDelExpr').onclick = () => { state.expressions = state.expressions.filter(e => e.id !== selEx); activeEx.delete(selEx); selEx = state.expressions[0]?.id; renderExprList(); fillExEditor(); save(); };
 $('#btnClearExpr').onclick = () => doAction('clearExpr');
 $('#exKey').onclick = () => startRecording(combo => { const ex = exprById(selEx); if (ex) { ex.key = combo; fillExEditor(); renderExprList(); save(); } }, $('#exKey'));
@@ -1944,9 +2273,9 @@ $('#exKey').onclick = () => startRecording(combo => { const ex = exprById(selEx)
 /* ---------- hotkeys ---------- */
 let recording = null;
 function comboOf(e) { const p = []; if (e.ctrlKey) p.push('Ctrl'); if (e.altKey) p.push('Alt'); if (e.shiftKey) p.push('Shift'); p.push(e.code); return p.join('+'); }
-function startRecording(cb, btn) { recording = { cb, btn }; btn.textContent = 'Press a key…'; btn.classList.add('on'); }
+function startRecording(cb, btn) { recording = { cb, btn }; btn.textContent = t('Press a key…'); btn.classList.add('on'); }
 function renderHotkeys() {
-  $('#hkTable').innerHTML = Object.keys(DEFAULT_HOTKEYS).map(a => `<tr><td>${ACTION_NAMES[a]}</td><td><button data-hk="${a}">${keyLabel(state.hotkeys[a])}</button></td></tr>`).join('');
+  $('#hkTable').innerHTML = Object.keys(DEFAULT_HOTKEYS).map(a => `<tr><td>${t(ACTION_NAMES[a])}</td><td><button data-hk="${a}">${keyLabel(state.hotkeys[a])}</button></td></tr>`).join('');
   $$('[data-hk]').forEach(b => b.onclick = () => startRecording(c => { state.hotkeys[b.dataset.hk] = c; renderHotkeys(); save(); }, b));
 }
 $('#btnResetKeys').onclick = () => { state.hotkeys = { ...DEFAULT_HOTKEYS }; state.expressions.forEach((e, i) => { const d = DEFAULT_EXPRS().find(x => x.id === e.id); if (d) e.key = d.key; }); renderHotkeys(); renderExprList(); fillExEditor(); save(); };
@@ -1967,7 +2296,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { const id = heldExpr.get(e.code); if (id) { heldExpr.delete(e.code); if (exprById(id)?.mode === 'hold') triggerExpr(id, 'up'); } });
 
 /* ---------- stage mode ---------- */
-function setStageMode(on) { document.body.classList.toggle('stage-mode', on); if (on) toast('Stage mode: press Esc or double-click to leave', 2000); }
+function setStageMode(on) { document.body.classList.toggle('stage-mode', on); if (on) toast(t('Stage mode: press Esc or double-click to leave'), 2000); }
 $('#btnStage').onclick = $('#btnStage2').onclick = () => setStageMode(true);
 stageEl.addEventListener('dblclick', () => document.body.classList.contains('stage-mode') && setStageMode(false));
 
@@ -1991,9 +2320,9 @@ function download(blobOrUrl, name) { const a = document.createElement('a'); a.hr
 function showModal(html) { $('#modalBody').innerHTML = html; $('#modal').classList.add('on'); }
 $('#modalClose').onclick = () => $('#modal').classList.remove('on');
 $('#btnEmote').onclick = () => {
-  if (!avatar) return; const big = snapshot(448, 448, 'head'); const tag = [...activeEx.keys()].map(id => exprById(id)?.name).join('-') || 'neutral';
+  if (!avatar) return; const big = snapshot(448, 448, 'head'); const tag = [...activeEx.keys()].map(id => exprById(id)).filter(Boolean).map(exName).join('-') || t('neutral');
   const items = [112, 56, 28].map(s => ({ s, url: canvasTo(big, s) }));
-  showModal(`<h3 style="margin-top:0">Emotes (${esc(tag)})</h3><div class="thumbs">${items.map(i => `<figure><img src="${i.url}" width="${i.s}" height="${i.s}"><a href="${i.url}" download="emote_${i.s}.png" style="color:var(--acc)">${i.s}px ⬇</a></figure>`).join('')}</div><p class="hint">Turn on an expression (e.g. Happy or Shy) before making emotes to get different ones.</p>`);
+  showModal(`<h3 style="margin-top:0">${esc(t('Emotes ({0})', tag))}</h3><div class="thumbs">${items.map(i => `<figure><img src="${i.url}" width="${i.s}" height="${i.s}"><a href="${i.url}" download="emote_${i.s}.png" style="color:var(--acc)">${i.s}px ⬇</a></figure>`).join('')}</div><p class="hint">${t('Turn on an expression (e.g. Happy or Shy) before making emotes to get different ones.')}</p>`);
 };
 $('#btnFullBody').onclick = () => { if (avatar) download(snapshot(1024, 1024, 'body').toDataURL('image/png'), 'avatar_fullbody.png'); };
 $('#btnThumb').onclick = () => {
@@ -2015,7 +2344,7 @@ syncSeg(); applyLight(); applyBackground(); renderHotkeys(); renderExprList(); f
 faceHistory = state.faceMap ? [state.faceMap.slice()] : []; faceHistIdx = faceHistory.length - 1;
 if (!(await setSkin(state.skin || makeDefaultSkin()))) {
   await setSkin(makeDefaultSkin()); // the saved skin can't be read: show the sample instead of an empty stage
-  toast('Couldn\'t read the saved skin, so the sample skin is shown. Open your skin again.', 5000);
+  toast(t('Couldn\'t read the saved skin, so the sample skin is shown. Open your skin again.'), 5000);
 }
 if (faceHistIdx < 0 && state.faceMap) { faceHistory = [state.faceMap.slice()]; faceHistIdx = 0; }
 try { const ff = await idb.get('figura'); if (ff?.length) await setFigura(ff, false); } catch (e) { console.warn('figura restore failed', e); }

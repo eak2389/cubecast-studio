@@ -14,6 +14,7 @@ Turn a Minecraft skin into a 3D VTuber avatar that follows your face through a w
   - Hair, braid and tail physics: reads Figura's Swinging Physics script (`swingBody` / `swingOnHead`) from the avatar's `.lua` files so they swing like in-game, or uses the built-in "soft chain" that stays out of the body
 - **OBS:** stage mode hides the menus; green, transparent or image background, or a Browser Source with `?stage=1`
 - **Export:** Twitch-size emotes, full-body renders, 1920×1080 thumbnails
+- **Language:** English or Thai (TH / EN switch at the top of the side panel)
 
 ## Getting it
 
