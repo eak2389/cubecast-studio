@@ -367,6 +367,10 @@ body.stage-mode main{cursor:none}
   <!-- HOTKEYS -->
   <section class="tab" id="tab-keys">
     <p class="hint">Click a button, then press the key you want (Ctrl/Alt/Shift work too) · <kbd>Backspace</kbd> = clear · Expression hotkeys are set in the 😊 Expressions tab.</p>
+    <div class="card" id="hkGlobalBox" style="display:none">
+      <p class="hint" style="margin:0 0 6px">Hotkeys with Ctrl or Alt work while you're in a game. 🌐 = works in games · ⚠ = another app already uses it</p>
+      <div class="row" style="margin-bottom:0"><button id="btnGamingKeys" style="flex:1">Use gaming hotkeys (Ctrl+Alt+…)</button></div>
+    </div>
     <table class="hk" id="hkTable"></table>
     <div class="row"><button id="btnResetKeys" style="flex:1">Restore default hotkeys</button></div>
   </section>
@@ -477,6 +481,10 @@ const state = loadState();
 /* ============================ LANGUAGE ============================ */
 // The page is written in English; Thai comes from this table, keyed by the English text ({0} = a value filled in).
 const TH = {
+  "Hotkeys with Ctrl or Alt work while you're in a game. 🌐 = works in games · ⚠ = another app already uses it": "ปุ่มลัดที่มี Ctrl หรือ Alt ใช้ได้ตอนเล่นเกม · 🌐 = ใช้ในเกมได้ · ⚠ = โปรแกรมอื่นใช้คีย์นี้อยู่",
+  "Use gaming hotkeys (Ctrl+Alt+…)": "ใช้ชุดปุ่มสำหรับเล่นเกม (Ctrl+Alt+…)",
+  "Works while you're in a game": "ใช้ได้ตอนเล่นเกม",
+  "Another app already uses this combo": "โปรแกรมอื่นใช้คีย์นี้อยู่แล้ว",
   " (legacy: left arm and leg added)": " (แบบเก่า — สร้างแขนขาซ้ายให้แล้ว)",
   "(start OBS with": "(ต้องเปิด OBS ด้วย",
   "(you can pick its .png and .lua files along with it) or a whole Figura avatar folder. Head, body, arms and legs follow the camera automatically.": "ของ Figura / Blockbench (เลือกไฟล์ .png และ .lua ที่ใช้คู่กันมาด้วยได้) หรือเลือกทั้งโฟลเดอร์อวาตาร์ — หัว ตัว แขน ขา จะขยับตามกล้องให้เอง",
@@ -2240,7 +2248,7 @@ addEventListener('drop', async e => {
 let selEx = state.expressions[0]?.id;
 const keyLabel = k => k ? k.replace(/Key|Digit/g, '').replace('Arrow', '').replace(/\+/g, '+') : '—';
 function renderExprList() {
-  $('#exList').innerHTML = state.expressions.map(e => `<div class="exitem"><button class="name ${e.id === selEx ? 'on' : ''}" data-sel="${e.id}">${esc(exName(e))}</button><span class="key">${e.key ? `<kbd>${keyLabel(e.key)}</kbd>` : ''}</span><button class="trig" data-ex="${e.id}">${t({ toggle: 'Toggle', hold: 'Hold', once: 'Once' }[e.mode])}</button></div>`).join('');
+  $('#exList').innerHTML = state.expressions.map(e => `<div class="exitem"><button class="name ${e.id === selEx ? 'on' : ''}" data-sel="${e.id}">${esc(exName(e))}</button><span class="key">${e.key ? `<kbd>${keyLabel(e.key)}</kbd>${globalBadge(e.key)}` : ''}</span><button class="trig" data-ex="${e.id}">${t({ toggle: 'Toggle', hold: 'Hold', once: 'Once' }[e.mode])}</button></div>`).join('');
   $('#quickEx').innerHTML = state.expressions.slice(0, 8).map(e => `<button data-ex="${e.id}">${esc(exName(e))}</button>`).join('');
   $$('[data-sel]').forEach(b => b.onclick = () => { selEx = b.dataset.sel; renderExprList(); fillExEditor(); });
   $$('[data-ex]').forEach(b => {
@@ -2271,33 +2279,82 @@ for (const [id, k] of Object.entries(EXF)) {
   });
 }
 $('#btnAddExpr').onclick = () => { const e = { ...EXPR_BASE, id: 'x' + Date.now().toString(36), name: t('New expression') }; state.expressions.push(e); selEx = e.id; renderExprList(); fillExEditor(); save(); };
-$('#btnDelExpr').onclick = () => { state.expressions = state.expressions.filter(e => e.id !== selEx); activeEx.delete(selEx); selEx = state.expressions[0]?.id; renderExprList(); fillExEditor(); save(); };
+$('#btnDelExpr').onclick = () => { state.expressions = state.expressions.filter(e => e.id !== selEx); activeEx.delete(selEx); selEx = state.expressions[0]?.id; renderExprList(); fillExEditor(); save(); syncGlobalHotkeys(); };
 $('#btnClearExpr').onclick = () => doAction('clearExpr');
 $('#exKey').onclick = () => startRecording(combo => { const ex = exprById(selEx); if (ex) { ex.key = combo; fillExEditor(); renderExprList(); save(); } }, $('#exKey'));
 
 /* ---------- hotkeys ---------- */
 let recording = null;
 function comboOf(e) { const p = []; if (e.ctrlKey) p.push('Ctrl'); if (e.altKey) p.push('Alt'); if (e.shiftKey) p.push('Shift'); p.push(e.code); return p.join('+'); }
-function startRecording(cb, btn) { recording = { cb, btn }; btn.textContent = t('Press a key…'); btn.classList.add('on'); }
+// while a new hotkey is being recorded, global hotkeys are let go, or a claimed combo would never reach the page
+function startRecording(cb, btn) { recording = { cb, btn, label: btn.innerHTML }; btn.textContent = t('Press a key…'); btn.classList.add('on'); desktopApi?.pause_hotkeys(); }
+// clicking elsewhere gives up: nothing changed, so put the label back and claim the same combos again
+function cancelRecording() { const r = recording; recording = null; r.btn.classList.remove('on'); r.btn.innerHTML = r.label; desktopApi?.resume_hotkeys(); }
+addEventListener('pointerdown', e => { if (recording && !recording.btn.contains(e.target)) cancelRecording(); }, true);
 function renderHotkeys() {
-  $('#hkTable').innerHTML = Object.keys(DEFAULT_HOTKEYS).map(a => `<tr><td>${t(ACTION_NAMES[a])}</td><td><button data-hk="${a}">${keyLabel(state.hotkeys[a])}</button></td></tr>`).join('');
+  $('#hkTable').innerHTML = Object.keys(DEFAULT_HOTKEYS).map(a => `<tr><td>${t(ACTION_NAMES[a])}</td><td><button data-hk="${a}">${keyLabel(state.hotkeys[a])}${globalBadge(state.hotkeys[a])}</button></td></tr>`).join('');
   $$('[data-hk]').forEach(b => b.onclick = () => startRecording(c => { state.hotkeys[b.dataset.hk] = c; renderHotkeys(); save(); }, b));
 }
-$('#btnResetKeys').onclick = () => { state.hotkeys = { ...DEFAULT_HOTKEYS }; state.expressions.forEach((e, i) => { const d = DEFAULT_EXPRS().find(x => x.id === e.id); if (d) e.key = d.key; }); renderHotkeys(); renderExprList(); fillExEditor(); save(); };
+$('#btnResetKeys').onclick = () => { state.hotkeys = { ...DEFAULT_HOTKEYS }; state.expressions.forEach((e, i) => { const d = DEFAULT_EXPRS().find(x => x.id === e.id); if (d) e.key = d.key; }); renderHotkeys(); renderExprList(); fillExEditor(); save(); syncGlobalHotkeys(); };
 const heldExpr = new Map(); // code -> expr id
 addEventListener('keydown', e => {
   if (recording) {
     if (['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) return;
     e.preventDefault(); const r = recording; recording = null; r.btn.classList.remove('on');
-    r.cb(e.code === 'Backspace' || e.code === 'Escape' ? '' : comboOf(e)); return;
+    r.cb(e.code === 'Backspace' || e.code === 'Escape' ? '' : comboOf(e)); syncGlobalHotkeys(); return;
   }
   if (e.code === 'Escape' && document.body.classList.contains('stage-mode')) { setStageMode(false); return; }
   if (e.target?.closest?.('input[type=text],input[type=number],textarea,select,[contenteditable]')) return;
   if (e.repeat) return;
-  const c = comboOf(e);
-  for (const [a, k] of Object.entries(state.hotkeys)) if (k && k === c) { e.preventDefault(); doAction(a); return; }
-  for (const ex of state.expressions) if (ex.key && ex.key === c) { e.preventDefault(); triggerExpr(ex.id, 'down'); heldExpr.set(e.code, ex.id); return; }
+  const c = comboOf(e), hit = comboTarget(c);
+  if (!hit) return;
+  e.preventDefault();
+  if (globalStatus.get(c)) return; // Windows hands this combo to globalKey instead, so it would run twice
+  if (hit.action) doAction(hit.action); else { triggerExpr(hit.ex.id, 'down'); heldExpr.set(e.code, hit.ex.id); }
 });
+// what a combo does: an action first, else an expression (same order for local and global presses)
+function comboTarget(c) {
+  for (const [a, k] of Object.entries(state.hotkeys)) if (k && k === c) return { action: a };
+  const ex = state.expressions.find(x => x.key && x.key === c);
+  return ex ? { ex } : null;
+}
+
+/* ---------- global hotkeys (Windows app only) ---------- */
+// The desktop app claims hotkeys that have Ctrl or Alt from Windows, so they work while a game has focus.
+// In a browser there is no window.pywebview and everything stays window-only.
+const isGlobalCombo = c => /(^|\+)(Ctrl|Alt)\+/.test(c || '');
+let desktopApi = null;
+const globalStatus = new Map(); // combo -> claimed from Windows?
+function globalBadge(c) {
+  if (!desktopApi || !globalStatus.has(c)) return '';
+  return globalStatus.get(c) ? ` <span title="${esc(t('Works while you\'re in a game'))}">🌐</span>` : ` <span title="${esc(t('Another app already uses this combo'))}">⚠</span>`;
+}
+async function syncGlobalHotkeys() {
+  if (!desktopApi) return;
+  const combos = [...new Set([...Object.values(state.hotkeys), ...state.expressions.map(e => e.key)].filter(isGlobalCombo))];
+  let claimed = {};
+  try { claimed = (await desktopApi.set_hotkeys(combos)) || {}; } catch (e) { console.warn('global hotkeys not claimed', e); }
+  globalStatus.clear(); for (const c of combos) globalStatus.set(c, !!claimed[c]);
+  renderHotkeys(); renderExprList();
+}
+// called by the desktop app (desktop/main.py) when a claimed combo is pressed or released
+function globalKey(c, phase) {
+  const hit = comboTarget(c);
+  if (!hit) return;
+  if (phase === 'down') { if (hit.action) doAction(hit.action); else triggerExpr(hit.ex.id, 'down'); }
+  else if (hit.ex?.mode === 'hold') triggerExpr(hit.ex.id, 'up');
+}
+function connectDesktop() {
+  if (desktopApi || !window.pywebview?.api?.set_hotkeys) return;
+  desktopApi = window.pywebview.api; $('#hkGlobalBox').style.display = ''; syncGlobalHotkeys();
+}
+addEventListener('pywebviewready', connectDesktop);
+$('#btnGamingKeys').onclick = () => {
+  const gaming = k => k && !isGlobalCombo(k) ? 'Ctrl+Alt+' + k : k;
+  for (const a in state.hotkeys) state.hotkeys[a] = gaming(state.hotkeys[a]);
+  for (const ex of state.expressions) ex.key = gaming(ex.key);
+  renderHotkeys(); renderExprList(); fillExEditor(); save(); syncGlobalHotkeys();
+};
 addEventListener('keyup', e => { const id = heldExpr.get(e.code); if (id) { heldExpr.delete(e.code); if (exprById(id)?.mode === 'hold') triggerExpr(id, 'up'); } });
 
 /* ---------- stage mode ---------- */
@@ -2355,7 +2412,8 @@ if (faceHistIdx < 0 && state.faceMap) { faceHistory = [state.faceMap.slice()]; f
 try { const ff = await idb.get('figura'); if (ff?.length) await setFigura(ff, false); } catch (e) { console.warn('figura restore failed', e); }
 if (params.has('stage')) { setStageMode(true); if (state.trackMode === 'camera') startCamera(); }
 requestAnimationFrame(frame);
-window.__cubecast = { state, doAction, triggerExpr, get avatar() { return avatar; }, get figura() { return figura; }, _dbg: { collisionBoxes, boxDepth, THREE } };
+connectDesktop();
+window.__cubecast = { state, doAction, triggerExpr, globalKey, syncGlobalHotkeys, get avatar() { return avatar; }, get figura() { return figura; }, _dbg: { collisionBoxes, boxDepth, THREE } };
 </script>
 </body>
 </html>
