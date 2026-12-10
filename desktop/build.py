@@ -26,6 +26,7 @@ THREE = 'https://cdn.jsdelivr.net/npm/three@0.170.0/'
 MP_VER = '0.10.14'
 MP = f'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@{MP_VER}/'
 FACE_MODEL = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task'
+THAI_FONT = 'https://cdn.jsdelivr.net/npm/@fontsource-variable/noto-sans-thai@5.3.1/files/noto-sans-thai-thai-wght-normal.woff2'
 
 FILES = {
     'three/build/three.module.js': THREE + 'build/three.module.js',
@@ -36,6 +37,7 @@ FILES = {
     'mediapipe/wasm/vision_wasm_nosimd_internal.js': MP + 'wasm/vision_wasm_nosimd_internal.js',
     'mediapipe/wasm/vision_wasm_nosimd_internal.wasm': MP + 'wasm/vision_wasm_nosimd_internal.wasm',
     'mediapipe/face_landmarker.task': FACE_MODEL,
+    'fonts/noto-sans-thai-thai-wght-normal.woff2': THAI_FONT,
 }
 
 
@@ -66,6 +68,7 @@ def make_page():
         ('`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}/vision_bundle.mjs`', "'./vendor/mediapipe/vision_bundle.mjs'"),
         ('`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}/wasm`', "new URL('./vendor/mediapipe/wasm', location.href).href"),
         ("'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task'", "new URL('./vendor/mediapipe/face_landmarker.task', location.href).href"),
+        (f'"{THAI_FONT}"', '"./vendor/fonts/noto-sans-thai-thai-wght-normal.woff2"'),
     ]
     for a, b in swaps:
         if a not in html:

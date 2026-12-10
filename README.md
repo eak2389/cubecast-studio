@@ -60,6 +60,8 @@ The result is `desktop\dist\CubeCast Studio.exe`. The script downloads three.js 
 
 [MIT](LICENSE)
 
+The Thai interface uses [Noto Sans Thai](https://github.com/notofonts/thai) (SIL Open Font License 1.1), loaded from jsDelivr in the browser and bundled into the `.exe`.
+
 ---
 
 Minecraft is a trademark of Mojang / Microsoft. Figura and Blockbench belong to their respective developers. This project isn't affiliated with any of them.
