@@ -26,15 +26,15 @@ Sizes: S = small, M = medium, L = large.
 | 4 | **Arms follow your hands** | L | MediaPipe Pose next to the face tracker; each arm turns from the shoulder to point toward the real wrist (one block, no elbow); arms ease back to rest when hands leave the frame. Reference: niam.dll "Full body soon" reel. | Biggest visible change; needs #3 first. |
 | 5 | **Preset gestures** | M | Hotkey plays a short move: wave, clap, peace sign, dance. Works without a camera. | Shares the arm rig from #4; covers moments the camera can't see. |
 | 6 | **Items on the avatar + outfit switch** | M | Hat, glasses, hand-held items toggled by hotkey; several skins/outfits switched by hotkey. | Both are "swap what's on the avatar" on the existing hotkey system. |
-| 7 | **Effects around the avatar, with sound** | M | Small particles tied to expressions: hearts when happy, rain cloud when sad. Optional sound per effect: off by default, on/off per effect, one master volume, short sounds the app synthesizes itself (Web Audio) or the user's own sound files — no sounds copied from games or other sites. Watch for: effect sounds mixing with game audio in OBS, and the mic picking them up through speakers and moving the mouth (mic echo cancellation is off today). | Builds on the expression system and #1; sounds pair well with #9. |
+| 7 | **Effects around the avatar, with sound** | M | Small particles tied to expressions: hearts when happy, rain cloud when sad. Optional sound per effect: off by default, on/off per effect, one master volume, short sounds the app synthesizes itself (Web Audio) or the user's own sound files — no sounds copied from games or other sites. Watch for: effect sounds mixing with game audio in OBS, and the mic picking them up through speakers and moving the mouth (mic echo cancellation is off today). | Builds on the expression system and #1; sounds would pair well with viewer triggers (dropped for now). |
 | 8 | **Remote control (Stream Deck / phone)** | M | Trigger actions from a Stream Deck or a page on your phone. Global hotkeys already cover Stream Deck key-presses; this adds a phone/remote page. | Nice once there are many actions (#5–#7). |
-| 9 | **Viewers can trigger things** | L | Twitch / YouTube channel points or chat commands make the avatar react or throw items at it. Needs signing in to the platform. | Large and platform-specific; after the avatar has enough to show. |
-| 10 | **Virtual camera** | L | Use the avatar as a webcam in Discord / Zoom without OBS. OBS Virtual Camera already works as a stand-in. | Lowest priority: a workaround exists. |
+| 9 | **Virtual camera** | L | Use the avatar as a webcam in Discord / Zoom without OBS. OBS Virtual Camera already works as a stand-in. | Lowest priority: a workaround exists. |
 
 ## Later / only if the camera allows
 
 | Feature | Why later |
 |---|---|
+| Viewers can trigger things (Twitch / YouTube) | Dropped for now by the user: not needed yet. |
 | Legs follow your legs | Needs standing with the whole body in view; while seated the legs aren't seen. |
 | Finger tracking | Webcam finger tracking is jittery; on a blocky hand it tends to twitch more than it adds. |
 
