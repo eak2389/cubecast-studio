@@ -15,12 +15,12 @@ Sizes: S = small, M = medium, L = large.
 | Thai interface + TH / EN switch | |
 | Bundled Thai font (Noto Sans Thai) | also inside the `.exe`, works offline |
 | Hotkeys while gaming | Ctrl/Alt combos claimed with `RegisterHotKey` in the Windows app; spec + plan in `docs/superpowers/` |
+| CubeCast model standard (.bbmodel) | Blockbench avatar with drawn face layers, limbs that bend with no seam, items; template `examples/cubecast-template.bbmodel`; guide in README; spec + plan in `docs/superpowers/` |
 
 ## Next, in order
 
 | # | Feature | Size | What it means | Why this position |
 |---|---|---|---|---|
-| 0 | **CubeCast model standard (.bbmodel)** | M | Fixed group names for a Blockbench avatar: face layers (eye background, pupil, closed eye, mouths per expression and vowel), limbs that bend smoothly at elbows/knees (app-computed weights, no seams), items. Loader, bend rig, face-part switching, and an example `.bbmodel`. Spec: `docs/superpowers/specs/2026-12-11-cubecast-model-standard-design.md`. | Items 1, 2, 4, 5 and 6 all read these groups. |
 | 1 | **Face follows the real face** | S–M | Pupils follow where you look (1 cell on 8×8, finer on HD skins); half-closed eyes; mouth opens by how much you open yours; automatic expressions from a real smile / raised brows. Reference: niam.dll "Facial Features update" reel. | Uses MediaPipe data the app already reads every frame; no new model, no extra CPU. |
 | 2 | **Vowel mouth shapes** | S–M | Mouth shape follows the vowel you say (A / I / U / E / O style), not just open/closed. | Same face renderer as #1; build together or right after. |
 | 3 | **Performance mode** | S | Tracking rate (15 / 30 / 60 per second), render resolution, physics on/off. | Has to exist before body tracking, which adds a second model while a game is running. |
