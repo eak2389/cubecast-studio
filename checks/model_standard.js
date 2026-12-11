@@ -6,7 +6,7 @@
   const C = window.__cubecast, S = C.state, out = {};
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const check = async (name, fn) => { try { const r = await fn(); out[name] = r === true ? true : String(r); } catch (e) { out[name] = 'threw: ' + e.message; } };
-  const $ = s => document.querySelector(s);
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const shown = el => !!el && getComputedStyle(el).display !== 'none'; // the element's own display (its tab may be in the background)
   const skinBoxes = () => { const a = []; C.avatar.root.traverse(o => { if (o.userData.skinMesh) a.push(o); }); return a; };
 
@@ -512,6 +512,73 @@
     return (/"Face shape": "[^"]*[\u0E00-\u0E7F]/.test(html) && /"Smile": "[^"]*[\u0E00-\u0E7F]/.test(html)) || 'no Thai entries for Face shape / Smile';
   });
 
+  // the face really changes through the app's own frame loop (needs the tab in front: a background tab throttles frames)
+  await check('happyThroughFrames', async () => {
+    const ok = await loadTemplate(); if (ok !== true) return ok;
+    // Happy is a 1.5 s "once" expression: look at the eyes on each rendered frame until they show it (or it has run out)
+    const waitHappy = () => new Promise(res => { let k = 0; const t0 = performance.now(), f = () => { k++; if (eyeShown('right') === 'EyeHappy' && eyeShown('left') === 'EyeHappy') res({ ok: true }); else if (performance.now() - t0 > 1300) res({ ok: false, frames: k }); else requestAnimationFrame(f); }; requestAnimationFrame(f); });
+    C.doAction('clearExpr'); C.triggerExpr('e4', 'down'); // Happy
+    try {
+      const r = await waitHappy();
+      return r.ok || `the eyes never showed EyeHappy in the ${r.frames} frames that ran in 1.3 s (${eyeShown('right')} / ${eyeShown('left')}); if that is only a few frames the tab is in the background: bring it to the front and run again`;
+    } finally { C.doAction('clearExpr'); }
+  });
+
+  // ---- items: Item<Name> groups start hidden, a checkbox shows them, an item inside a limb bends with it ----
+  const itemBox = norm => $(`#figItems input[data-cc-item="${norm}"]`);
+  await check('itemsHiddenAtStart', async () => {
+    S.ccItems = {}; const ok = await loadTemplate(); if (ok !== true) return ok;
+    const hat = C.figura.cc.items.find(p => p.name === 'ItemHat'); if (!hat) return 'no ItemHat in cc.items';
+    if (hat.group.visible) return 'ItemHat is visible right after load';
+    return !!itemBox('itemhat') && !itemBox('itemhat').checked || 'no unticked ItemHat checkbox in the 3D model tab';
+  });
+
+  await check('itemToggle', async () => {
+    S.ccItems = {}; const ok = await loadTemplate(); if (ok !== true) return ok;
+    const hat = () => C.figura.cc.items.find(p => p.name === 'ItemHat').group, box = itemBox('itemhat');
+    if (!box) return 'no ItemHat checkbox';
+    box.click(); await wait(400); // saving is debounced
+    if (!hat().visible) return 'ticking the checkbox did not show ItemHat';
+    if (S.ccItems.itemhat !== true) return 'state.ccItems = ' + JSON.stringify(S.ccItems);
+    if ($$('#figItems input').length !== 1) return `${$$('#figItems input').length} item checkboxes, expected 1 (a group inside an item follows it, it is not an item of its own)`;
+    const inner = C.figura.parts.find(p => p.name === 'ItemHatCube');
+    if (inner && !inner.group.visible) return 'ItemHatCube (inside ItemHat) is still hidden when ItemHat is shown';
+    if (JSON.parse(localStorage.getItem('cubecast.v1') || '{}').ccItems?.itemhat !== true) return 'not saved to localStorage';
+    $('#figuraMode').dispatchEvent(new Event('change')); // any UI change re-attaches the model: the item stays shown
+    if (!hat().visible) return 'ItemHat hidden again by a UI change';
+    await loadTemplate(); // loading again (as after a reload) keeps it shown
+    if (!C.figura.cc.items.find(p => p.name === 'ItemHat').group.visible) return 'ItemHat hidden after loading the model again';
+    itemBox('itemhat').click(); await wait(100);
+    return !C.figura.cc.items.find(p => p.name === 'ItemHat').group.visible || 'unticking did not hide ItemHat';
+  });
+
+  await check('itemInArmBends', async () => {
+    S.ccItems = { itemcuff: true };
+    const j = await template();
+    const uv = { north: { uv: [44, 20, 48, 26], texture: 0 }, east: { uv: [40, 20, 44, 26], texture: 0 }, south: { uv: [52, 20, 56, 26], texture: 0 }, west: { uv: [48, 20, 52, 26], texture: 0 }, up: { uv: [48, 20, 44, 16], texture: 0 }, down: { uv: [52, 16, 48, 20], texture: 0 } };
+    j.elements.push({ name: 'CuffBand', type: 'cube', uuid: 'item-cuff-band', from: [4, 15, -2], to: [8, 21, 2], origin: [6, 18, 0], rotation: [0, 0, 0], faces: uv });
+    armChildren(j, n => n.children.push({ name: 'ItemCuff', uuid: 'item-cuff-group', origin: [6, 18, 0], rotation: [0, 0, 0], children: ['item-cuff-band'] }));
+    await removeModel(); await loadJson(j);
+    const r = rigged(); if (r !== true) return r;
+    const cuff = C.figura.cc.items.find(p => p.name === 'ItemCuff'); if (!cuff) return 'no ItemCuff in cc.items';
+    if (!cuff.group.visible) return 'ticked item is hidden';
+    if (limbMeshes('rArm').length !== 3) return `${limbMeshes('rArm').length} meshes in RightArm, expected 3 (arm, outer, cuff)`;
+    setBend('rArm', 0); const before = limbVerts('rArm'); setBend('rArm', 90); const after = limbVerts('rArm'); setBend('rArm', 0);
+    const buckets = new Map();
+    before.forEach((v, k) => v.st.forEach((p, i) => { const key = p.toArray().map(x => Math.round(x * 1e4)).join(); if (!buckets.has(key)) buckets.set(key, []); buckets.get(key).push([k, i]); }));
+    let crossMesh = 0, worst = 0;
+    for (const list of buckets.values()) {
+      if (list.length < 2) continue;
+      const [k0, i0] = list[0], p0 = after[k0].sk[i0];
+      for (const [k, i] of list.slice(1)) { if (k !== k0) crossMesh++; worst = Math.max(worst, p0.distanceTo(after[k].sk[i])); }
+    }
+    if (!crossMesh) return 'no vertices shared between the item and the arm: the check proves nothing';
+    if (worst >= 1e-3) return `vertices that touched before bending are ${worst.toFixed(4)} apart at 90°`;
+    const low = before[2].st.reduce((b, p, i) => p.y < before[2].st[b].y ? i : b, 0);
+    return after[2].sk[low].z < before[2].st[low].z - 1 || `item did not bend: z ${before[2].st[low].z} → ${after[2].sk[low].z}`;
+  });
+
+  S.ccItems = {};
   await removeModel();
   return out;
 })()

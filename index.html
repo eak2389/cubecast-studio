@@ -231,6 +231,10 @@ body.stage-mode main{cursor:none}
         <p class="hint">Set closed-eye groups to “Show when blinking” and open-mouth groups to “Show when talking”. Click a group name to move it.</p>
         <div id="figParts"></div>
       </details>
+      <details class="adv" id="figItemsBox" style="display:none"><summary>Items</summary>
+        <p class="hint">Items in the model (groups named Item…) start hidden. Tick one to show it.</p>
+        <div id="figItems"></div>
+      </details>
       <details class="adv"><summary>Move parts</summary>
         <p class="hint">Click a group name under “Model groups”, or this button, then slide left/right, up/down, back/front.</p>
         <div class="row"><button id="figOffWhole" style="flex:1">Move the whole model</button></div>
@@ -457,7 +461,7 @@ const withFace = e => ({ ...EXPR_BASE, face: DEFAULT_EXPRS().find(d => d.id === 
 const DEFAULTS = {
   skin: null, model: 'auto', layerMode: 'flat', faceMap: null,
   mouthColor: '#3a1c24', lidAuto: true, lidColor: '#d9a27e', talkSkin: null, blinkSkin: null, talkScope: 'face', figuraMode: 'combine', figuraHideSkin: {}, figuraFlip: false, figuraRoles: {},
-  figuraPhys: {}, figuraOffsets: {}, figPhysOn: true, figPhysCollide: true, figPhysSoft: true, figPhysTip: .4, figPhysIdle: .7, figPhysStiff: 1, figPhysInertia: 1, figPhysGravity: .8, figPhysEngine: 'script',
+  figuraPhys: {}, figuraOffsets: {}, ccItems: {}, figPhysOn: true, figPhysCollide: true, figPhysSoft: true, figPhysTip: .4, figPhysIdle: .7, figPhysStiff: 1, figPhysInertia: 1, figPhysGravity: .8, figPhysEngine: 'script',
   trackMode: 'demo', camId: '', mirror: true, invertYaw: false, invertPitch: false, sensitivity: 1, smoothing: 0.55, autoBlink: true,
   micMouth: true, micThreshold: 0.03, voiceHop: false, awayEnabled: true, awaySeconds: 8,
   ears: 'none', tail: 'none', accMatchHair: false, accColor: '#e0823d', accInner: '#f7d4c2', accTip: '#ffffff',
@@ -633,6 +637,8 @@ const TH = {
   "In use": "ใช้งานอยู่",
   "Inner ear": "ด้านในหู",
   "Inside of mouth": "สีในปาก",
+  "Items": "ไอเทม",
+  "Items in the model (groups named Item…) start hidden. Tick one to show it.": "ไอเทมในโมเดล (กลุ่มที่ชื่อขึ้นต้นด้วย Item…) ซ่อนอยู่ตอนเริ่ม ติ๊กเพื่อแสดง",
   "Keeps the skin, face map, expressions, ears/tail and hotkeys in one file. Settings already save automatically; use this for backups or moving to another computer.": "เก็บสกิน แผนที่ใบหน้า อารมณ์ หู/หาง และปุ่มลัดไว้ในไฟล์เดียว (การตั้งค่าบันทึกอัตโนมัติอยู่แล้ว ใช้ไฟล์นี้ไว้สำรองหรือย้ายเครื่อง)",
   "Language": "ภาษา",
   "Left arm": "แขนซ้าย",
@@ -1764,6 +1770,8 @@ async function loadFiguraFiles(list) {
   else toast(t(figura.cc ? 'CubeCast model loaded ({0} groups)' : 'Model loaded ({0} groups)', figura.parts.length));
 }
 const figRole = p => state.figuraRoles?.[p.path] ?? p.auto;
+// the Item… groups that are not inside another item: those are the ones shown/hidden (a group inside an item follows it)
+const ccTopItems = () => { const all = figura?.cc?.items || []; return all.filter(p => { for (let q = p.parentPart; q; q = q.parentPart) if (all.includes(q)) return false; return true; }); };
 function attachFigura() {
   if (!avatar) return;
   const mode = figura ? state.figuraMode : 'off', hide = state.figuraHideSkin || {};
@@ -1778,7 +1786,7 @@ function attachFigura() {
   restoreFiguraDeform();
   const offs = state.figuraOffsets || {};
   figura.root.position.fromArray(offs['*'] || [0, 0, 0]); // whole-model offset (avatar space: +x right on screen, +y up, +z toward camera)
-  for (const p of figura.parts) { p.group.position.copy(p.origPos); p.group.rotation.copy(p.base); p.group.scale.set(1, 1, 1); p.group.visible = figRole(p) !== 'hidden'; }
+  for (const p of figura.parts) { p.group.position.copy(p.origPos); p.group.rotation.copy(p.base); p.group.scale.set(1, 1, 1); p.group.visible = figRole(p) !== 'hidden' && !(ccTopItems().includes(p) && !state.ccItems?.[normName(p.name)]); }
   // per-group offsets are given in avatar space too; turn them into each group's parent frame
   figura.root.updateMatrixWorld(true);
   const qr = figura.root.getWorldQuaternion(new THREE.Quaternion()).invert(), qp = new THREE.Quaternion();
@@ -2309,6 +2317,10 @@ function renderFiguraUI() {
   $$('[data-hide]').forEach(cb => cb.checked = !!state.figuraHideSkin?.[cb.dataset.hide]);
   $('#figCount').textContent = figura.parts.length;
   $('#bendBox').style.display = figura.cc?.bend ? '' : 'none';
+  const items = [...new Map(ccTopItems().map(p => [normName(p.name), p.name])).entries()]; // one box per item name
+  $('#figItemsBox').style.display = items.length ? '' : 'none';
+  $('#figItems').innerHTML = items.map(([n, label]) => `<label class="row"><input type="checkbox" data-cc-item="${esc(n)}"${state.ccItems?.[n] ? ' checked' : ''}> ${esc(label)}</label>`).join('');
+  $$('[data-cc-item]').forEach(cb => cb.onchange = () => { state.ccItems = { ...state.ccItems, [cb.dataset.ccItem]: cb.checked }; save(); attachFigura(); });
   // physics: the avatar's own Figura script if it came with one, else our chain
   const sw = figura.swing, script = useSwingScript();
   $('#figEngineRow').style.display = sw ? '' : 'none'; $('#figPhysEngine').value = state.figPhysEngine === 'chain' ? 'chain' : 'script';

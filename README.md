@@ -17,6 +17,17 @@ Turn a Minecraft skin into a 3D VTuber avatar that follows your face through a w
 - **Hotkeys while gaming** (Windows app): hotkeys with Ctrl or Alt work even when a game has focus, and the game doesn't receive them; "Use gaming hotkeys" turns the whole set into Ctrl+Alt+… in one click
 - **Language:** English or Thai (TH / EN switch at the top of the side panel)
 
+## Make your own CubeCast model
+
+A Blockbench `.bbmodel` built to the CubeCast naming standard is recognised on load: it gets smooth elbows and knees, its own blinking eyes and talking mouth, expression effects and show/hide items. Start from [`examples/cubecast-template.bbmodel`](examples/cubecast-template.bbmodel) and read the full standard in the [design spec](docs/superpowers/specs/2026-12-11-cubecast-model-standard-design.md).
+
+- **Required groups:** `Head`, `Body`, `RightArm`, `LeftArm`, `RightLeg`, `LeftLeg`; inside `Head`, `EyeRight` and `EyeLeft` (each with `EyeBack`, `Pupil`, `EyeClosed`) and `Mouth` (with `MouthClosed`, `MouthOpen`). Names ignore case, spaces, `_` and `-`.
+- **Optional:** `EyeHalf`, `EyeHappy`, `EyeSad`, brows, more mouth shapes, `Blush`/`Tears`/`Sweat`/`Anger`, and `Item…` groups (hidden at start; tick them under **Items** in the 3D model tab). Put an item inside the bone it belongs to so it moves with it.
+- **Limbs bend by themselves:** keep each arm and leg as one cube (plus its outer layer); there is no need to split them. Everything inside a limb, items included, bends with it. Optional `RightElbow`, `LeftElbow`, `RightKnee`, `LeftKnee` locators inside a limb move the bend point (default: the middle of the limb).
+- **Any texture size works** (64 up to 2048 and beyond).
+- **Head layers:** face parts sit just in front of the head (z −4.05), so the head's outer "hat" layer (inflated, its front at −4.5) must stay transparent over the face, or it will cover the eyes and mouth.
+- A Figura avatar file is kept separate from the CubeCast model.
+
 ## Getting it
 
 ### Windows app
