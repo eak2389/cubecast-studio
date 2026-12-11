@@ -84,6 +84,7 @@ input[type=color]{width:34px;height:26px;border:1px solid var(--line);border-rad
 .meter{height:8px;background:#0b0d12;border-radius:5px;overflow:hidden;position:relative;flex:1}
 .meter i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#4ade80,#facc15,#f87171);width:0}
 .meter b{position:absolute;top:-2px;bottom:-2px;width:2px;background:#fff}
+#tab-face .cc-hint{display:none}#tab-face.cc-model .cc-hint{display:block}#tab-face.cc-model .painter{display:none}
 #faceCanvas{display:block;margin:8px auto;image-rendering:pixelated;border-radius:8px;cursor:crosshair;touch-action:none;border:1px solid var(--line)}
 .talkslot{display:flex;gap:10px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px;margin:6px 0}
 .talkslot canvas{image-rendering:pixelated;border-radius:6px;flex:none;background:conic-gradient(#2a2e3a 25%,#20232d 0 50%,#2a2e3a 0 75%,#20232d 0);background-size:12px 12px}
@@ -247,17 +248,18 @@ body.stage-mode main{cursor:none}
 
   <!-- FACE -->
   <section class="tab" id="tab-face">
-    <p class="hint">Paint the 8×8 face to mark the eyes and mouth. Those pixels change color when you blink and talk. Paint “Tears” where tears should run.</p>
-    <canvas id="faceCanvas" width="256" height="256"></canvas>
-    <div class="legend" id="brushes">
+    <p class="hint cc-hint">This model has its own eyes and mouth. Edit them in Blockbench; the 8×8 face painter is hidden while it is loaded.</p>
+    <p class="hint painter">Paint the 8×8 face to mark the eyes and mouth. Those pixels change color when you blink and talk. Paint “Tears” where tears should run.</p>
+    <canvas id="faceCanvas" class="painter" width="256" height="256"></canvas>
+    <div class="legend painter" id="brushes">
       <button data-brush="1" class="on"><i style="background:#38bdf8"></i>Screen-left eye</button>
       <button data-brush="2"><i style="background:#a78bfa"></i>Screen-right eye</button>
       <button data-brush="3"><i style="background:#f87171"></i>Mouth</button>
       <button data-brush="5"><i style="background:#5eead4"></i>Tears</button>
       <button data-brush="0"><i style="background:#555;outline:1px solid #888"></i>Erase</button>
     </div>
-    <div class="row"><label><input type="checkbox" id="faceMirror" checked> Mirror left/right while painting</label></div>
-    <div class="grid3"><button id="btnAutoFace">Auto-detect</button><button id="btnUndoFace">Undo</button><button id="btnRedoFace">Redo</button></div>
+    <div class="row painter"><label><input type="checkbox" id="faceMirror" checked> Mirror left/right while painting</label></div>
+    <div class="grid3 painter"><button id="btnAutoFace">Auto-detect</button><button id="btnUndoFace">Undo</button><button id="btnRedoFace">Redo</button></div>
     <div class="grid2"><button id="btnTestBlink">▶ Test blink</button><button id="btnTestTalk">▶ Test talk</button></div>
     <h3>Colors</h3>
     <div class="row"><label>Inside of mouth</label><input type="color" id="mouthColor"></div>
@@ -647,6 +649,9 @@ const TH = {
   "Model faces backwards → flip front/back": "โมเดลหันผิดด้าน → กลับหน้า-หลัง",
   "Model groups (": "กลุ่มในโมเดล (",
   "Model loaded ({0} groups)": "โหลดโมเดลแล้ว ({0} กลุ่ม)",
+  "CubeCast model loaded ({0} groups)": "โหลดโมเดล CubeCast แล้ว ({0} กลุ่ม)",
+  "CubeCast model loaded, but these groups are missing: {0}. The app's own face is used instead.": "โหลดโมเดล CubeCast แล้ว แต่ขาดกลุ่มเหล่านี้: {0} — แอปจะใช้หน้าของตัวเองแทน",
+  "This model has its own eyes and mouth. Edit them in Blockbench; the 8×8 face painter is hidden while it is loaded.": "โมเดลนี้มีตาและปากของตัวเอง แก้ได้ใน Blockbench — ตัวระบายหน้า 8×8 จะถูกซ่อนไว้ระหว่างที่โหลดโมเดล",
   "Model off": "ปิดโมเดล",
   "Mouth": "ปาก",
   "Mouth open": "ปากอ้า",
@@ -1536,7 +1541,34 @@ function autoRole(name, rigTaken) {
   for (const [k, r] of [['head', 'head'], ['body', 'body'], ['rightarm', 'rArm'], ['leftarm', 'lArm'], ['rightleg', 'rLeg'], ['leftleg', 'lLeg']]) if (n.startsWith(k)) return r;
   return 'none';
 }
-let figura = null; // { files, root, parts:[{path,name,depth,group,base,auto}], skinMats }
+// CubeCast model standard: group names match case-insensitively, ignoring spaces, "_" and "-"
+const normName = name => String(name).toLowerCase().replace(/[\s_-]/g, '');
+const CC_FACE_ELEMENT = /^(eye(back|closed|half|happy|sad)|pupil|mouth.+|brow(right|left)|blush|tears|sweat|anger|item.+)$/;
+// null for anything that isn't a CubeCast model (needs a Mouth group and an eye with a Pupil), else the standard's parts
+function cubecastModel(parts) {
+  const kids = p => parts.filter(q => q.parentPart === p);
+  const sub = (p, n) => p && kids(p).find(q => normName(q.name) === n) || null;
+  const find = n => parts.find(q => normName(q.name) === n) || null;
+  const eye = n => { const g = find(n); return { group: g, back: sub(g, 'eyeback'), pupil: sub(g, 'pupil'), closed: sub(g, 'eyeclosed'), half: sub(g, 'eyehalf'), happy: sub(g, 'eyehappy'), sad: sub(g, 'eyesad') }; };
+  const eyes = { right: eye('eyeright'), left: eye('eyeleft') };
+  const mg = find('mouth');
+  if (!mg || !(eyes.right.pupil || eyes.left.pupil)) return null;
+  const mouth = { group: mg, closed: sub(mg, 'mouthclosed'), open: sub(mg, 'mouthopen'), openSmall: sub(mg, 'mouthopensmall'), smile: sub(mg, 'mouthsmile'), sad: sub(mg, 'mouthsad'),
+    angry: sub(mg, 'mouthangry'), surprised: sub(mg, 'mouthsurprised'), a: sub(mg, 'moutha'), i: sub(mg, 'mouthi'), u: sub(mg, 'mouthu'), e: sub(mg, 'mouthe'), o: sub(mg, 'moutho') };
+  const limbs = { rArm: find('rightarm'), lArm: find('leftarm'), rLeg: find('rightleg'), lLeg: find('leftleg') };
+  const cc = { head: find('head'), body: find('body'), limbs, eyes, mouth, brows: { right: find('browright'), left: find('browleft') },
+    effects: { blush: find('blush'), tears: find('tears'), sweat: find('sweat'), anger: find('anger') },
+    items: parts.filter(q => /^item./.test(normName(q.name))), missing: [] };
+  const need = (ok, name) => { if (!ok) cc.missing.push(name); };
+  need(cc.head, 'Head'); need(cc.body, 'Body'); need(limbs.rArm, 'RightArm'); need(limbs.lArm, 'LeftArm'); need(limbs.rLeg, 'RightLeg'); need(limbs.lLeg, 'LeftLeg');
+  for (const [side, nm] of [['right', 'EyeRight'], ['left', 'EyeLeft']]) {
+    const e = eyes[side]; need(e.group, nm);
+    if (e.group) { need(e.back, nm + '/EyeBack'); need(e.pupil, nm + '/Pupil'); need(e.closed, nm + '/EyeClosed'); }
+  }
+  need(mouth.closed, 'Mouth/MouthClosed'); need(mouth.open, 'Mouth/MouthOpen');
+  return cc;
+}
+let figura = null; // { files, root, parts:[{path,name,depth,group,base,auto}], skinMats, cc, locators }
 const deg = d => (d || 0) * Math.PI / 180;
 const FIG_HIDDEN_MAT = new THREE.MeshBasicMaterial({ visible: false });
 
@@ -1562,7 +1594,8 @@ async function buildBBModel(json, pngs, modelName, skinMats) {
   const elById = new Map((json.elements || []).map(e => [e.uuid, e]));
   const grpById = new Map((json.groups || []).map(g => [g.uuid, g]));
   const root = new THREE.Group(); root.name = modelName;
-  const parts = [];
+  const parts = [], locators = new Map(); // locators: normName -> { position, parentPath } (where a limb bends)
+  const cubeParts = []; // cubes/meshes named like a CubeCast face part (EyeBack, Pupil, MouthOpen…): the standard lets those be elements, not groups
 
   function addCube(el, piv, origin) {
     const inf = el.inflate || 0, f = el.from, t = el.to;
@@ -1616,8 +1649,9 @@ async function buildBBModel(json, pngs, modelName, skinMats) {
     groups.forEach(g => geo.addGroup(...g)); geo.computeVertexNormals();
     piv.add(new THREE.Mesh(geo, mats));
   }
-  function addElement(el, parent, parentOrigin) {
+  function addElement(el, parent, parentOrigin, parentPath, parentPart) {
     if (el.export === false) return;
+    if (el.type === 'locator') { locators.set(normName(el.name || ''), { position: [...(el.position || [0, 0, 0])], parentPath }); return; }
     const origin = el.origin || [0, 0, 0];
     const piv = new THREE.Group(); piv.position.set(origin[0] - parentOrigin[0], origin[1] - parentOrigin[1], origin[2] - parentOrigin[2]);
     const rot = Array.isArray(el.rotation) ? el.rotation : [0, 0, 0];
@@ -1625,9 +1659,13 @@ async function buildBBModel(json, pngs, modelName, skinMats) {
     parent.add(piv);
     if (el.type === 'mesh') addMesh(el, piv);
     else if (!el.type || el.type === 'cube') addCube(el, piv, origin);
+    if (CC_FACE_ELEMENT.test(normName(el.name || ''))) {
+      piv.name = el.name;
+      cubeParts.push({ path: parentPath + '/' + el.name, name: el.name, depth: parentPart ? parentPart.depth + 1 : 0, group: piv, base: piv.rotation.clone(), basePos: piv.position.clone(), origPos: piv.position.clone(), auto: 'none', autoPhys: false, rest: null, parentPart });
+    }
   }
   function addNode(node, parent, parentOrigin, path, depth, rigTaken, physAnc, parentPart = null) {
-    if (typeof node === 'string') { const el = elById.get(node); if (el) addElement(el, parent, parentOrigin); return; }
+    if (typeof node === 'string') { const el = elById.get(node); if (el) addElement(el, parent, parentOrigin, path, parentPart); return; }
     const g = { ...(grpById.get(node.uuid) || {}), ...node };
     if (g.export === false) return;
     const origin = g.origin || [0, 0, 0];
@@ -1645,7 +1683,7 @@ async function buildBBModel(json, pngs, modelName, skinMats) {
     for (const c of g.children || []) addNode(c, grp, origin, p, depth + 1, rigTaken || RIG_ROLES.includes(auto), autoPhys && kidGroups === 1, part);
   }
   for (const n of json.outliner || []) addNode(n, root, [0, 0, 0], modelName, 0, false, false);
-  return { root, parts };
+  return { root, parts, locators, cubeParts };
 }
 
 function disposeFigura() {
@@ -1658,15 +1696,17 @@ function disposeFigura() {
 async function setFigura(files, fresh) {
   disposeFigura();
   const pngs = files.filter(f => f.kind === 'png').map(f => ({ name: f.name.split('/').pop(), dataURL: f.data }));
-  const root = new THREE.Group(), parts = [], skinMats = [];
+  const root = new THREE.Group(), parts = [], skinMats = [], locators = new Map(), cubeParts = [];
   for (const f of files.filter(f => f.kind === 'bbmodel')) {
     let json; try { json = JSON.parse(f.data); } catch { toast(t('Couldn\'t read {0}', f.name)); continue; }
     const r = await buildBBModel(json, pngs, f.name.split('/').pop().replace(/\.bbmodel$/i, ''), skinMats);
-    root.add(r.root); parts.push(...r.parts);
+    root.add(r.root); parts.push(...r.parts); r.locators.forEach((v, k) => locators.set(k, v)); cubeParts.push(...r.cubeParts);
   }
   if (!root.children.length) { toast(t('No usable model in the chosen files')); return false; }
-  figura = { files, root, parts, skinMats, swing: parseSwingScripts(files.filter(f => f.kind === 'lua'), parts) };
-  if (fresh) { state.figuraRoles = {}; state.figuraPhys = {}; if (state.figuraMode === 'off') state.figuraMode = 'combine'; try { await idb.set('figura', files); } catch { toast(t('Couldn\'t store the model: you\'ll need to open it again next time')); } save(); }
+  const cc = cubecastModel([...parts, ...cubeParts]);
+  if (cc) parts.push(...cubeParts); // only a CubeCast model gets its face cubes as parts: other models keep exactly the groups they have
+  figura = { files, root, parts, skinMats, locators, cc, swing: parseSwingScripts(files.filter(f => f.kind === 'lua'), parts) };
+  if (fresh) { state.figuraRoles = {}; state.figuraPhys = {}; if (figura.cc) state.figuraMode = 'replace'; else if (state.figuraMode === 'off') state.figuraMode = 'combine'; try { await idb.set('figura', files); } catch { toast(t('Couldn\'t store the model: you\'ll need to open it again next time')); } save(); }
   attachFigura(); renderFiguraUI();
   return true;
 }
@@ -1688,7 +1728,9 @@ async function loadFiguraFiles(list) {
     }
     toast(t('No .bbmodel file found')); return;
   }
-  if (await setFigura(files, true)) toast(t('Model loaded ({0} groups)', figura.parts.length));
+  if (!await setFigura(files, true)) return;
+  if (figura.cc?.missing.length) toast(t('CubeCast model loaded, but these groups are missing: {0}. The app\'s own face is used instead.', figura.cc.missing.join(', ')), 7000);
+  else toast(t(figura.cc ? 'CubeCast model loaded ({0} groups)' : 'Model loaded ({0} groups)', figura.parts.length));
 }
 const figRole = p => state.figuraRoles?.[p.path] ?? p.auto;
 function attachFigura() {
@@ -2081,6 +2123,7 @@ function driveFigura(A, F, mouthState, dt) {
   stepFiguraPhysics(dt);
 }
 function renderFiguraUI() {
+  $('#tab-face').classList.toggle('cc-model', !!figura?.cc); // a CubeCast model has its own face: hide the 8×8 painter
   $('#figBox').style.display = figura ? '' : 'none';
   $('#figEmpty').style.display = figura ? 'none' : '';
   if (!figura) return;
