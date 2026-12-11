@@ -650,7 +650,7 @@ const TH = {
   "Model groups (": "กลุ่มในโมเดล (",
   "Model loaded ({0} groups)": "โหลดโมเดลแล้ว ({0} กลุ่ม)",
   "CubeCast model loaded ({0} groups)": "โหลดโมเดล CubeCast แล้ว ({0} กลุ่ม)",
-  "CubeCast model loaded, but these groups are missing: {0}. The app's own face is used instead.": "โหลดโมเดล CubeCast แล้ว แต่ขาดกลุ่มเหล่านี้: {0} — แอปจะใช้หน้าของตัวเองแทน",
+  "CubeCast model loaded, but these groups are missing: {0}.": "โหลดโมเดล CubeCast แล้ว แต่ขาดกลุ่มเหล่านี้: {0}",
   "This model has its own eyes and mouth. Edit them in Blockbench; the 8×8 face painter is hidden while it is loaded.": "โมเดลนี้มีตาและปากของตัวเอง แก้ได้ใน Blockbench — ตัวระบายหน้า 8×8 จะถูกซ่อนไว้ระหว่างที่โหลดโมเดล",
   "Model off": "ปิดโมเดล",
   "Mouth": "ปาก",
@@ -1729,7 +1729,7 @@ async function loadFiguraFiles(list) {
     toast(t('No .bbmodel file found')); return;
   }
   if (!await setFigura(files, true)) return;
-  if (figura.cc?.missing.length) toast(t('CubeCast model loaded, but these groups are missing: {0}. The app\'s own face is used instead.', figura.cc.missing.join(', ')), 7000);
+  if (figura.cc?.missing.length) toast(t('CubeCast model loaded, but these groups are missing: {0}.', figura.cc.missing.join(', ')), 7000);
   else toast(t(figura.cc ? 'CubeCast model loaded ({0} groups)' : 'Model loaded ({0} groups)', figura.parts.length));
 }
 const figRole = p => state.figuraRoles?.[p.path] ?? p.auto;

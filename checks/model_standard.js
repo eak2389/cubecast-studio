@@ -97,6 +97,7 @@
     if (!cc) return 'not recognised as a CubeCast model';
     const txt = $('#toast').textContent;
     if (!/EyeLeft/.test(txt) || !/EyeClosed/.test(txt)) return 'toast: ' + txt;
+    if (!/groups are missing: .*EyeLeft/.test(txt) || /instead|own face/i.test(txt)) return 'toast must only list the missing groups (no fallback promised): ' + txt;
     return cc.missing.some(m => /EyeLeft/.test(m)) && cc.missing.some(m => /EyeClosed/.test(m)) || 'missing: ' + cc.missing.join(', ');
   });
 
