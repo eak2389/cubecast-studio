@@ -368,6 +368,150 @@
     } finally { swing(0); setBend('rArm', 0); }
   });
 
+  // ---- the face follows blink, talk and expressions ----
+  // The face logic is called directly with a composed face state (no waiting for rendered frames).
+  const faceF = o => ({ eyeA: 1, eyeB: 1, mouth: 0, pitch: 0, roll: 0, face: 'none', fx: { blush: false, tears: false, sweat: false, anger: false, earsDown: false }, ...o });
+  const applyFace = (F, cc = C.figura.cc) => C.applyCubeCastFace(cc, F, F.mouth > .2 ? 1 : 0);
+  const kidsOf = g => C.figura.parts.filter(p => p.parentPart === g);
+  const shownNames = g => [...new Set(kidsOf(g).filter(p => p.group.visible).map(p => p.name))].sort().join('+'); // what is on show inside an eye / the mouth
+  const eyeShown = side => shownNames(C.figura.cc.eyes[side].group), mouthShown = () => shownNames(C.figura.cc.mouth.group);
+  const OPEN_EYE = 'EyeBack+Pupil';
+  const dropCubes = (json, names) => { // cubes are plain uuid strings in the outliner
+    const gone = new Set(json.elements.filter(e => names.includes(e.name)).map(e => e.uuid));
+    const strip = nodes => { for (let i = nodes.length - 1; i >= 0; i--) { if (typeof nodes[i] === 'string') { if (gone.has(nodes[i])) nodes.splice(i, 1); } else strip(nodes[i].children || []); } };
+    strip(json.outliner); json.elements = json.elements.filter(e => !gone.has(e.uuid));
+  };
+  const copyCubes = (json, groupName, cubeName, extra) => { // makes `extra` more cubes named cubeName inside every group called groupName
+    let k = 0;
+    walk(json.outliner, g => { if (g.name !== groupName) return;
+      for (const id of [...g.children]) { const el = json.elements.find(e => e.uuid === id); if (el?.name !== cubeName) continue;
+        for (let i = 0; i < extra; i++) { const c = { ...JSON.parse(JSON.stringify(el)), uuid: `copy-${groupName}-${cubeName}-${k++}` }; json.elements.push(c); g.children.push(c.uuid); } } });
+  };
+  const loadTemplate = async edit => { await removeModel(); const j = await template(); if (edit) edit(j); await loadJson(j); return C.figura?.cc ? true : 'not recognised as a CubeCast model'; };
+
+  await check('blinkShowsClosed', async () => {
+    const ok = await loadTemplate(); if (ok !== true) return ok;
+    applyFace(faceF({ eyeA: 0, eyeB: 1 })); // eyeA is the screen-left eye = the character's right eye
+    if (eyeShown('right') !== 'EyeClosed') return 'right eye shows ' + eyeShown('right');
+    if (eyeShown('left') !== OPEN_EYE) return 'left eye shows ' + eyeShown('left');
+    applyFace(faceF({ eyeA: 1, eyeB: 0 }));
+    if (eyeShown('left') !== 'EyeClosed' || eyeShown('right') !== OPEN_EYE) return `after the other wink: right ${eyeShown('right')}, left ${eyeShown('left')}`;
+    applyFace(faceF());
+    return (eyeShown('right') === OPEN_EYE && eyeShown('left') === OPEN_EYE) || `eyes open show ${eyeShown('right')} / ${eyeShown('left')}`;
+  });
+
+  await check('halfClosedUsesEyeHalf', () => {
+    applyFace(faceF({ eyeA: .3, eyeB: .3 }));
+    return (eyeShown('right') === 'EyeHalf' && eyeShown('left') === 'EyeHalf') || `half closed shows ${eyeShown('right')} / ${eyeShown('left')}`;
+  });
+
+  await check('talkShowsOpen', () => {
+    applyFace(faceF({ mouth: 0 }));
+    if (mouthShown() !== 'MouthClosed') return 'quiet mouth shows ' + mouthShown();
+    applyFace(faceF({ mouth: .6 }));
+    return mouthShown() === 'MouthOpen' || 'talking mouth shows ' + mouthShown();
+  });
+
+  await check('smallOpenUsesOpenSmall', () => {
+    applyFace(faceF({ mouth: .3 }));
+    if (mouthShown() !== 'MouthOpenSmall') return 'just over the threshold shows ' + mouthShown();
+    applyFace(faceF({ mouth: .15 }));
+    return mouthShown() === 'MouthClosed' || 'just under the threshold shows ' + mouthShown();
+  });
+
+  await check('happyExpression', () => {
+    C.doAction('clearExpr'); C.triggerExpr('e4', 'down'); // Happy
+    const F = C.composeFace(performance.now());
+    if (F.face !== 'smile') return 'Happy composes face ' + F.face;
+    applyFace(F);
+    if (eyeShown('right') !== 'EyeHappy' || eyeShown('left') !== 'EyeHappy') return `Happy eyes: ${eyeShown('right')} / ${eyeShown('left')}`;
+    if (mouthShown() !== 'MouthOpen') return 'Happy keeps its open mouth, shows ' + mouthShown(); // the built-in Happy opens the mouth
+    const cc = C.figura.cc;
+    if (!cc.effects.blush.group.visible) return 'Blush hidden';
+    if (cc.effects.tears.group.visible || cc.effects.sweat.group.visible || cc.effects.anger.group.visible) return 'other effects visible';
+    applyFace({ ...F, mouth: 0 });
+    C.doAction('clearExpr');
+    return mouthShown() === 'MouthSmile' || 'not talking, Happy shows ' + mouthShown();
+  });
+
+  await check('otherFacesPickTheirParts', () => {
+    const cases = [['sad', 'EyeSad', 'MouthSad'], ['angry', OPEN_EYE, 'MouthAngry'], ['surprised', OPEN_EYE, 'MouthSurprised']];
+    for (const [face, eye, mouth] of cases) {
+      applyFace(faceF({ face }));
+      if (eyeShown('right') !== eye || eyeShown('left') !== eye) return `${face}: eyes ${eyeShown('right')} / ${eyeShown('left')}, want ${eye}`;
+      if (mouthShown() !== mouth) return `${face}: mouth ${mouthShown()}, want ${mouth}`;
+    }
+    applyFace(faceF({ face: 'sad', mouth: .6 }));
+    return mouthShown() === 'MouthOpen' || 'talking while sad shows ' + mouthShown();
+  });
+
+  await check('builtInExpressionsHaveFaces', () => {
+    const want = { e4: 'smile', e8: 'sad', e7: 'angry', e6: 'surprised', e1: 'none', e5: 'none' };
+    const got = Object.fromEntries(Object.keys(want).map(id => [id, S.expressions.find(e => e.id === id)?.face]));
+    return JSON.stringify(got) === JSON.stringify(want) || JSON.stringify(got);
+  });
+
+  await check('fallbacksNeverBlank', async () => {
+    const ok = await loadTemplate(j => dropCubes(j, ['EyeHappy', 'EyeHalf', 'MouthSmile', 'MouthOpenSmall', 'MouthAngry', 'MouthSad', 'MouthSurprised', 'EyeSad'])); if (ok !== true) return ok;
+    const cc = C.figura.cc; if (cc.eyes.right.happy || cc.mouth.smile || cc.mouth.openSmall) return 'the dropped parts are still found';
+    applyFace(faceF({ face: 'smile' }));
+    if (eyeShown('right') !== OPEN_EYE || eyeShown('left') !== OPEN_EYE) return `Happy without EyeHappy/EyeHalf: ${eyeShown('right')} / ${eyeShown('left')}`;
+    if (mouthShown() !== 'MouthClosed') return 'Happy without MouthSmile shows ' + mouthShown();
+    const eyeOk = new Set([OPEN_EYE, 'EyeClosed']), mouthOk = new Set(['MouthClosed', 'MouthOpen']);
+    for (const face of ['none', 'smile', 'sad', 'angry', 'surprised']) for (const v of [0, .3, .45, .7, 1]) for (const m of [0, .1, .3, .6, 1]) {
+      applyFace(faceF({ face, eyeA: v, eyeB: 1 - v, mouth: m }));
+      for (const side of ['right', 'left']) if (!eyeOk.has(eyeShown(side))) return `${face} eye ${v}: ${side} eye shows "${eyeShown(side)}"`;
+      if (!mouthOk.has(mouthShown())) return `${face} mouth ${m}: shows "${mouthShown()}"`;
+    }
+    applyFace(faceF({ face: 'surprised' }));
+    if (mouthShown() !== 'MouthOpen') return 'Surprised without MouthSurprised shows ' + mouthShown();
+    applyFace(faceF({ eyeA: .3 }));
+    return eyeShown('right') === 'EyeClosed' || 'more than half closed and no EyeHalf shows ' + eyeShown('right');
+  });
+
+  await check('everyPartFollowsSeveralCubes', async () => {
+    const ok = await loadTemplate(j => { copyCubes(j, 'EyeRight', 'Pupil', 2); copyCubes(j, 'Mouth', 'MouthOpen', 1); }); if (ok !== true) return ok;
+    const cc = C.figura.cc, pupils = kidsOf(cc.eyes.right.group).filter(p => p.name === 'Pupil'), opens = kidsOf(cc.mouth.group).filter(p => p.name === 'MouthOpen');
+    if (pupils.length !== 3 || opens.length !== 2) return `found ${pupils.length} Pupil, ${opens.length} MouthOpen cubes`;
+    applyFace(faceF({ eyeA: 0, mouth: .6 }));
+    if (pupils.some(p => p.group.visible)) return 'a Pupil cube is still visible while the eye is closed';
+    if (opens.some(p => !p.group.visible)) return 'a MouthOpen cube is hidden while talking';
+    applyFace(faceF({ eyeA: 1, mouth: 0 }));
+    if (pupils.some(p => !p.group.visible)) return 'a Pupil cube is hidden while the eye is open';
+    return opens.every(p => !p.group.visible) || 'a MouthOpen cube is visible while the mouth is closed';
+  });
+
+  await check('effectsUseModelGroups', async () => {
+    const ok = await loadTemplate(); if (ok !== true) return ok;
+    const cc = C.figura.cc, fx = { blush: true, tears: true, sweat: true, anger: true, earsDown: false };
+    applyFace(faceF({ fx: { ...fx, blush: false, sweat: false, anger: false } }));
+    const vis = k => cc.effects[k].group.visible;
+    if (!vis('tears') || vis('blush') || vis('sweat') || vis('anger')) return `Tears on: tears ${vis('tears')}, blush ${vis('blush')}, sweat ${vis('sweat')}, anger ${vis('anger')}`;
+    const app = C.appEffects(fx);
+    if (app.blush || app.tears || app.sweat || app.anger) return 'built-in effects still drawn: ' + JSON.stringify(app);
+    if (app.earsDown !== false) return 'appEffects lost earsDown';
+    // a model without a Tears group keeps the app's own tears (and the other effects, which it does have, are the model's)
+    const ok2 = await loadTemplate(j => { drop(j, 'Tears'); drop(j, 'Anger'); }); if (ok2 !== true) return ok2;
+    const app2 = C.appEffects(fx);
+    return (app2.tears && app2.anger && !app2.blush && !app2.sweat) || 'without Tears/Anger groups the app draws: ' + JSON.stringify(app2);
+  });
+
+  await check('plainFiguraModelFaceUntouched', async () => {
+    await removeModel();
+    const j = await template(); rename(j, 'Mouth', 'Jaw'); S.figuraMode = 'combine'; await loadJson(j);
+    if (C.figura.cc) return 'recognised as CubeCast';
+    const before = C.figura.parts.map(p => p.group.visible).join();
+    C.applyCubeCastFace(null, faceF({ eyeA: 0 }), 0); // not a CubeCast model: nothing to do
+    return C.figura.parts.map(p => p.group.visible).join() === before || 'visibility changed on a plain Figura model';
+  });
+
+  await check('faceShapeEditor', async () => {
+    const sel = $('#exFace'); if (!sel) return 'no #exFace select';
+    if ([...sel.options].map(o => o.value).join() !== 'none,smile,sad,angry,surprised') return 'options: ' + [...sel.options].map(o => o.value).join();
+    const html = await (await fetch('index.html', { cache: 'no-store' })).text();
+    return (/"Face shape": "[^"]*[\u0E00-\u0E7F]/.test(html) && /"Smile": "[^"]*[\u0E00-\u0E7F]/.test(html)) || 'no Thai entries for Face shape / Smile';
+  });
+
   await removeModel();
   return out;
 })()
