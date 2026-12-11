@@ -97,7 +97,9 @@
     if (!cc) return 'not recognised as a CubeCast model';
     const txt = $('#toast').textContent;
     if (!/EyeLeft/.test(txt) || !/EyeClosed/.test(txt)) return 'toast: ' + txt;
-    if (!/groups are missing: .*EyeLeft/.test(txt) || /instead|own face/i.test(txt)) return 'toast must only list the missing groups (no fallback promised): ' + txt;
+    if (!/groups are missing: .*EyeLeft/.test(txt) || !/EyeClosed/.test(txt)) return 'toast must list the missing groups: ' + txt;
+    if (!/blink/i.test(txt) || !/instead/i.test(txt)) return 'toast must say what is used instead of EyeClosed: ' + txt;
+    if (/MouthOpen|talking/i.test(txt)) return 'toast mentions a MouthOpen fallback though MouthOpen is there: ' + txt;
     return cc.missing.some(m => /EyeLeft/.test(m)) && cc.missing.some(m => /EyeClosed/.test(m)) || 'missing: ' + cc.missing.join(', ');
   });
 
@@ -576,6 +578,103 @@
     if (worst >= 1e-3) return `vertices that touched before bending are ${worst.toFixed(4)} apart at 90°`;
     const low = before[2].st.reduce((b, p, i) => p.y < before[2].st[b].y ? i : b, 0);
     return after[2].sk[low].z < before[2].st[low].z - 1 || `item did not bend: z ${before[2].st[low].z} → ${after[2].sk[low].z}`;
+  });
+
+  // ---- review fixes: built-in effects on a model, the mode after a CubeCast model, fallbacks for EyeClosed / MouthOpen ----
+  const frames = n => new Promise(res => { let k = 0; const f = () => ++k >= n ? res() : requestAnimationFrame(f); requestAnimationFrame(f); });
+  const chainVisible = o => { for (let n = o; n; n = n.parent) if (!n.visible) return false; return true; };
+  // visible meshes of the avatar's head that are not part of the loaded model or the skin, with their world boxes
+  const stickersOnHead = pred => { const a = []; C.avatar.head.traverse(o => { if (o.isMesh && !o.userData.skinMesh && chainVisible(o) && pred(o.material.color)) { let inModel = false; for (let n = o; n; n = n.parent) if (n === C.figura.root) inModel = true; if (!inModel) a.push(new THREE.Box3().setFromObject(o)); } }); return a; };
+  const isPink = c => c.getHex() === 0xff6b8a, isTear = c => c.getHex() === 0x79c6ff; // the colours the app's blush and tears have always had
+  const eyeBox = side => new THREE.Box3().setFromObject(C.figura.cc.eyes[side].group.group);
+  const inFrontBelow = (boxes, what) => {
+    if (boxes.length < 2) return `${boxes.length} visible ${what} sticker(s): expected one per eye`;
+    for (const side of ['right', 'left']) {
+      const eb = eyeBox(side), cx = (eb.min.x + eb.max.x) / 2, half = (eb.max.x - eb.min.x);
+      const mine = boxes.filter(b => Math.abs((b.min.x + b.max.x) / 2 - cx) < half + 1.5);
+      if (!mine.length) return `no ${what} sticker near the ${side} eye (x ${cx.toFixed(2)})`;
+      if (!mine.some(b => b.max.z >= eb.max.z - .05)) return `${what} near the ${side} eye is behind the model's face (z ${mine[0].max.z.toFixed(2)} vs eye front ${eb.max.z.toFixed(2)})`;
+      if (!mine.some(b => (b.min.y + b.max.y) / 2 < eb.max.y)) return `${what} near the ${side} eye is not below the top of the eye`;
+    }
+    return true;
+  };
+  await check('blushAndTearsVisibleOnModel', async () => {
+    const ok = await loadTemplate(j => { drop(j, 'Blush'); drop(j, 'Tears'); }); if (ok !== true) return ok;
+    if (S.figuraMode !== 'replace') return 'mode is ' + S.figuraMode;
+    if (!skinBoxes().every(o => !o.visible)) return 'skin boxes visible: the skin texture would show the effect, the check proves nothing';
+    try {
+      C.doAction('clearExpr'); C.triggerExpr('e5', 'down'); await frames(6); // Shy: blush + sweat
+      const r1 = inFrontBelow(stickersOnHead(isPink), 'blush'); if (r1 !== true) return 'Shy: ' + r1;
+      C.doAction('clearExpr'); await frames(4);
+      if (stickersOnHead(isPink).length) return 'blush still visible after the expression ended';
+      C.triggerExpr('e8', 'down'); await frames(6); // Sad: tears
+      const r2 = inFrontBelow(stickersOnHead(isTear), 'tears'); if (r2 !== true) return 'Sad: ' + r2;
+      C.doAction('clearExpr'); await frames(4);
+      return !stickersOnHead(isTear).length || 'tears still visible after the expression ended';
+    } finally { C.doAction('clearExpr'); }
+  });
+
+  await check('modeComesBackAfterCubeCast', async () => {
+    const flipDropdown = v => { const sel = $('#figuraMode'); sel.value = v; sel.dispatchEvent(new Event('change', { bubbles: true })); };
+    await removeModel(); S.figuraMode = 'combine'; delete S.figuraModeBeforeCC;
+    let ok = await loadTemplate(); if (ok !== true) return ok;
+    if (S.figuraMode !== 'replace') return 'CubeCast model did not set replace: ' + S.figuraMode;
+    await removeModel();
+    if (S.figuraMode !== 'combine') return 'after removing the CubeCast model the mode is ' + S.figuraMode + ', was combine';
+    // CubeCast model, then straight to a plain Figura model (no remove in between)
+    ok = await loadTemplate(); if (ok !== true) return ok;
+    const j = await template(); rename(j, 'Mouth', 'Jaw'); await loadJson(j);
+    if (C.figura.cc) return 'edited model is still CubeCast';
+    if (S.figuraMode !== 'combine') return 'plain Figura model after a CubeCast one: mode ' + S.figuraMode;
+    if (!skinBoxes().some(o => o.visible)) return 'skin boxes hidden for the plain Figura model';
+    // two CubeCast models in a row still remember the first mode
+    await removeModel(); S.figuraMode = 'off'; delete S.figuraModeBeforeCC;
+    ok = await loadTemplate(); if (ok !== true) return ok;
+    ok = await loadTemplate(); if (ok !== true) return ok;
+    await removeModel();
+    if (S.figuraMode !== 'off') return 'two CubeCast loads lost the first mode: ' + S.figuraMode;
+    // the user's own choice in the dropdown wins
+    ok = await loadTemplate(); if (ok !== true) return ok;
+    flipDropdown('combine'); await removeModel();
+    if (S.figuraMode !== 'combine') return 'user chose combine, removal changed it to ' + S.figuraMode;
+    S.figuraMode = 'combine'; delete S.figuraModeBeforeCC;
+    return true;
+  });
+
+  await check('missingEyeClosedKeepsOpenEye', async () => {
+    const ok = await loadTemplate(j => dropCubes(j, ['EyeClosed'])); if (ok !== true) return ok;
+    if (C.figura.cc.eyes.right.closed) return 'EyeClosed still found';
+    for (const [a, b] of [[0, 0], [0, 1], [1, 0], [.9, .9], [1, 1]]) for (const face of ["none", "smile", "sad"]) {
+      applyFace(faceF({ eyeA: a, eyeB: b, face }));
+      for (const side of ['right', 'left']) {
+        const shownNow = eyeShown(side);
+        if (!shownNow) return `${face} eyes ${a}/${b}: ${side} eye shows nothing`;
+        if (face === 'none' && shownNow !== OPEN_EYE) return `eyes ${a}/${b}: ${side} eye shows "${shownNow}", expected the open eye ${OPEN_EYE}`;
+      }
+    }
+    // toast says what is used instead
+    const txt = $('#toast').textContent;
+    return (/EyeClosed/.test(txt) && /instead/i.test(txt)) || 'toast: ' + txt;
+  });
+
+  await check('missingMouthOpenKeepsMouth', async () => {
+    let ok = await loadTemplate(j => dropCubes(j, ['MouthOpen', 'MouthOpenSmall'])); if (ok !== true) return ok;
+    const txt = $('#toast').textContent;
+    if (!/MouthOpen/.test(txt) || !/instead/i.test(txt)) return 'toast: ' + txt;
+    for (const m of [0, .3, .6, 1]) { applyFace(faceF({ mouth: m })); if (mouthShown() !== 'MouthClosed') return `talking ${m} without MouthOpen/MouthOpenSmall shows "${mouthShown()}"`; }
+    ok = await loadTemplate(j => dropCubes(j, ['MouthOpen'])); if (ok !== true) return ok; // MouthOpenSmall is still there
+    for (const m of [.3, .6, 1]) { applyFace(faceF({ mouth: m })); if (mouthShown() === '' || !/^MouthOpenSmall$|^MouthClosed$/.test(mouthShown())) return `talking ${m} without MouthOpen shows "${mouthShown()}"`; }
+    applyFace(faceF({ mouth: 0 }));
+    return mouthShown() === 'MouthClosed' || 'closed mouth shows ' + mouthShown();
+  });
+
+  await check('missingFallbackToastThai', async () => {
+    S.lang = 'th';
+    try {
+      await removeModel(); const j = await template(); dropCubes(j, ['EyeClosed', 'MouthOpen']); await loadJson(j);
+      const txt = $('#toast').textContent;
+      return (/EyeClosed/.test(txt) && /MouthOpen/.test(txt) && !/instead|blinking|talking/i.test(txt) && (txt.match(/[\u0E00-\u0E7F]+/g) || []).join('').length > 40) || 'toast: ' + txt;
+    } finally { S.lang = 'en'; }
   });
 
   S.ccItems = {};
