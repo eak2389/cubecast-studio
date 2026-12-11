@@ -205,6 +205,8 @@
   };
   await check('elbowBendsForward', () => bendCheck('rArm', 'RightArm', 'RightElbow', 'RightArm', 'RightArmOuter', -1));
   await check('kneeBendsBackward', () => bendCheck('rLeg', 'RightLeg', 'RightKnee', 'RightLeg', 'RightLegOuter', 1));
+  await check('leftElbowBendsForward', () => bendCheck('lArm', 'LeftArm', 'LeftElbow', 'LeftArm', 'LeftArmOuter', -1));
+  await check('leftKneeBendsBackward', () => bendCheck('lLeg', 'LeftLeg', 'LeftKnee', 'LeftLeg', 'LeftLegOuter', 1));
 
   await check('clampedAt150', () => {
     const r = rigged(); if (r !== true) return r;
@@ -222,7 +224,23 @@
   };
   const zone64 = C.figura?.cc?.bend ? blendZone('rArm') : 0;
   const bendCentre = limb => { const rig = C.figura.cc.bend[limb]; C.figura.root.updateMatrixWorld(true); return limbGroup(limb).worldToLocal(rig.lower.getWorldPosition(new THREE.Vector3())); };
-  const centre64 = C.figura?.cc?.bend ? bendCentre('rArm') : null;
+  const centre64 = C.figura?.cc?.bend ? bendCentre('rArm') : null, hinge64 = C.figura?.cc?.bend?.rArm.hinge.clone();
+  // the template re-saved with a size×size texture. scaleUp: image and uvs scaled up (an HD re-save);
+  // else the 64 image sits in the corner of a bigger canvas and the uvs stay put (a bigger atlas, 1 pixel = 1 unit)
+  const resaved = async (size, scaleUp = true) => {
+    const j = await template(), K = scaleUp ? size / 64 : 1;
+    const img = new Image(); img.src = j.textures[0].source; await img.decode();
+    const cv = document.createElement('canvas'); cv.width = cv.height = size; const x = cv.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(img, 0, 0, 64 * K, 64 * K);
+    Object.assign(j.textures[0], { source: cv.toDataURL('image/png'), width: size, height: size, uv_width: size, uv_height: size });
+    j.resolution = { width: size, height: size };
+    for (const e of j.elements) for (const f of Object.values(e.faces || {})) {
+      if (Array.isArray(f.uv)) f.uv = f.uv.map(v => v * K); else if (f.uv) for (const k in f.uv) f.uv[k] = f.uv[k].map(v => v * K);
+    }
+    return j;
+  };
+  const armChildren = (j, fn) => walk(j.outliner, n => { if (n.name === 'RightArm') fn(n); });
+  const uuidOf = name => tpl.elements.find(e => e.name === name).uuid;
+  const solidFaces = () => Object.fromEntries(['north', 'east', 'south', 'west', 'up', 'down'].map(f => [f, { uv: [0, 0, 1, 1], texture: 0 }]));
 
   await check('noGapAtElbow', async () => {
     // a cuff across the elbow: a sub-group with a cube that shares edges with the arm, a rotated cube and a mesh element
@@ -265,19 +283,89 @@
 
   await check('hdTextureBendZone', async () => {
     if (!(zone64 > 0)) return 'no blend zone on the template: ' + zone64;
-    // the template re-saved at 2048: texture scaled up 32×, every uv scaled with it
-    const j = await template(), K = 2048 / 64;
-    const img = new Image(); img.src = j.textures[0].source; await img.decode();
-    const cv = document.createElement('canvas'); cv.width = cv.height = 2048; const x = cv.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(img, 0, 0, 2048, 2048);
-    Object.assign(j.textures[0], { source: cv.toDataURL('image/png'), width: 2048, height: 2048, uv_width: 2048, uv_height: 2048 });
-    j.resolution = { width: 2048, height: 2048 };
-    for (const e of j.elements) for (const f of Object.values(e.faces || {})) {
-      if (Array.isArray(f.uv)) f.uv = f.uv.map(v => v * K); else if (f.uv) for (const k in f.uv) f.uv[k] = f.uv[k].map(v => v * K);
-    }
-    await removeModel(); await loadJson(j);
+    await removeModel(); await loadJson(await resaved(2048));
     const r = rigged(); if (r !== true) return r;
     const z = blendZone('rArm');
     return Math.abs(z - zone64) < 1e-3 || `blend zone ${z.toFixed(4)} units at 2048, ${zone64.toFixed(4)} at 64`;
+  });
+
+  // slices and blend half-width are one model unit whatever the texture: a plain 128 px texture, and faces mapped to a 1×1 swatch
+  await check('oneUnitAtAnyTexture', async () => {
+    const oneUnit = () => {
+      const v = limbVerts('rArm')[0]; // the inner arm cube
+      const ys = [...new Set(v.st.map(p => Math.round(p.y * 1e4) / 1e4))].sort((a, b) => a - b), gaps = ys.slice(1).map((y, i) => y - ys[i]);
+      if (gaps.some(g => Math.abs(g - 1) > 1e-4)) return `inner arm slices are ${[...new Set(gaps.map(g => g.toFixed(3)))].join('/')} units thick, not 1`;
+      const c = bendCentre('rArm').y, wAt = y => v.w[v.st.findIndex(p => Math.abs(p.y - y) < 1e-4)], got = [wAt(c + 1), wAt(c), wAt(c - 1)];
+      return got[0] === 0 && Math.abs(got[1] - .5) < 1e-6 && got[2] === 1 || `lower-bone weight 1 unit above / at / 1 unit below the bend: ${got.join(', ')} (want 0, 0.5, 1)`;
+    };
+    const j128 = await resaved(128, false), jSwatch = await template();
+    for (const e of jSwatch.elements) if (/^(Right|Left)(Arm|Leg)/.test(e.name) && e.faces) e.faces = solidFaces();
+    for (const [name, j] of [['64 px', await template()], ['128 px', j128], ['1×1 swatch uvs', jSwatch]]) {
+      await removeModel(); await loadJson(j);
+      const r = rigged() === true ? oneUnit() : rigged(); if (r !== true) return name + ': ' + r;
+    }
+    return true;
+  });
+
+  // a long item held in the hand doesn't change the limb's axis, hinge or middle
+  await check('itemDoesNotTurnTheLimb', async () => {
+    if (!centre64) return 'no bend rig on the template';
+    for (const locator of [true, false]) {
+      const j = await template();
+      j.elements.push({ name: 'ItemSword', type: 'cube', uuid: 'item-sword', from: [5, 10, -22], to: [7, 12, -2], origin: [6, 11, -2], rotation: [0, 0, 0], faces: solidFaces() });
+      armChildren(j, n => { n.children.push('item-sword'); if (!locator) n.children = n.children.filter(c => c !== uuidOf('RightElbow')); });
+      await removeModel(); await loadJson(j);
+      const r = rigged(); if (r !== true) return r;
+      const rig = C.figura.cc.bend.rArm, c = bendCentre('rArm'), how = locator ? 'with the locator' : 'without the locator';
+      if (rig.hinge.distanceTo(hinge64) > 1e-6) return `${how}: hinge ${rig.hinge.toArray()} instead of ${hinge64.toArray()}`;
+      if (c.distanceTo(centre64) > 1e-4) return `${how}: bend centre ${c.toArray()} instead of ${centre64.toArray()}`;
+      const segs = limbMeshes('rArm')[0].geometry.parameters.heightSegments;
+      if (segs !== 12) return `${how}: inner arm cut into ${segs} slices along its length, not 12`;
+    }
+    return true;
+  });
+
+  // a RightElbow locator outside RightArm is not the elbow: the bend falls back to the middle of the arm
+  await check('locatorOutsideLimbIgnored', async () => {
+    if (!centre64) return 'no bend rig on the template';
+    const j = await template(), id = uuidOf('RightElbow');
+    j.elements.find(e => e.uuid === id).position[1] = 20;
+    armChildren(j, n => { n.children = n.children.filter(c => c !== id); });
+    walk(j.outliner, n => { if (n.name === 'Body') n.children.push(id); });
+    await removeModel(); await loadJson(j);
+    const r = rigged(); if (r !== true) return r;
+    const c = bendCentre('rArm'); // the middle of the arm (y 12..24 → 18, i.e. -6 from the shoulder), not the stray locator's 20 (-4)
+    return Math.abs(c.y - -6) < 1e-4 || `bend centre at ${c.y.toFixed(3)} (the stray locator is at -4, the middle at -6)`;
+  });
+
+  // a ribbon sub-group on the forearm, swung the way a Swinging Physics script does it (group.rotation), moves straight and bent;
+  // at a bend it is the straight swung ribbon turned with the forearm, and vertex positions written in its own frame
+  // (what the soft-chain engine does) show as written, not turned a second time
+  await check('swungSubGroupMoves', async () => {
+    const j = await template();
+    j.elements.push({ name: 'RibbonCube', type: 'cube', uuid: 'ribbon-cube', from: [8.25, 8, -0.5], to: [9.25, 14, 0.5], origin: [8.75, 14, 0], rotation: [0, 0, 0], faces: solidFaces() });
+    armChildren(j, n => n.children.push({ name: 'Ribbon', uuid: 'ribbon-group', origin: [8.75, 14, 0], rotation: [0, 0, 0], children: ['ribbon-cube'] }));
+    await removeModel(); await loadJson(j);
+    const r = rigged(); if (r !== true) return r;
+    const part = C.figura.parts.find(p => p.name === 'Ribbon'), k = limbMeshes('rArm').findIndex(m => m.parent.parent === part.group);
+    if (k < 0) return 'ribbon mesh not found';
+    const swing = a => part.group.rotation.set(part.base.x, part.base.y, part.base.z + a * Math.PI / 180);
+    const ribbon = () => limbVerts('rArm')[k];
+    const rig = C.figura.cc.bend.rArm, turn = new THREE.Quaternion().setFromAxisAngle(rig.hinge, Math.PI / 2);
+    try {
+      for (const d of [0, 90]) {
+        setBend('rArm', d); swing(0); const still = ribbon().sk; swing(30); const swung = ribbon().sk;
+        const moved = Math.max(...still.map((p, i) => p.distanceTo(swung[i])));
+        if (moved < 1) return `swinging the Ribbon group 30° moved it ${moved.toFixed(3)} units at a ${d}° bend`;
+      }
+      setBend('rArm', 0); swing(30); const s0 = ribbon().sk; setBend('rArm', 90); const v = ribbon();
+      for (let i = 0; i < s0.length; i++) {
+        const want = s0[i].clone().sub(rig.bend).applyQuaternion(turn).add(rig.bend);
+        if (!near(v.sk[i], want, 1e-4)) return `at 90° vertex ${i} is at ${v.sk[i].toArray()}, the swung ribbon turned with the forearm is ${want.toArray()}`;
+        if (!near(v.sk[i], v.st[i], 1e-4)) return `at 90° vertex ${i} shows at ${v.sk[i].toArray()} but its own frame puts it at ${v.st[i].toArray()}: turned twice`;
+      }
+      return true;
+    } finally { swing(0); setBend('rArm', 0); }
   });
 
   await removeModel();

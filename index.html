@@ -1607,16 +1607,14 @@ async function buildBBModel(json, pngs, modelName, skinMats) {
 
   // A cube's box with its faces' uvs. segs = [x, y, z] slices: the bend rig cuts limb cubes into thin
   // slices, and every vertex of a sliced face gets the uv at its own spot on the face's uv rectangle.
-  // texel: how big one pixel of a 64-wide texture is on this cube, in model units (median over its faces).
   function cubeGeometry(el, segs = [1, 1, 1]) {
     const inf = el.inflate || 0, f = el.from, t = el.to;
     const [w, h, d] = [0, 1, 2].map(i => Math.abs(t[i] - f[i]));
     const geo = new THREE.BoxGeometry(Math.max(.001, w + 2 * inf), Math.max(.001, h + 2 * inf), Math.max(.001, d + 2 * inf), ...segs);
     const uv = geo.attributes.uv, [bu, bv] = el.uv_offset || [0, 0], [sx, sy, sz] = segs;
     const boxRects = { east: [0, d, d, h], west: [d + w, d, d, h], up: [d + w, d, -w, -d], down: [d + 2 * w, 0, -w, d], south: [2 * d + w, d, w, h], north: [d, d, w, h] };
-    const faceArea = { east: d * h, west: d * h, up: w * d, down: w * d, south: w * h, north: w * h };
     const faceVerts = [(sz + 1) * (sy + 1), (sz + 1) * (sy + 1), (sx + 1) * (sz + 1), (sx + 1) * (sz + 1), (sx + 1) * (sy + 1), (sx + 1) * (sy + 1)];
-    const mats = [], texels = [];
+    const mats = [];
     let first = 0; // the face's first vertex (BoxGeometry builds the faces one after another, one group each)
     ['east', 'west', 'up', 'down', 'south', 'north'].forEach((fn, i) => {
       const face = el.faces?.[fn], T = texOf(face), n = faceVerts[i]; first += n;
@@ -1633,19 +1631,16 @@ async function buildBBModel(json, pngs, modelName, skinMats) {
         const s = uv.getX(j), q = uv.getY(j);
         uv.setXY(j, (bl[0] + s * (tr[0] - tl[0]) + q * (tl[0] - bl[0])) / T.uw, 1 - (bl[1] + s * (tr[1] - tl[1]) + q * (tl[1] - bl[1])) / T.uh);
       }
-      const uvArea = Math.abs((u2 - u1) * (v2 - v1)) * (64 / T.uw) * (64 / T.uh);
-      if (uvArea > 0 && faceArea[fn] > 0) texels.push(Math.sqrt(faceArea[fn] / uvArea));
       mats.push(T.mat);
     });
     uv.needsUpdate = true;
-    texels.sort((a, b) => a - b);
-    return { geo, mats, texel: texels.length ? texels[texels.length >> 1] : NaN };
+    return { geo, mats };
   }
   function addCube(el, piv, origin) {
-    const f = el.from, t = el.to, { geo, mats, texel } = cubeGeometry(el);
+    const f = el.from, t = el.to, { geo, mats } = cubeGeometry(el);
     const mesh = new THREE.Mesh(geo, mats);
     mesh.position.set((f[0] + t[0]) / 2 - origin[0], (f[1] + t[1]) / 2 - origin[1], (f[2] + t[2]) / 2 - origin[2]);
-    mesh.userData.cube = { texel, sliced: segs => cubeGeometry(el, segs).geo };
+    mesh.userData.cube = { sliced: segs => cubeGeometry(el, segs).geo };
     piv.add(mesh);
   }
   function addMesh(el, piv) {
@@ -1732,7 +1727,7 @@ async function setFigura(files, fresh) {
   const cc = cubecastModel([...parts, ...cubeParts]);
   if (cc) { // only a CubeCast model gets its face cubes as parts: other models keep exactly the groups they have
     parts.push(...cubeParts);
-    buildBendRig(cc, locators, bendTexelSize(cc)); // once per load, with every group still in its rest pose
+    buildBendRig(cc, locators, BEND_UNIT); // once per load, with every group still in its rest pose
   }
   figura = { files, root, parts, skinMats, locators, cc, swing: parseSwingScripts(files.filter(f => f.kind === 'lua'), parts) };
   if (fresh) { state.figuraRoles = {}; state.figuraPhys = {}; if (figura.cc) state.figuraMode = 'replace'; else if (state.figuraMode === 'off') state.figuraMode = 'combine'; try { await idb.set('figura', files); } catch { toast(t('Couldn\'t store the model: you\'ll need to open it again next time')); } save(); }
@@ -1819,85 +1814,99 @@ function computeFiguraRest() {
 /* ---- bending: CubeCast limbs bend smoothly at the elbow and knee ----
    Built once per model load. Every mesh inside a limb group (inner and outer layer, rotated cubes, mesh
    elements, sub-groups, items) becomes a SkinnedMesh on the limb's two-bone skeleton: the upper bone at
-   the limb's pivot, the lower bone at the bend point (the RightElbow/… locator, else the limb's middle).
-   Cubes are cut into slices about one texture pixel thick along the limb. A vertex at distance t past the
-   bend point (along the limb, toward its end) follows the lower bone by smoothstep(-z, z, t), z the blend
-   half-width: vertices that touch get the same weights, so nothing opens up at the bend. The bones hang
-   under the limb group, so driveFigura's shoulder/hip placement still moves the whole limb. */
+   the limb's pivot, the lower bone at the bend point (the RightElbow/… locator inside the limb, else the
+   middle of the limb's own cubes). Cubes are cut into 1-unit slices along the limb. A vertex at distance t
+   past the bend point (along the limb, toward its end) follows the lower bone by smoothstep(-z, z, t),
+   z = 1 unit: vertices that touch get the same weights, so nothing opens up at the bend.
+   Each group directly inside the limb hangs from a "carrier" node that turns with the bend as one piece
+   (by the weight at the group's pivot). Swing physics and scripts then move the group as before, on top
+   of the bend, and each mesh is skinned in its carrier's frame (BendMesh), so the skin only adds what
+   the carrier's rigid turn leaves out: the smooth bend across the elbow. */
 const BEND_LIMBS = { rArm: ['rightelbow', -1], lArm: ['leftelbow', -1], rLeg: ['rightknee', 1], lLeg: ['leftknee', 1] }; // locator; bends toward -Z (front) or +Z (back)
-const BEND_MAX = 150;
+const BEND_MAX = 150, BEND_UNIT = 1; // BEND_UNIT: slice thickness and blend half-width in model units, whatever the texture size
 const smoothstep = (a, b, x) => { const u = clamp((x - a) / (b - a)); return u * u * (3 - 2 * u); };
-// one pixel of a 64-wide texture on the limbs' cubes, in model units: an HD re-save of a model keeps the same size
-function bendTexelSize(cc) {
-  const s = [];
-  for (const p of Object.values(cc.limbs)) p?.group.traverse(o => { if (isFinite(o.userData.cube?.texel)) s.push(o.userData.cube.texel); });
-  s.sort((a, b) => a - b);
-  return s.length ? s[s.length >> 1] : 1;
+// skinned in the frame of the carrier that holds it: bindMatrix = carrier⁻¹ × mesh, so any rotation of the
+// groups between the carrier and the mesh (a swinging ribbon) still shows; the bones add only the bend
+class BendMesh extends THREE.SkinnedMesh {
+  updateMatrixWorld(force) { super.updateMatrixWorld(force); this.bindMatrix.copy(this.bendFrame.matrixWorld).invert().multiply(this.matrixWorld); }
 }
-function buildBendRig(cc, locators, texelSize) {
+function buildBendRig(cc, locators, sliceSize) {
   cc.bend = {};
-  const z = texelSize, v = new THREE.Vector3(), m3 = new THREE.Matrix3();
+  const z = sliceSize, v = new THREE.Vector3(), m3 = new THREE.Matrix3();
   for (const [limb, [locName, toward]] of Object.entries(BEND_LIMBS)) {
-    const g = cc.limbs[limb]?.group; if (!g) continue;
+    const part = cc.limbs[limb], g = part?.group; if (!g) continue;
     g.updateWorldMatrix(true, true);
     const toLimb = g.matrixWorld.clone().invert(), meshes = [];
     g.traverse(o => { if (o.isMesh) meshes.push(o); });
     if (!meshes.length) continue;
     const inLimb = m => toLimb.clone().multiply(m.matrixWorld);
-    // the limb's long axis: its longest side, pointing from the pivot toward the far end
+    // the limb's own shape: its cubes and meshes outside sub-groups, items left out (a sword held forward must not turn the limb)
+    const own = meshes.filter(m => m.parent.parent === g && !/^item./.test(normName(m.parent.name)));
     const bb = new THREE.Box3();
-    for (const m of meshes) { const M = inLimb(m), P = m.geometry.attributes.position; for (let i = 0; i < P.count; i++) bb.expandByPoint(v.fromBufferAttribute(P, i).applyMatrix4(M)); }
+    for (const m of own.length ? own : meshes) { const M = inLimb(m), P = m.geometry.attributes.position; for (let i = 0; i < P.count; i++) bb.expandByPoint(v.fromBufferAttribute(P, i).applyMatrix4(M)); }
+    // long axis: the longest side, pointing from the pivot toward the far end
     const size = bb.getSize(new THREE.Vector3()), k = size.x >= size.y && size.x >= size.z ? 'x' : size.y >= size.z ? 'y' : 'z';
     const axis = new THREE.Vector3(); axis[k] = Math.abs(bb.max[k]) >= Math.abs(bb.min[k]) ? 1 : -1;
-    const loc = locators.get(locName); // Blockbench model coords, which is the model root's frame here (not attached yet)
-    const bend = loc ? new THREE.Vector3().fromArray(loc.position).applyMatrix4(toLimb) : bb.getCenter(new THREE.Vector3());
+    const loc = locators.get(locName), inside = loc && (loc.parentPath === part.path || loc.parentPath.startsWith(part.path + '/'));
+    const bend = inside ? new THREE.Vector3().fromArray(loc.position).applyMatrix4(toLimb) : bb.getCenter(new THREE.Vector3()); // locator: model coords = the root's frame here (not attached yet)
     // hinge: turning the limb's axis about it swings the end toward the front (arms) or back (legs)
     const dir = new THREE.Vector3(0, 0, toward).transformDirection(toLimb), side = dir.addScaledVector(axis, -axis.dot(dir));
     if (side.lengthSq() < 1e-6) side.set(0, 0, toward);
     const hinge = new THREE.Vector3().crossVectors(axis, side).normalize();
+    const weight = p => smoothstep(-z, z, v.copy(p).sub(bend).dot(axis));
     const skinned = meshes.map(m => {
       const M = inLimb(m);
       let geo = m.geometry;
       if (m.userData.cube) { // slice the cube along the limb: each local axis by how much of it runs along the limb
         const p = geo.parameters; m3.setFromMatrix4(M);
-        const segs = [[1, 0, 0, p.width], [0, 1, 0, p.height], [0, 0, 1, p.depth]].map(([x, y, w, len]) => clamp(Math.round(len * Math.abs(v.set(x, y, w).applyMatrix3(m3).normalize().dot(axis)) / texelSize), 1, 256));
+        const segs = [[1, 0, 0, p.width], [0, 1, 0, p.height], [0, 0, 1, p.depth]].map(([x, y, w, len]) => clamp(Math.round(len * Math.abs(v.set(x, y, w).applyMatrix3(m3).normalize().dot(axis)) / sliceSize), 1, 256));
         geo = m.userData.cube.sliced(segs); m.geometry.dispose();
       }
-      const P = geo.attributes.position, idx = new Uint16Array(P.count * 4), wt = new Float32Array(P.count * 4);
-      for (let i = 0; i < P.count; i++) {
-        const w = smoothstep(-z, z, v.fromBufferAttribute(P, i).applyMatrix4(M).sub(bend).dot(axis));
-        idx[i * 4 + 1] = 1; wt[i * 4] = 1 - w; wt[i * 4 + 1] = w;
-      }
+      const P = geo.attributes.position, idx = new Uint16Array(P.count * 4), wt = new Float32Array(P.count * 4), q = new THREE.Vector3();
+      for (let i = 0; i < P.count; i++) { const w = weight(q.fromBufferAttribute(P, i).applyMatrix4(M)); idx[i * 4 + 1] = 1; wt[i * 4] = 1 - w; wt[i * 4 + 1] = w; }
       geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(idx, 4)); geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(wt, 4));
-      const s = new THREE.SkinnedMesh(geo, m.material);
+      const s = new BendMesh(geo, m.material);
       s.name = m.name; s.position.copy(m.position); s.quaternion.copy(m.quaternion); s.scale.copy(m.scale); s.visible = m.visible; s.userData = m.userData;
       s.frustumCulled = false; // its bounds move with the bones
       const par = m.parent; par.children[par.children.indexOf(m)] = s; s.parent = par; m.parent = null; // same place among its siblings
       return s;
     });
+    // a carrier above each group directly inside the limb, in the same place among its siblings
+    const carriers = [];
+    for (const c of [...g.children]) {
+      if (!c.isGroup) continue;
+      const node = new THREE.Group(); node.name = c.name + ' bend';
+      g.children[g.children.indexOf(c)] = node; node.parent = g; c.parent = null; node.add(c);
+      carriers.push({ node, w: weight(c.position) }); // c.position: the group's pivot in the limb's frame
+    }
+    for (const s of skinned) { let f = s; while (f.parent !== g) f = f.parent; s.bendFrame = f; }
     const upper = new THREE.Bone(), lower = new THREE.Bone();
     upper.name = limb + 'Upper'; lower.name = limb + 'Lower';
     lower.position.copy(bend); upper.add(lower); g.add(upper);
-    g.updateWorldMatrix(false, true);
-    const skeleton = new THREE.Skeleton([upper, lower]);
-    for (const s of skinned) s.bind(skeleton, s.matrixWorld);
-    cc.bend[limb] = { skeleton, upper, lower, hinge, deg: 0, meshes: skinned };
+    // bones live in the limb's frame: upper at its pivot, lower at the bend point
+    const skeleton = new THREE.Skeleton([upper, lower], [new THREE.Matrix4(), new THREE.Matrix4().makeTranslation(-bend.x, -bend.y, -bend.z)]);
+    for (const s of skinned) s.bind(skeleton, new THREE.Matrix4()); // BendMesh sets its bindMatrix every update
+    g.updateMatrixWorld(true);
+    cc.bend[limb] = { skeleton, upper, lower, bend, hinge, halfWidth: z, carriers, deg: 0, meshes: skinned };
   }
 }
-// Straighten every limb and bind again where its meshes sit now (a group moved with "Move parts" carries its meshes along).
+// straighten every limb (attachFigura: back to rest pose)
 function restBendRig() {
-  const rigs = Object.values(figura?.cc?.bend || {}); if (!rigs.length) return;
-  for (const r of rigs) { r.deg = 0; r.lower.quaternion.identity(); }
-  figura.root.updateMatrixWorld(true);
-  for (const r of rigs) { r.skeleton.calculateInverses(); for (const s of r.meshes) s.bind(r.skeleton, s.matrixWorld); }
+  for (const limb of Object.keys(figura?.cc?.bend || {})) setBend(limb, 0);
   for (const id of ['bendArms', 'bendLegs']) { const el = $('#' + id); el.value = 0; el.nextElementSibling.textContent = '0'; }
 }
 // degrees 0 (straight) to 150: elbows bend forward, knees backward
+const _bq = new THREE.Quaternion(), _bv = new THREE.Vector3();
 function setBend(limb, degrees) {
   const r = figura?.cc?.bend?.[limb]; if (!r) return;
   r.deg = clamp(+degrees || 0, 0, BEND_MAX);
-  r.lower.quaternion.setFromAxisAngle(r.hinge, deg(r.deg));
-  r.lower.updateMatrixWorld(true);
+  const a = deg(r.deg);
+  r.lower.quaternion.setFromAxisAngle(r.hinge, a);
+  for (const c of r.carriers) { // turn about the bend point by the share its pivot gets
+    c.node.quaternion.copy(_bq.setFromAxisAngle(r.hinge, a * c.w));
+    c.node.position.copy(r.bend).sub(_bv.copy(r.bend).applyQuaternion(_bq));
+  }
+  r.upper.parent.updateMatrixWorld(true);
 }
 
 const _fm1 = new THREE.Matrix4(), _fm2 = new THREE.Matrix4();
