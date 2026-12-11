@@ -1138,11 +1138,14 @@ function placeCcFaceStickers(A, appFx) {
   for (const k of ['blushR', 'blushL', 'tearR', 'tearL']) S[k].visible = false;
   if (!stickerMode || !(appFx.blush || appFx.tears)) return;
   A.root.updateMatrixWorld(true);
-  const sc = A.head.getWorldScale(new THREE.Vector3()).x || 1, front = state.figuraFlip ? -1 : 1;
+  const front = state.figuraFlip ? -1 : 1, toHead = new THREE.Matrix4().copy(A.head.matrixWorld).invert(), m = new THREE.Matrix4();
   for (const [side, key] of [['right', 'R'], ['left', 'L']]) {
     const e = figura.cc.eyes[side], node = (e.back || e.pupil || e.group)?.group || e.group?.group; if (!node) continue;
-    const box = new THREE.Box3().setFromObject(node); if (box.isEmpty()) continue;
-    const c = A.head.worldToLocal(box.getCenter(new THREE.Vector3())), sz = box.getSize(new THREE.Vector3()).divideScalar(sc);
+    // the eye's box in the head's own frame: a world box would grow whenever the head turns or nods
+    const box = new THREE.Box3();
+    node.traverse(o => { if (!o.isMesh || !o.geometry) return; o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(m.multiplyMatrices(toHead, o.matrixWorld))); });
+    if (box.isEmpty()) continue;
+    const c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
     const place = (g, w, h, y, x) => { g.scale.set(w, h, .3); g.position.set(x, y, c.z + front * (sz.z / 2 + .2)); g.rotation.set(0, 0, 0); };
     if (appFx.blush) { place(S['blush' + key], Math.max(sz.x, 1) * .9, Math.max(sz.y * .35, .6), c.y - sz.y / 2 - .9, c.x); S['blush' + key].visible = true; }
     if (appFx.tears) { place(S['tear' + key], Math.max(sz.x * .25, .4), Math.max(sz.y * .7, 1.2), c.y - sz.y / 2 - .8, c.x + Math.sign(c.x || 1) * sz.x * .3); S['tear' + key].visible = true; }

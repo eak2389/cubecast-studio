@@ -584,9 +584,17 @@
   const frames = n => new Promise(res => { let k = 0; const f = () => ++k >= n ? res() : requestAnimationFrame(f); requestAnimationFrame(f); });
   const chainVisible = o => { for (let n = o; n; n = n.parent) if (!n.visible) return false; return true; };
   // visible meshes of the avatar's head that are not part of the loaded model or the skin, with their world boxes
-  const stickersOnHead = pred => { const a = []; C.avatar.head.traverse(o => { if (o.isMesh && !o.userData.skinMesh && chainVisible(o) && pred(o.material.color)) { let inModel = false; for (let n = o; n; n = n.parent) if (n === C.figura.root) inModel = true; if (!inModel) a.push(new THREE.Box3().setFromObject(o)); } }); return a; };
+  // boxes in the HEAD's own frame (x right, y up, z out of the face), so a turning or nodding head can't
+  // make a sticker that sits correctly on the face measure as "behind" it
+  const headBox = obj => {
+    C.avatar.root.updateMatrixWorld(true);
+    const inv = C.avatar.head.matrixWorld.clone().invert(), box = new THREE.Box3(), m = new THREE.Matrix4();
+    obj.traverse(o => { if (!o.isMesh || !o.geometry) return; o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(m.multiplyMatrices(inv, o.matrixWorld))); });
+    return box;
+  };
+  const stickersOnHead = pred => { const a = []; C.avatar.head.traverse(o => { if (o.isMesh && !o.userData.skinMesh && chainVisible(o) && pred(o.material.color)) { let inModel = false; for (let n = o; n; n = n.parent) if (n === C.figura.root) inModel = true; if (!inModel) a.push(headBox(o)); } }); return a; };
   const isPink = c => c.getHex() === 0xff6b8a, isTear = c => c.getHex() === 0x79c6ff; // the colours the app's blush and tears have always had
-  const eyeBox = side => new THREE.Box3().setFromObject(C.figura.cc.eyes[side].group.group);
+  const eyeBox = side => headBox(C.figura.cc.eyes[side].group.group);
   const inFrontBelow = (boxes, what) => {
     if (boxes.length < 2) return `${boxes.length} visible ${what} sticker(s): expected one per eye`;
     for (const side of ['right', 'left']) {
@@ -612,6 +620,23 @@
       C.doAction('clearExpr'); await frames(4);
       return !stickersOnHead(isTear).length || 'tears still visible after the expression ended';
     } finally { C.doAction('clearExpr'); }
+  });
+
+  await check('stickerStaysOnFaceWhenHeadNods', async () => {
+    // the same blush, with the head straight and nodded down: it must sit the same distance in front of the eye
+    const ok = await loadTemplate(j => { drop(j, 'Blush'); }); if (ok !== true) return ok;
+    const keep = { track: S.trackMode, ex: S.expressions }; S.trackMode = 'off';
+    const gap = async pitch => {
+      S.expressions = [{ ...S.expressions[0], id: 'tstBlush', name: 'tst', eyeA: 'track', eyeB: 'track', mouth: 'track', blush: true, tears: false, sweat: false, anger: false, pitch, roll: 0, mode: 'toggle', face: 'none', key: '' }];
+      C.doAction('clearExpr'); C.triggerExpr('tstBlush', 'down'); await frames(40);
+      const b = stickersOnHead(isPink); if (b.length < 2) return null;
+      return Math.min(...b.map(x => x.min.z)) - eyeBox('right').max.z;
+    };
+    try {
+      const flat = await gap(0), nod = await gap(.4);
+      if (flat === null || nod === null) return 'blush stickers not visible';
+      return Math.abs(flat - nod) < .05 || `blush sits ${flat.toFixed(2)} in front of the eye with the head straight but ${nod.toFixed(2)} when it nods`;
+    } finally { C.doAction('clearExpr'); S.expressions = keep.ex; S.trackMode = keep.track; }
   });
 
   await check('modeComesBackAfterCubeCast', async () => {
