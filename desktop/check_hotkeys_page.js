@@ -13,6 +13,9 @@
   const staged = () => document.body.classList.contains('stage-mode');
   const unstage = () => { if (staged()) C.doAction('stage'); };
 
+  // an earlier run leaves its Ctrl+Alt keys in the saved settings: start from the default ones
+  Object.assign(S.hotkeys, C._dbg.DEFAULTS.hotkeys); for (const d of C._dbg.DEFAULTS.expressions) { const e = S.expressions.find(x => x.id === d.id); if (e) e.key = d.key; }
+
   await check('browserUnchanged', () =>
     !(document.querySelector('#hkTable').textContent + document.querySelector('#exList').textContent).match(/🌐|⚠/) && getComputedStyle(document.querySelector('#hkGlobalBox')).display === 'none' || 'gaming UI shown without the desktop app');
 
