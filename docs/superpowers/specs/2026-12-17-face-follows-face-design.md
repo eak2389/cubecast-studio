@@ -30,8 +30,8 @@ Half-closed eyes and small/large mouth opening already work on models (item 0).
   jump during a blink) and returns to the centre when the face is lost or the camera is off.
 - **Recenter** also stores your resting gaze, brows and expression scores, so a camera beside the
   monitor or naturally low brows don't count as looking away or being angry.
-- Pupil travel per direction: up to the edge of `EyeBack`, at least a quarter of `EyeBack`'s size when
-  there is no room (a 1-pixel-high eye, or a pupil layer drawn as large as `EyeBack`). Whatever passes
+- Pupil travel per direction: up to the edge of `EyeBack`; a quarter of `EyeBack`'s size when that axis
+  has no room either way (a 1-pixel-high eye, or a pupil layer drawn as large as `EyeBack`). Whatever passes
   the edge is clipped, so it looks like it slides under the eyelid.
 - An automatic expression must last 0.25 s before it shows and stays at least 0.4 s, with a lower
   threshold for turning off than for turning on, so it doesn't flicker.

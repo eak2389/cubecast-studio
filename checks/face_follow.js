@@ -118,6 +118,16 @@
     finally { S.figuraOffsets = {}; $('#figuraFlip').click(); }
   });
 
+  // an iris drawn against the nose side of the eye: it must not slide out of sight when there is room on its other side
+  await check('pupilAtEdgeIsNotCutOff', async () => {
+    const boxes = () => [boxInHead(eye('right').pupil.group), boxInHead(eye('right').back.group)];
+    S.figuraOffsets = { [eye('right').pupil.path]: [.5, 0, 0] }; $('#figuraMode').dispatchEvent(new Event('change')); // pupil touches the screen-right edge
+    try {
+      await see(ownRight); const [p, b] = boxes(); if (p.max.x > b.max.x + .02) return `looking right: ${(p.max.x - b.max.x).toFixed(2)} cut off`;
+      await see(ownLeft); const [q] = boxes(); return q.min.x < p.min.x - .5 || 'looking left barely moves: ' + (p.min.x - q.min.x);
+    } finally { S.figuraOffsets = {}; $('#figuraMode').dispatchEvent(new Event('change')); await neutral(); }
+  });
+
   await check('browsFollow', async () => {
     const y = s => centre(C.figura.cc.brows[s].group).y; await neutral(); const r0 = y('right'), l0 = y('left');
     await see({ browInnerUp: .8, browOuterUpLeft: .8, browOuterUpRight: .8 }); if (!(y('right') > r0 + .2 && y('left') > l0 + .2)) return 'up: ' + [y('right') - r0, y('left') - l0];

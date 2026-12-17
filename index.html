@@ -1590,7 +1590,7 @@ function readDemo(t) {
   T.roll = Math.sin(t * .27 + 2) * .08;
   const speaking = Math.sin(t * .6) + Math.sin(t * .23 + 1) > .4;
   const look = Math.floor(t / 1.4); // a new place to look every 1.4 s
-  T.gazeX = Math.sin(look * 12.9) * .9; T.gazeY = Math.sin(look * 7.7 + 1) * .5; T.browA = T.browB = 0;
+  T.gazeX = Math.sin(look * 2.4) * .9; T.gazeY = Math.sin(look * 7.7 + 1) * .5; T.browA = T.browB = 0;
   T.demoMouth = speaking ? clamp(.5 + Math.sin(t * 13) * .35 + Math.sin(t * 7.3) * .25) : 0;
 }
 
@@ -2550,8 +2550,8 @@ function applyCubeCastFace(cc, F, mouthState) {
   for (const k of ['blush', 'tears', 'sweat', 'anger']) if (cc.effects[k]) cc.effects[k].group.visible = !!F.fx[k];
 }
 /* ---- pupils and brows ----
-   Pupils slide inside their eye group, up to EyeBack's edge or at least a quarter of its size (small eyes,
-   or a pupil layer drawn as big as EyeBack), never with their centre outside it. Clipping planes on EyeBack's
+   Pupils slide inside their eye group, up to EyeBack's edge. Where there is next to no room either way (small eyes,
+   or a pupil layer drawn as big as EyeBack) they move a quarter of its size, never with their centre outside it. Clipping planes on EyeBack's
    edges cut off whatever passes them. Measured in the model's rest pose, after the user's "Move parts". */
 const GAZE_MIN_TRAVEL = .25, BROW_UP = .6, BROW_DOWN = .35; // brow travel x the eye's height (at most 1 unit of it)
 function partsBox(parts, frame) { // the parts' box in `frame`'s own coordinates
@@ -2572,12 +2572,14 @@ function measureFaceMotion(cc) {
       const frame = eye.group.group, back = partsBox(backs, frame), pup = partsBox(pupils, frame);
       if (!back.isEmpty() && !pup.isEmpty()) {
         const size = back.getSize(new THREE.Vector3()), c = pup.getCenter(new THREE.Vector3()), plane = (x, y, d) => new THREE.Plane(new THREE.Vector3(x, y, 0), d + .01);
-        const room = (toEdge, centreToEdge, full) => Math.min(Math.max(toEdge, full * GAZE_MIN_TRAVEL), Math.max(0, centreToEdge));
+        // how far the pupil may go toward one edge: up to it. Only an axis with next to no room at all gets the minimum travel (and is cut off)
+        const room = (toEdge, other, centreToEdge, full) => Math.max(0, toEdge) + Math.max(0, other) >= full * GAZE_MIN_TRAVEL ? Math.max(0, toEdge) : Math.min(full * GAZE_MIN_TRAVEL, Math.max(0, centreToEdge));
+        const right = back.max.x - pup.max.x, left = pup.min.x - back.min.x, above = back.max.y - pup.max.y, below = pup.min.y - back.min.y;
         height = size.y;
         cc.motion.eyes.push({ frame, pupils, ...signs(frame), clip: pupilClip(cc, side, pupils),
           planes: [plane(-1, 0, back.max.x), plane(1, 0, -back.min.x), plane(0, -1, back.max.y), plane(0, 1, -back.min.y)],
-          travel: { xp: room(back.max.x - pup.max.x, back.max.x - c.x, size.x), xn: room(pup.min.x - back.min.x, c.x - back.min.x, size.x),
-            yp: room(back.max.y - pup.max.y, back.max.y - c.y, size.y), yn: room(pup.min.y - back.min.y, c.y - back.min.y, size.y) } });
+          travel: { xp: room(right, left, back.max.x - c.x, size.x), xn: room(left, right, c.x - back.min.x, size.x),
+            yp: room(above, below, back.max.y - c.y, size.y), yn: room(below, above, c.y - back.min.y, size.y) } });
       }
     }
     const brow = cc.brows[side];
