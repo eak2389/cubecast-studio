@@ -297,6 +297,11 @@ body.stage-mode main{cursor:none}
     <div class="row"><label><input type="checkbox" id="invertPitch"> Flip looking up/down</label></div>
     <div class="row"><label>Turn sensitivity</label><input type="range" id="sensitivity" min="0.3" max="2" step="0.05"><output></output></div>
     <div class="row"><label>Smoothing</label><input type="range" id="smoothing" min="0" max="0.95" step="0.05"><output></output></div>
+    <h3>Eyes and brows</h3>
+    <p class="hint" style="margin-top:0">Needs the camera and a CubeCast .bbmodel (3D model tab).</p>
+    <div class="row"><label><input type="checkbox" id="gazeOn"> Pupils follow your eyes</label></div>
+    <div class="row"><label>Eye movement</label><input type="range" id="gazeAmount" min="0.2" max="2" step="0.1"><output></output></div>
+    <div class="row"><label><input type="checkbox" id="browsOn"> Brows follow yours</label></div>
     <h3>Microphone</h3>
     <div class="row"><button id="btnMic" style="flex:1">Turn on microphone</button></div>
     <div class="row"><span class="lbl" style="flex:none;width:52px">Level</span><div class="meter"><i id="micBar"></i><b id="micThr"></b></div></div>
@@ -316,6 +321,18 @@ body.stage-mode main{cursor:none}
     <p class="hint">Click a name to edit it, click the right button to trigger it. <b>Toggle</b> stays on, <b>Hold</b> works while pressed, <b>Once</b> lasts 1.5 seconds.</p>
     <div class="exlist" id="exList"></div>
     <div class="grid2"><button id="btnAddExpr">+ New expression</button><button id="btnClearExpr">Clear active ones</button></div>
+    <div class="card" id="autoFaceBox">
+      <h3 style="margin-top:0">Automatic, from the camera</h3>
+      <p class="hint" style="margin-top:0">Shows the face you are really making. Pauses while an expression from a hotkey or button is on. Needs a CubeCast .bbmodel.</p>
+      <div class="grid2">
+        <label><input type="checkbox" id="autoSmile"> Smile</label>
+        <label><input type="checkbox" id="autoSurprised"> Surprised</label>
+        <label><input type="checkbox" id="autoAngry"> Angry</label>
+        <label><input type="checkbox" id="autoSad"> Sad</label>
+      </div>
+      <p class="hint">Angry and Sad are harder for a camera to tell, so they may show by mistake.</p>
+      <div class="row"><label>Sensitivity</label><input type="range" id="autoSens" min="0" max="1" step="0.05"><output></output></div>
+    </div>
     <div class="card" id="exEditor">
       <div class="row"><label>Name</label><input type="text" id="exName" style="width:170px"></div>
       <div class="row"><label>Screen-left eye</label><select id="exEyeA"><option value="track">Follow tracking</option><option value="open">Open</option><option value="closed">Closed</option></select></div>
@@ -463,6 +480,7 @@ const DEFAULTS = {
   mouthColor: '#3a1c24', lidAuto: true, lidColor: '#d9a27e', talkSkin: null, blinkSkin: null, talkScope: 'face', figuraMode: 'combine', figuraHideSkin: {}, figuraFlip: false, figuraRoles: {},
   figuraPhys: {}, figuraOffsets: {}, ccItems: {}, figPhysOn: true, figPhysCollide: true, figPhysSoft: true, figPhysTip: .4, figPhysIdle: .7, figPhysStiff: 1, figPhysInertia: 1, figPhysGravity: .8, figPhysEngine: 'script',
   trackMode: 'demo', camId: '', mirror: true, invertYaw: false, invertPitch: false, sensitivity: 1, smoothing: 0.55, autoBlink: true,
+  gazeOn: true, gazeAmount: 1, browsOn: true, autoSmile: true, autoSurprised: true, autoAngry: false, autoSad: false, autoSens: .5,
   micMouth: true, micThreshold: 0.03, voiceHop: false, awayEnabled: true, awaySeconds: 8,
   ears: 'none', tail: 'none', accMatchHair: false, accColor: '#e0823d', accInner: '#f7d4c2', accTip: '#ffffff',
   earSize: 1, earSpread: 1, tailLen: 1, physics: 1,
@@ -495,6 +513,15 @@ const state = loadState();
 /* ============================ LANGUAGE ============================ */
 // The page is written in English; Thai comes from this table, keyed by the English text ({0} = a value filled in).
 const TH = {
+  "Eyes and brows": "ตาและคิ้ว",
+  "Needs the camera and a CubeCast .bbmodel (3D model tab).": "ต้องเปิดกล้อง และใช้โมเดล CubeCast .bbmodel (แท็บโมเดล 3D)",
+  "Pupils follow your eyes": "ตาดำมองตามตาจริง",
+  "Eye movement": "ระยะการกลอกตา",
+  "Brows follow yours": "คิ้วขยับตามคิ้วจริง",
+  "Automatic, from the camera": "อารมณ์อัตโนมัติจากกล้อง",
+  "Shows the face you are really making. Pauses while an expression from a hotkey or button is on. Needs a CubeCast .bbmodel.": "แสดงสีหน้าตามหน้าจริงของคุณ และหยุดชั่วคราวเมื่อเปิดอารมณ์ด้วยปุ่มลัดหรือปุ่มกด · ต้องใช้โมเดล CubeCast .bbmodel",
+  "Angry and Sad are harder for a camera to tell, so they may show by mistake.": "กล้องแยกโกรธกับเศร้าได้ยากกว่า อาจแสดงผิดจังหวะได้",
+  "Sensitivity": "ความไว",
   "Hotkeys with Ctrl or Alt work while you're in a game. 🌐 = works in games · ⚠ = another app already uses it": "ปุ่มลัดที่มี Ctrl หรือ Alt ใช้ได้ตอนเล่นเกม · 🌐 = ใช้ในเกมได้ · ⚠ = โปรแกรมอื่นใช้คีย์นี้อยู่",
   "Use gaming hotkeys (Ctrl+Alt+…)": "ใช้ชุดปุ่มสำหรับเล่นเกม (Ctrl+Alt+…)",
   "Works while you're in a game": "ใช้ได้ตอนเล่นเกม",
@@ -854,6 +881,7 @@ function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.c
 /* ============================ RENDERER ============================ */
 const stageEl = $('#stage');
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.localClippingEnabled = true; // pupils are cut off at the edge of the eye
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.setClearColor(0x000000, 0);
@@ -1301,8 +1329,8 @@ $('#btnTestBlink').onclick = () => testBlinkUntil = performance.now() + 900;
 $('#btnTestTalk').onclick = () => testTalkUntil = performance.now() + 2200;
 
 /* ============================ TRACKING ============================ */
-const T = { yaw: 0, pitch: 0, roll: 0, eyeA: 1, eyeB: 1, mouth: 0 };     // targets from source
-const S = { yaw: 0, pitch: 0, roll: 0, eyeA: 1, eyeB: 1, mouth: 0, exPitch: 0, exRoll: 0 };
+const T = { yaw: 0, pitch: 0, roll: 0, eyeA: 1, eyeB: 1, mouth: 0, gazeX: 0, gazeY: 0, browA: 0, browB: 0 };     // targets from source
+const S = { yaw: 0, pitch: 0, roll: 0, eyeA: 1, eyeB: 1, mouth: 0, exPitch: 0, exRoll: 0, gazeX: 0, gazeY: 0, browA: 0, browB: 0 }; // gaze: -1..1, + = screen right / up; brows: -1..1, A = screen left
 let faceLandmarker = null, video = null, camStream = null, camRunning = false, lastVideoTime = -1;
 let faceVisible = false, lastFaceSeen = performance.now(), calib = { yaw: 0, pitch: 0, roll: 0 }, rawHead = { yaw: 0, pitch: 0, roll: 0 };
 const MP_VER = '0.10.14';
@@ -1370,9 +1398,56 @@ function readCamera(now) {
   // mirror: user's right eye drives the screen-right eye
   if (state.mirror) { T.eyeA = userL; T.eyeB = userR; } else { T.eyeA = userR; T.eyeB = userL; }
   T.mouth = clamp(((bs.jawOpen || 0) - .06) * 2.4 + (bs.mouthFunnel || 0) * .4);
+  readFaceScores(bs, Math.max(userL, userR));
+}
+/* ---- gaze, brows and automatic expressions, from the face scores (blendshapes, 0..1) ---- */
+const FACE_NEUTRAL = { gazeX: 0, gazeY: 0, browL: 0, browR: 0, smile: 0, surprised: 0, angry: 0, sad: 0 }; // gazeX: + = the user's own left; L/R = the user's own
+let rawFace = { ...FACE_NEUTRAL }, restFace = { ...FACE_NEUTRAL }; // restFace: what "Recenter" saw, so a resting look counts as neutral
+const GAZE_GAIN = 1.6, BROW_GAIN = 1.6, EYES_CLOSED_BELOW = .5;
+function faceScores(bs) {
+  const g = n => bs[n] || 0, pair = n => (g(n + 'Left') + g(n + 'Right')) / 2;
+  const smile = pair('mouthSmile'), brows = (g('browInnerUp') + g('browOuterUpLeft') + g('browOuterUpRight')) / 3;
+  return {
+    smile,
+    surprised: clamp(1.3 * Math.min(brows, Math.max(pair('eyeWide'), g('jawOpen'))) * (1 - smile * .7)), // raised brows and wide eyes or an open mouth
+    angry: pair('browDown') * (1 - smile),
+    sad: clamp(pair('mouthFrown') * 1.2 + g('browInnerUp') * .3) * (1 - smile),
+  };
+}
+function readFaceScores(bs, eyesOpen) {
+  const g = n => bs[n] || 0, upDown = side => g('eyeLookUp' + side) - g('eyeLookDown' + side);
+  const brow = side => (g('browInnerUp') + g('browOuterUp' + side)) / 2 - g('browDown' + side);
+  const look = eyesOpen >= EYES_CLOSED_BELOW ? { // the gaze scores jump while the eyes are closed: keep the last ones
+    gazeX: (g('eyeLookOutLeft') - g('eyeLookInLeft') + g('eyeLookInRight') - g('eyeLookOutRight')) / 2,
+    gazeY: (upDown('Left') + upDown('Right')) / 2,
+  } : { gazeX: rawFace.gazeX, gazeY: rawFace.gazeY };
+  rawFace = { ...look, browL: brow('Left'), browR: brow('Right'), ...faceScores(bs) };
+  const mir = state.mirror ? 1 : -1, inv = state.invertYaw ? -1 : 1, k = GAZE_GAIN * state.gazeAmount;
+  T.gazeX = clamp(-(rawFace.gazeX - restFace.gazeX) * k * mir * inv, -1, 1); // mirror: your left is screen left
+  T.gazeY = clamp((rawFace.gazeY - restFace.gazeY) * k, -1, 1);
+  const browL = clamp((rawFace.browL - restFace.browL) * BROW_GAIN, -1, 1), browR = clamp((rawFace.browR - restFace.browR) * BROW_GAIN, -1, 1);
+  if (state.mirror) { T.browA = browL; T.browB = browR; } else { T.browA = browR; T.browB = browL; }
+}
+function lookStraight() { T.gazeX = T.gazeY = T.browA = T.browB = 0; }
+// The expression the camera sees, or 'none'. It has to last AUTO_IN ms to show and stays at least AUTO_STAY ms;
+// turning off needs a clearly lower score than turning on, so it doesn't flicker around the threshold.
+const AUTO_FACES = { smile: 'autoSmile', surprised: 'autoSurprised', angry: 'autoAngry', sad: 'autoSad' }, AUTO_IN = 250, AUTO_STAY = 400;
+const autoMem = { face: 'none', since: 0, want: 'none', wantSince: 0 };
+let autoFace = 'none';
+function stepAutoFace(scores, now) { // scores: null when no face is in view
+  const m = autoMem;
+  if (!scores) { m.face = m.want = 'none'; return 'none'; }
+  const on = lerp(.75, .25, state.autoSens), off = on * .65;
+  const val = f => { const rest = Math.min(restFace[f], .4); return state[AUTO_FACES[f]] ? clamp((scores[f] - rest) / (1 - rest)) : 0; };
+  let want = 'none';
+  for (const f of Object.keys(AUTO_FACES)) if (val(f) >= on && (want === 'none' || val(f) > val(want))) want = f;
+  if (m.face !== 'none' && val(m.face) >= off && (want === 'none' || val(want) < val(m.face) + .15)) want = m.face;
+  if (want !== m.want) { m.want = want; m.wantSince = now; }
+  if (want !== m.face && now - m.wantSince >= AUTO_IN && (m.face === 'none' || now - m.since >= AUTO_STAY)) { m.face = want; m.since = now; }
+  return m.face;
 }
 let calibrated = false;
-function calibrate() { calib = { ...rawHead }; calibrated = camRunning; toast(t('Recentered: this pose is now straight ahead')); }
+function calibrate() { calib = { ...rawHead }; if (camRunning && faceVisible) restFace = { ...rawFace }; calibrated = camRunning; toast(t('Recentered: this pose is now straight ahead')); }
 
 // demo motion (no camera)
 function readDemo(t) {
@@ -1380,6 +1455,8 @@ function readDemo(t) {
   T.pitch = Math.sin(t * .31 + 1) * .1 + Math.sin(t * .9) * .03;
   T.roll = Math.sin(t * .27 + 2) * .08;
   const speaking = Math.sin(t * .6) + Math.sin(t * .23 + 1) > .4;
+  const look = Math.floor(t / 1.4); // a new place to look every 1.4 s
+  T.gazeX = Math.sin(look * 12.9) * .9; T.gazeY = Math.sin(look * 7.7 + 1) * .5; T.browA = T.browB = 0;
   T.demoMouth = speaking ? clamp(.5 + Math.sin(t * 13) * .35 + Math.sin(t * 7.3) * .25) : 0;
 }
 
@@ -1450,7 +1527,7 @@ function triggerExpr(id, phase) {
   refreshExprUI();
 }
 function composeFace(now) {
-  let eyeA = S.eyeA, eyeB = S.eyeB, mouth = S.mouth, pitch = 0, roll = 0, face = 'none';
+  let eyeA = S.eyeA, eyeB = S.eyeB, mouth = S.mouth, pitch = 0, roll = 0, face = 'none', auto = false;
   const fx = { blush: false, tears: false, sweat: false, anger: false, earsDown: false };
   let changed = false;
   for (const [id, exp] of activeEx) {
@@ -1464,10 +1541,11 @@ function composeFace(now) {
     pitch += ex.pitch; roll += ex.roll; if (ex.pitch > .15) fx.earsDown = true;
   }
   if (changed) refreshExprUI();
+  if (!activeEx.size && !isAway && autoFace !== 'none') { face = autoFace; auto = true; } // any expression the user turned on wins
   if (isAway) { eyeA = eyeB = 0; mouth = 0; pitch += .38; roll += .1; fx.earsDown = true; }
   if (now < testBlinkUntil) { const p = (testBlinkUntil - now) % 450; if (p < 200) eyeA = eyeB = 0; }
   if (now < testTalkUntil) mouth = .5 + Math.sin(now / 70) * .5;
-  return { eyeA, eyeB, mouth, pitch, roll, face, fx };
+  return { eyeA, eyeB, mouth, pitch, roll, face, auto, fx };
 }
 
 /* ============================ MAIN LOOP ============================ */
@@ -1481,12 +1559,12 @@ function frame(now) {
   if (state.trackMode === 'camera' && camRunning) {
     readCamera(now);
     if (faceVisible) { blinkA = T.eyeA; blinkB = T.eyeB; srcMouth = T.mouth; }
-    else { T.yaw *= .98; T.pitch *= .98; T.roll *= .98; blinkA = blinkB = auto; }
+    else { lookStraight(); T.yaw *= .98; T.pitch *= .98; T.roll *= .98; blinkA = blinkB = auto; }
     isAway = state.awayEnabled && now - lastFaceSeen > state.awaySeconds * 1000;
   } else {
     isAway = false;
     if (state.trackMode === 'demo') { readDemo(t); srcMouth = micAnalyser ? 0 : T.demoMouth; }
-    else { T.yaw = T.pitch = T.roll = 0; }
+    else { T.yaw = T.pitch = T.roll = 0; lookStraight(); }
     blinkA = blinkB = auto;
   }
   if (state.micMouth && micAnalyser) srcMouth = Math.max(srcMouth, micMouth());
@@ -1494,6 +1572,9 @@ function frame(now) {
   const lam = lerp(30, 3, state.smoothing);
   S.yaw = damp(S.yaw, T.yaw, lam, dt); S.pitch = damp(S.pitch, T.pitch, lam, dt); S.roll = damp(S.roll, T.roll, lam, dt);
   S.eyeA = blinkA; S.eyeB = blinkB; S.mouth = damp(S.mouth, srcMouth, 28, dt);
+  for (const k of ['gazeX', 'gazeY']) S[k] = damp(S[k], T[k], 18, dt);
+  for (const k of ['browA', 'browB']) S[k] = damp(S[k], T[k], 14, dt);
+  autoFace = stepAutoFace(state.trackMode === 'camera' && camRunning && faceVisible ? rawFace : null, now);
   const F = composeFace(now);
   S.exPitch = damp(S.exPitch, F.pitch, 8, dt); S.exRoll = damp(S.exRoll, F.roll, 8, dt);
   stepReactions(dt, now);
@@ -1835,6 +1916,7 @@ function attachFigura() {
     p.group.position.copy(p.basePos);
   }
   restBendRig();
+  measureFaceMotion(figura.cc);
   computeFiguraRest();
 }
 const skinPivots = A => ({ head: A.head, body: A.body, rArm: A.rArm, lArm: A.lArm, rLeg: A.rLeg, lLeg: A.lLeg });
@@ -2314,12 +2396,80 @@ function appEffects(fx) {
   const own = figura?.cc?.effects;
   return own ? { ...fx, ...Object.fromEntries(['blush', 'tears', 'sweat', 'anger'].map(k => [k, !!fx[k] && !own[k]])) } : fx;
 }
+// an automatic smile keeps open, looking eyes; the model's EyeHappy shows once the user's own eyes narrow
+const HAPPY_EYES_BELOW = .65;
+function eyeFaceFor(cc, eye, openness, F) {
+  return F.auto && F.face === 'smile' && (openness > HAPPY_EYES_BELOW || !faceKids(cc, eye.group).has('eyehappy')) ? 'none' : F.face;
+}
 function applyCubeCastFace(cc, F, mouthState) {
   if (!cc) return;
   for (const [eye, openness] of [[cc.eyes.right, F.eyeA], [cc.eyes.left, F.eyeB]]) // eyeA is the screen-left eye = the character's right eye
-    if (eye.group) showFaceParts(cc, eye.group, eyePartsFor(cc, eye, openness, F.face), EYE_PARTS);
-  showFaceParts(cc, cc.mouth.group, [mouthPartFor(cc, cc.mouth, mouthState >= 1, F.mouth, F.face)], MOUTH_PARTS);
+    if (eye.group) showFaceParts(cc, eye.group, eyePartsFor(cc, eye, openness, eyeFaceFor(cc, eye, openness, F)), EYE_PARTS);
+  // automatic Surprised: the real mouth is open, but the surprised mouth is the one to show
+  const gasp = F.auto && F.face === 'surprised' && faceKids(cc, cc.mouth.group).has('mouthsurprised');
+  showFaceParts(cc, cc.mouth.group, [gasp ? 'mouthsurprised' : mouthPartFor(cc, cc.mouth, mouthState >= 1, F.mouth, F.face)], MOUTH_PARTS);
   for (const k of ['blush', 'tears', 'sweat', 'anger']) if (cc.effects[k]) cc.effects[k].group.visible = !!F.fx[k];
+}
+/* ---- pupils and brows ----
+   Pupils slide inside their eye group, up to EyeBack's edge or at least a quarter of its size (small eyes,
+   or a pupil layer drawn as big as EyeBack), never with their centre outside it. Clipping planes on EyeBack's
+   edges cut off whatever passes them. Measured in the model's rest pose, after the user's "Move parts". */
+const GAZE_MIN_TRAVEL = .25, BROW_UP = .6, BROW_DOWN = .35; // brow travel x the eye's height (at most 1 unit of it)
+function partsBox(parts, frame) { // the parts' box in `frame`'s own coordinates
+  const inv = frame.matrixWorld.clone().invert(), m = new THREE.Matrix4(), box = new THREE.Box3();
+  for (const p of parts) p.group.traverse(o => { if (!o.isMesh || !o.geometry) return; o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(m.multiplyMatrices(inv, o.matrixWorld))); });
+  return box;
+}
+function measureFaceMotion(cc) {
+  if (!cc) return;
+  figura.root.updateMatrixWorld(true);
+  const toModel = figura.root.matrixWorld.clone().invert(), screenX = state.figuraFlip ? 1 : -1; // the model is turned around to face the camera unless flipped
+  const signs = node => { const e = toModel.clone().multiply(node.matrixWorld).elements; return { sx: (Math.sign(e[0]) || 1) * screenX, sy: Math.sign(e[5]) || 1 }; };
+  cc.motion = { eyes: [], brows: [] };
+  for (const [side, browKey] of [['right', 'browA'], ['left', 'browB']]) { // the character's right is screen left
+    const eye = cc.eyes[side], kids = eye.group && faceKids(cc, eye.group), pupils = kids?.get('pupil'), backs = kids?.get('eyeback');
+    let height = 1;
+    if (pupils && backs) {
+      const frame = eye.group.group, back = partsBox(backs, frame), pup = partsBox(pupils, frame);
+      if (!back.isEmpty() && !pup.isEmpty()) {
+        const size = back.getSize(new THREE.Vector3()), c = pup.getCenter(new THREE.Vector3()), plane = (x, y, d) => new THREE.Plane(new THREE.Vector3(x, y, 0), d + .01);
+        const room = (toEdge, centreToEdge, full) => Math.min(Math.max(toEdge, full * GAZE_MIN_TRAVEL), Math.max(0, centreToEdge));
+        height = size.y;
+        cc.motion.eyes.push({ frame, pupils, ...signs(frame), clip: pupilClip(cc, side, pupils),
+          planes: [plane(-1, 0, back.max.x), plane(1, 0, -back.min.x), plane(0, -1, back.max.y), plane(0, 1, -back.min.y)],
+          travel: { xp: room(back.max.x - pup.max.x, back.max.x - c.x, size.x), xn: room(pup.min.x - back.min.x, c.x - back.min.x, size.x),
+            yp: room(back.max.y - pup.max.y, back.max.y - c.y, size.y), yn: room(pup.min.y - back.min.y, c.y - back.min.y, size.y) } });
+      }
+    }
+    const brow = cc.brows[side];
+    if (brow) cc.motion.brows.push({ part: brow, key: browKey, sy: signs(brow.group.parent).sy, unit: Math.min(1, height) });
+  }
+}
+// the pupils' own copies of their materials, clipped by 4 planes (world space, moved every frame); made once per load
+function pupilClip(cc, side, pupils) {
+  cc.pupilClips ||= {};
+  if (cc.pupilClips[side]) return cc.pupilClips[side];
+  const world = [0, 1, 2, 3].map(() => new THREE.Plane()), copies = new Map();
+  const own = m => {
+    if (m === FIG_HIDDEN_MAT) return m;
+    if (!copies.has(m)) { const c = m.clone(); c.clippingPlanes = world; copies.set(m, c); if (figura.skinMats.includes(m)) figura.skinMats.push(c); }
+    return copies.get(m);
+  };
+  for (const p of pupils) p.group.traverse(o => { if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(own) : own(o.material); });
+  return cc.pupilClips[side] = world;
+}
+function applyFaceMotion(cc) {
+  if (!cc?.motion) return;
+  const gx = state.gazeOn ? S.gazeX : 0, gy = state.gazeOn ? S.gazeY : 0;
+  for (const e of cc.motion.eyes) {
+    const x = gx * e.sx, y = gy * e.sy, dx = x * (x > 0 ? e.travel.xp : e.travel.xn), dy = y * (y > 0 ? e.travel.yp : e.travel.yn);
+    for (const p of e.pupils) { p.group.position.copy(p.basePos); p.group.position.x += dx; p.group.position.y += dy; }
+    e.planes.forEach((pl, i) => e.clip[i].copy(pl).applyMatrix4(e.frame.matrixWorld));
+  }
+  for (const b of cc.motion.brows) {
+    const v = state.browsOn ? S[b.key] : 0;
+    b.part.group.position.copy(b.part.basePos); b.part.group.position.y += b.sy * b.unit * v * (v > 0 ? BROW_UP : BROW_DOWN);
+  }
 }
 function driveFigura(A, F, mouthState, dt) {
   if (!figura || state.figuraMode === 'off') return;
@@ -2340,6 +2490,7 @@ function driveFigura(A, F, mouthState, dt) {
     else if (role === 'talkHide') p.group.visible = !talking;
   }
   applyCubeCastFace(figura.cc, F, mouthState);
+  applyFaceMotion(figura.cc);
   stepFiguraPhysics(dt);
 }
 function renderFiguraUI() {
@@ -2449,6 +2600,7 @@ $('#talkFile').onchange = async e => {
 };
 $('#btnTalkClear').onclick = async () => { state.talkSkin = null; await refreshTalkSkins(); save(); };
 bind('mirror', 'mirror'); bind('invertYaw', 'invertYaw'); bind('invertPitch', 'invertPitch'); bind('sensitivity', 'sensitivity'); bind('smoothing', 'smoothing'); bind('autoBlink', 'autoBlink');
+for (const k of ['gazeOn', 'gazeAmount', 'browsOn', 'autoSmile', 'autoSurprised', 'autoAngry', 'autoSad', 'autoSens']) bind(k, k);
 bind('micMouth', 'micMouth'); bind('micThreshold', 'micThreshold'); bind('voiceHop', 'voiceHop');
 bind('awayEnabled', 'awayEnabled'); bind('awaySeconds', 'awaySeconds');
 const reAcc = () => { buildEars(); buildTail(); };
@@ -2639,7 +2791,7 @@ stageEl.addEventListener('dblclick', () => document.body.classList.contains('sta
 let snapR = null;
 function snapshot(w, h, mode) {
   snapR ||= new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-  snapR.outputColorSpace = THREE.SRGBColorSpace; snapR.setPixelRatio(1); snapR.setSize(w, h, false); snapR.setClearColor(0, 0);
+  snapR.localClippingEnabled = true; snapR.outputColorSpace = THREE.SRGBColorSpace; snapR.setPixelRatio(1); snapR.setSize(w, h, false); snapR.setClearColor(0, 0);
   const cam = new THREE.PerspectiveCamera(30, w / h, .5, 600);
   const head = new THREE.Vector3(); avatar.head.getWorldPosition(head);
   const shadowVis = avatar.shadow.visible;
@@ -2686,7 +2838,9 @@ try { const ff = await idb.get('figura'); if (ff?.length) await setFigura(ff, fa
 if (params.has('stage')) { setStageMode(true); if (state.trackMode === 'camera') startCamera(); }
 requestAnimationFrame(frame);
 connectDesktop();
-window.__cubecast = { state, doAction, setBend, triggerExpr, composeFace, applyCubeCastFace, appEffects, globalKey, syncGlobalHotkeys, get avatar() { return avatar; }, get figura() { return figura; }, _dbg: { collisionBoxes, boxDepth, THREE } };
+window.__cubecast = { state, doAction, setBend, triggerExpr, composeFace, applyCubeCastFace, appEffects, globalKey, syncGlobalHotkeys, get avatar() { return avatar; }, get figura() { return figura; }, _dbg: { collisionBoxes, boxDepth, THREE, DEFAULTS, TH,
+  // checks only: stand-ins for the tracker and the camera, so made-up results run through the real code; null = camera off again
+  useTracker(fake) { if (fake) { faceLandmarker = fake.face; video = fake.video; camRunning = true; } else { stopCamera(); faceLandmarker = null; video = null; } } } };
 </script>
 </body>
 </html>
