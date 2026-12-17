@@ -1808,7 +1808,7 @@ function autoRole(name, rigTaken) {
 }
 // CubeCast model standard: group names match case-insensitively, ignoring spaces, "_" and "-"
 const normName = name => String(name).toLowerCase().replace(/[\s_-]/g, '');
-const CC_FACE_ELEMENT = /^(eye(back|closed|half|happy|sad)|pupil|mouth.+|brow(right|left)|blush|tears|sweat|anger|item.+)$/;
+const CC_FACE_ELEMENT = /^(eye(back|closed|half|happy|sad|lash|lashhalf|lashsad)|pupil|mouth.+|brow(right|left)|blush|tears|sweat|anger|item.+)$/;
 // null for anything that isn't a CubeCast model (needs a Mouth group and an eye with a Pupil), else the standard's parts
 function cubecastModel(parts) {
   const kids = p => parts.filter(q => q.parentPart === p);
@@ -2498,7 +2498,7 @@ function collisionBoxes(A) {
 }
 // CubeCast face: which part of each eye / the mouth is on show. A face part may be several same-named cubes or groups
 // inside one eye or the mouth, so everything switches by name and acts on every match.
-const EYE_PARTS = ['eyeback', 'pupil', 'eyeclosed', 'eyehalf', 'eyehappy', 'eyesad'];
+const EYE_PARTS = ['eyeback', 'pupil', 'eyeclosed', 'eyehalf', 'eyehappy', 'eyesad', 'eyelash', 'eyelashhalf', 'eyelashsad'];
 const MOUTH_PARTS = ['mouthclosed', 'mouthopen', 'mouthopensmall', 'mouthsmile', 'mouthsad', 'mouthangry', 'mouthsurprised', 'moutha', 'mouthi', 'mouthu', 'mouthe', 'moutho'];
 const MOUTH_FOR_FACE = { smile: ['mouthsmile'], sad: ['mouthsad'], angry: ['mouthangry'], surprised: ['mouthsurprised', 'mouthopen'] }; // first one the model has, else MouthClosed
 const SMALL_MOUTH_BELOW = .45; // a talking mouth value under this is a slightly open mouth
@@ -2515,11 +2515,14 @@ function showFaceParts(cc, group, shown, all) { // shows the `shown` names and h
 // what one eye shows: open (EyeBack + Pupil) or one of EyeClosed / EyeHalf / EyeHappy / EyeSad, falling back as the standard says
 function eyePartsFor(cc, eye, openness, face) {
   const has = n => faceKids(cc, eye.group).has(n), closedness = 1 - openness;
-  const open = ['eyeback', 'pupil'], closed = has('eyeclosed') ? ['eyeclosed'] : open; // no EyeClosed: the open eye stays on show
-  if (face === 'smile') return has('eyehappy') ? ['eyehappy'] : has('eyehalf') ? ['eyehalf'] : open;
-  if (face === 'sad' && has('eyesad') && closedness < .8) return ['eyesad'];
+  // EyeLash…: lashes and eyelid drawn in front of the pupil, so it slides under them and stays on show under a lowered lid
+  const under = lid => ['eyeback', 'pupil', lid], open = has('eyelash') ? under('eyelash') : ['eyeback', 'pupil'];
+  const half = has('eyelashhalf') ? under('eyelashhalf') : has('eyehalf') && ['eyehalf'], sad = has('eyelashsad') ? under('eyelashsad') : has('eyesad') && ['eyesad'];
+  const closed = has('eyeclosed') ? ['eyeclosed'] : open; // no EyeClosed: the open eye stays on show
+  if (face === 'smile') return has('eyehappy') ? ['eyehappy'] : half || open;
+  if (face === 'sad' && sad && closedness < .8) return sad;
   if (closedness >= .8) return closed;
-  if (has('eyehalf')) return closedness >= .35 ? ['eyehalf'] : open;
+  if (half) return closedness >= .35 ? half : open;
   return closedness > .5 ? closed : open;
 }
 function mouthPartFor(cc, mouth, talking, value, face) {

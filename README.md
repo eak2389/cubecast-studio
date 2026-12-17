@@ -24,6 +24,7 @@ A Blockbench `.bbmodel` built to the CubeCast naming standard is recognised on l
 
 - **Required groups:** `Head`, `Body`, `RightArm`, `LeftArm`, `RightLeg`, `LeftLeg`; inside `Head`, `EyeRight` and `EyeLeft` (each with `EyeBack`, `Pupil`, `EyeClosed`) and `Mouth` (with `MouthClosed`, `MouthOpen`). Names ignore case, spaces, `_` and `-`.
 - **Follows your face:** with the camera on, `Pupil` slides over `EyeBack` to where you look (anything past `EyeBack`'s edge is cut off), brows move with yours, and a real smile or surprised face shows by itself. Set it up in the **Camera/mic** and **Expressions** tabs; press **Recenter** while looking at your screen with a relaxed face.
+- **Nicer eyes (optional):** put the upper lashes and eyelid in `EyeLash`, in front of `Pupil`, so the pupil slides *under* them. `EyeLashHalf` and `EyeLashSad` are the same for a half-closed and a sad eye: the pupil stays visible and keeps moving.
 - **Optional:** `EyeHalf`, `EyeHappy`, `EyeSad`, brows, more mouth shapes, `Blush`/`Tears`/`Sweat`/`Anger`, and `Item…` groups (hidden at start; tick them under **Items** in the 3D model tab). Put an item inside the bone it belongs to so it moves with it.
 - **Limbs bend by themselves:** keep each arm and leg as one cube (plus its outer layer); there is no need to split them. Everything inside a limb, items included, bends with it. Optional `RightElbow`, `LeftElbow`, `RightKnee`, `LeftKnee` locators inside a limb move the bend point (default: the middle of the limb).
 - **Any texture size works** (64 up to 2048 and beyond).

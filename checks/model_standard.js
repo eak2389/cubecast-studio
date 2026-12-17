@@ -407,6 +407,22 @@
     return (eyeShown('right') === 'EyeHalf' && eyeShown('left') === 'EyeHalf') || `half closed shows ${eyeShown('right')} / ${eyeShown('left')}`;
   });
 
+  // optional lash layers drawn in front of the pupil: the pupil stays on show (and keeps following the eyes) under a lowered lid
+  await check('lashLayers', async () => {
+    const addLashes = names => j => { // a copy of every EyeBack under each lash name
+      walk(j.outliner, g => { if (!/^Eye(Right|Left)$/.test(g.name)) return; const back = j.elements.find(e => e.name === 'EyeBack' && g.children.includes(e.uuid));
+        for (const name of names) { const c = { ...JSON.parse(JSON.stringify(back)), name, uuid: `lash-${g.name}-${name}` }; j.elements.push(c); g.children.push(c.uuid); } });
+    };
+    const shows = o => { applyFace(faceF(o)); return eyeShown('right'); };
+    let ok = await loadTemplate(addLashes(['EyeLash', 'EyeLashHalf', 'EyeLashSad'])); if (ok !== true) return ok;
+    const all = [shows({}), shows({ eyeA: .4 }), shows({ face: 'sad' }), shows({ eyeA: 0 }), shows({ face: 'smile' })].join(' | ');
+    if (all !== 'EyeBack+EyeLash+Pupil | EyeBack+EyeLashHalf+Pupil | EyeBack+EyeLashSad+Pupil | EyeClosed | EyeHappy') return all;
+    ok = await loadTemplate(addLashes(['EyeLash'])); if (ok !== true) return ok;
+    const only = [shows({}), shows({ eyeA: .4 }), shows({ face: 'sad' })].join(' | ');
+    await loadTemplate();
+    return only === 'EyeBack+EyeLash+Pupil | EyeHalf | EyeSad' || 'only EyeLash: ' + only;
+  });
+
   await check('talkShowsOpen', () => {
     applyFace(faceF({ mouth: 0 }));
     if (mouthShown() !== 'MouthClosed') return 'quiet mouth shows ' + mouthShown();

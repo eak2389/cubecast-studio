@@ -93,6 +93,7 @@ Face parts are thin cubes or planes in front of the head's face, drawn in the mo
 | ↳ `Pupil` | yes | Eye open. Slides around on `EyeBack` to follow where you look (item 1). Its centre stays inside `EyeBack`'s box: make `EyeBack` only as big as the area the pupil may move in. |
 | ↳ `EyeClosed` | yes | Blinking or eyes closed (hides `EyeBack` and `Pupil`). |
 | ↳ `EyeHalf` | no | Half-closed (squint, sleepy). Missing → `EyeClosed` when more closed than half, else open. |
+| ↳ `EyeLash`, `EyeLashHalf`, `EyeLashSad` | no | Added 2026-12-17. Lashes and eyelid drawn in front of `Pupil`, shown together with `EyeBack` and `Pupil` while the eye is open / half-closed / sad. They win over `EyeHalf` and `EyeSad`. |
 | ↳ `EyeHappy` | no | Smiling eyes (^ ^) for the happy face. Missing → `EyeHalf`, then open. |
 | ↳ `EyeSad` | no | Sad face. Missing → open. |
 | `BrowRight`, `BrowLeft` | no | Always; move up/down with your real brows. |
