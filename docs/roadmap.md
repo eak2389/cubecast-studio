@@ -17,13 +17,13 @@ Sizes: S = small, M = medium, L = large.
 | Hotkeys while gaming | Ctrl/Alt combos claimed with `RegisterHotKey` in the Windows app; spec + plan in `docs/superpowers/` |
 | CubeCast model standard (.bbmodel) | Blockbench avatar with drawn face layers, limbs that bend with no seam, items; template `examples/cubecast-template.bbmodel`; guide in README; spec + plan in `docs/superpowers/` |
 | 1. Face follows the real face | Pupils, brows, automatic Smile / Surprised (Angry / Sad optional) on a CubeCast model; `checks/face_follow.js`. Gains not yet tuned on a real camera |
+| 2. Vowel mouth shapes | From the camera: `MouthA` / `I` / `U` / `E` / `O` while talking, switch + sensitivity in the Camera/mic tab; `checks/vowel_mouths.js`. Tuned on made-up scores, not yet on a real camera |
 | 4. Arms follow your hands | MediaPipe Pose, elbow bend, 15 / 30 per second, off by default; `checks/arms_follow.js`. Smoothing not yet tuned on a real camera |
 
 ## Next, in order
 
 | # | Feature | Size | What it means | Why this position |
 |---|---|---|---|---|
-| 2 | **Vowel mouth shapes** | S–M | Mouth shape follows the vowel you say (`MouthA` / `I` / `U` / `E` / `O` on a CubeCast model), not just open/closed. | Same face scores as item 1, which is done. |
 | 3 | **Performance mode** | S | Face-tracking rate, render resolution, physics on/off. | The arm tracker already has its own rate (item 4); this covers the rest. |
 | 5 | **Preset gestures** | M | Hotkey plays a short move: wave, clap, peace sign, dance. Works without a camera. | Uses the arm rig from item 4 (done); covers moments the camera can't see. |
 | 6 | **Items on the avatar + outfit switch** | M | Hat, glasses, hand-held items toggled by hotkey; several skins/outfits switched by hotkey. | Both are "swap what's on the avatar" on the existing hotkey system. |
@@ -37,6 +37,7 @@ Sizes: S = small, M = medium, L = large.
 |---|---|
 | Viewers can trigger things (Twitch / YouTube) | Dropped for now by the user: not needed yet. |
 | Legs follow your legs | Needs standing with the whole body in view; while seated the legs aren't seen. |
+| Vowels from the microphone | Deferred by the user (2026-12-18): decide after the other items whether it's needed. The camera already gives vowels; the mic would need a per-user vowel recording and can pick up game sound. |
 | Finger tracking | Webcam finger tracking is jittery; on a blocky hand it tends to twitch more than it adds. |
 
 ## Housekeeping (any time)

@@ -302,6 +302,10 @@ body.stage-mode main{cursor:none}
     <div class="row"><label><input type="checkbox" id="gazeOn"> Pupils follow your eyes</label></div>
     <div class="row"><label>Eye movement</label><input type="range" id="gazeAmount" min="0.2" max="2" step="0.1"><output></output></div>
     <div class="row"><label><input type="checkbox" id="browsOn"> Brows follow yours</label></div>
+    <h3>Mouth</h3>
+    <p class="hint" style="margin-top:0">Needs the camera and a CubeCast .bbmodel with MouthA / I / U / E / O.</p>
+    <div class="row"><label><input type="checkbox" id="vowelsOn"> Mouth takes the shape of your vowels</label></div>
+    <div class="row"><label>Vowel sensitivity</label><input type="range" id="vowelSens" min="0" max="1" step="0.05"><output></output></div>
     <h3>Arms</h3>
     <p class="hint" style="margin-top:0">Uses more of your graphics card, so it's off until you want it. A hand the camera can't see rests at the avatar's side. Elbows bend on a CubeCast .bbmodel; a skin's arms stay straight.</p>
     <div class="row"><label><input type="checkbox" id="armsOn"> Arms follow your hands</label></div>
@@ -535,6 +539,9 @@ const TH = {
   "Pupils follow your eyes": "ตาดำมองตามตาจริง",
   "Eye movement": "ระยะการกลอกตา",
   "Brows follow yours": "คิ้วขยับตามคิ้วจริง",
+  "Needs the camera and a CubeCast .bbmodel with MouthA / I / U / E / O.": "ต้องใช้กล้องและโมเดล CubeCast .bbmodel ที่มี MouthA / I / U / E / O",
+  "Mouth takes the shape of your vowels": "รูปปากตามสระที่พูด",
+  "Vowel sensitivity": "ความไวของสระ",
   "Automatic, from the camera": "อารมณ์อัตโนมัติจากกล้อง",
   "Shows the face you are really making. Pauses while an expression from a hotkey or button is on. Needs a CubeCast .bbmodel.": "แสดงสีหน้าตามหน้าจริงของคุณ และหยุดชั่วคราวเมื่อเปิดอารมณ์ด้วยปุ่มลัดหรือปุ่มกด · ต้องใช้โมเดล CubeCast .bbmodel",
   "Angry and Sad are harder for a camera to tell, so they may show by mistake.": "กล้องแยกโกรธกับเศร้าได้ยากกว่า อาจแสดงผิดจังหวะได้",
@@ -2768,7 +2775,7 @@ $('#talkFile').onchange = async e => {
 };
 $('#btnTalkClear').onclick = async () => { state.talkSkin = null; await refreshTalkSkins(); save(); };
 bind('mirror', 'mirror'); bind('invertYaw', 'invertYaw'); bind('invertPitch', 'invertPitch'); bind('sensitivity', 'sensitivity'); bind('smoothing', 'smoothing'); bind('autoBlink', 'autoBlink');
-for (const k of ['gazeOn', 'gazeAmount', 'browsOn', 'autoSmile', 'autoSurprised', 'autoAngry', 'autoSad', 'autoSens']) bind(k, k);
+for (const k of ['gazeOn', 'gazeAmount', 'browsOn', 'autoSmile', 'autoSurprised', 'autoAngry', 'autoSad', 'autoSens', 'vowelsOn', 'vowelSens']) bind(k, k);
 bind('armsOn', 'armsOn', () => { if (!state.armsOn) stopPose(); }); bind('armsRate', 'armsRate', () => { state.armsRate = +state.armsRate; });
 bind('micMouth', 'micMouth'); bind('micThreshold', 'micThreshold'); bind('voiceHop', 'voiceHop');
 bind('awayEnabled', 'awayEnabled'); bind('awaySeconds', 'awaySeconds');

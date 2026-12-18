@@ -97,6 +97,16 @@
     const d = C._dbg.DEFAULTS; return (d.vowelsOn === true && d.vowelSens === .5) || JSON.stringify({ vowelsOn: d.vowelsOn, vowelSens: d.vowelSens });
   });
 
+  await check('thaiLabels', () => {
+    const thai = /[฀-๿]/, bad = ['vowelsOn', 'vowelSens'].filter(id => { const el = $('#' + id); if (!el) return true; const txt = (el.closest('label') || el.parentElement.querySelector('label')).textContent.trim(); return !thai.test(txt) && !thai.test(C._dbg.TH[txt] || ''); });
+    return !bad.length || 'no Thai for ' + bad.join();
+  });
+  await check('uiDrivesSetting', () => {
+    const el = $('#vowelsOn'); if (!el) return 'no #vowelsOn';
+    const was = S.vowelsOn; el.click(); const flipped = S.vowelsOn === !was; el.click();
+    return (flipped && S.vowelsOn === was) || `clicking gave ${!was ? 'no change' : S.vowelsOn}`;
+  });
+
   useTracker(null); S.trackMode = 'demo'; $('#btnFigRemove').click(); await wait(150);
   return out;
 })()
