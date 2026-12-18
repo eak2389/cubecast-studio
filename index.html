@@ -485,7 +485,7 @@ const DEFAULTS = {
   mouthColor: '#3a1c24', lidAuto: true, lidColor: '#d9a27e', talkSkin: null, blinkSkin: null, talkScope: 'face', figuraMode: 'combine', figuraHideSkin: {}, figuraFlip: false, figuraRoles: {},
   figuraPhys: {}, figuraOffsets: {}, ccItems: {}, figPhysOn: true, figPhysCollide: true, figPhysSoft: true, figPhysTip: .4, figPhysIdle: .7, figPhysStiff: 1, figPhysInertia: 1, figPhysGravity: .8, figPhysEngine: 'script',
   trackMode: 'demo', camId: '', mirror: true, invertYaw: false, invertPitch: false, sensitivity: 1, smoothing: 0.55, autoBlink: true,
-  gazeOn: true, gazeAmount: 1, browsOn: true, autoSmile: true, autoSurprised: true, autoAngry: false, autoSad: false, autoSens: .5,
+  gazeOn: true, gazeAmount: 1, browsOn: true, autoSmile: true, autoSurprised: true, autoAngry: false, autoSad: false, autoSens: .5, vowelsOn: true, vowelSens: .5,
   armsOn: false, armsRate: 30,
   micMouth: true, micThreshold: 0.03, voiceHop: false, awayEnabled: true, awaySeconds: 8,
   ears: 'none', tail: 'none', accMatchHair: false, accColor: '#e0823d', accInner: '#f7d4c2', accTip: '#ffffff',
@@ -1423,7 +1423,7 @@ function readCamera(now) {
   return true;
 }
 /* ---- gaze, brows and automatic expressions, from the face scores (blendshapes, 0..1) ---- */
-const FACE_NEUTRAL = { gazeX: 0, gazeY: 0, browL: 0, browR: 0, smile: 0, surprised: 0, angry: 0, sad: 0 }; // gazeX: + = the user's own left; L/R = the user's own
+const FACE_NEUTRAL = { gazeX: 0, gazeY: 0, browL: 0, browR: 0, smile: 0, surprised: 0, angry: 0, sad: 0, jaw: 0, round: 0, pucker: 0, wide: 0 }; // gazeX: + = the user's own left; L/R = the user's own
 let rawFace = { ...FACE_NEUTRAL }, restFace = { ...FACE_NEUTRAL }; // restFace: what "Recenter" saw, so a resting look counts as neutral
 const GAZE_GAIN = 1.6, BROW_GAIN = 1.6, EYES_CLOSED_BELOW = .5;
 function faceScores(bs) {
@@ -1443,12 +1443,37 @@ function readFaceScores(bs, eyesOpen) {
     gazeX: (g('eyeLookOutLeft') - g('eyeLookInLeft') + g('eyeLookInRight') - g('eyeLookOutRight')) / 2,
     gazeY: (upDown('Left') + upDown('Right')) / 2,
   } : { gazeX: rawFace.gazeX, gazeY: rawFace.gazeY };
-  rawFace = { ...look, browL: brow('Left'), browR: brow('Right'), ...faceScores(bs) };
+  rawFace = { ...look, browL: brow('Left'), browR: brow('Right'), ...faceScores(bs), ...mouthShape(bs) };
   const mir = state.mirror ? 1 : -1, inv = state.invertYaw ? -1 : 1, k = GAZE_GAIN * state.gazeAmount;
   T.gazeX = clamp(-(rawFace.gazeX - restFace.gazeX) * k * mir * inv, -1, 1); // mirror: your left is screen left
   T.gazeY = clamp((rawFace.gazeY - restFace.gazeY) * k, -1, 1);
   const browL = clamp((rawFace.browL - restFace.browL) * BROW_GAIN, -1, 1), browR = clamp((rawFace.browR - restFace.browR) * BROW_GAIN, -1, 1);
   if (state.mirror) { T.browA = browL; T.browB = browR; } else { T.browA = browR; T.browB = browL; }
+}
+/* ---- vowel mouth shapes (MouthA / I / U / E / O), from the same face scores ---- */
+function mouthShape(bs) { // how open, rounded, pushed forward and stretched wide the real mouth is (0..1)
+  const g = n => bs[n] || 0, pair = n => (g(n + 'Left') + g(n + 'Right')) / 2;
+  return { jaw: g('jawOpen'), round: g('mouthFunnel'), pucker: g('mouthPucker'), wide: clamp(pair('mouthStretch') + pair('mouthSmile') * .4) };
+}
+function vowelScores(face, rest) { // how much the mouth looks like each vowel, 0..1; lip shapes count from the resting face "Recenter" stored
+  const d = k => clamp(face[k] - Math.min(rest[k] || 0, .3)), jaw = face.jaw, round = d('round'), pucker = d('pucker'), wide = d('wide');
+  const low = clamp(1 - (jaw - .15) / .3), mid = clamp((jaw - .1) / .25); // jaw almost closed / at least part open
+  return { a: clamp((jaw - .3) / .3) * (1 - round) * (1 - pucker), o: round * mid, u: pucker * low, i: wide * low, e: wide * mid * (1 - round) };
+}
+// The vowel to show while talking, or null. A new one must be the best for VOWEL_HOLD ms and beat the current one by
+// VOWEL_MARGIN, so a mouth caught between two shapes doesn't flicker.
+const VOWEL_HOLD = 80, VOWEL_MARGIN = .08;
+const vowelMem = { vowel: null, want: null, wantSince: 0 };
+function stepVowel(face, talking, now) { // face: null when the camera doesn't see a face or the switch is off
+  const m = vowelMem;
+  if (!face || !talking) { m.vowel = m.want = null; return null; }
+  const sc = vowelScores(face, restFace), min = lerp(.4, .15, state.vowelSens);
+  let want = null;
+  for (const v of Object.keys(sc)) if (sc[v] >= min && (!want || sc[v] > sc[want])) want = v;
+  if (m.vowel && want && want !== m.vowel && sc[m.vowel] >= min && sc[want] < sc[m.vowel] + VOWEL_MARGIN) want = m.vowel;
+  if (want !== m.want) { m.want = want; m.wantSince = now; }
+  if (want !== m.vowel && (now - m.wantSince >= VOWEL_HOLD || !m.vowel)) m.vowel = want;
+  return m.vowel;
 }
 function lookStraight() { T.gazeX = T.gazeY = T.browA = T.browB = 0; }
 // The expression the camera sees, or 'none'. It has to last AUTO_IN ms to show and stays at least AUTO_STAY ms;
@@ -1710,6 +1735,7 @@ function frame(now) {
   for (const k of ['browA', 'browB']) S[k] = damp(S[k], T[k], 14, dt);
   autoFace = stepAutoFace(state.trackMode === 'camera' && camRunning && faceVisible ? rawFace : null, now);
   const F = composeFace(now);
+  F.vowel = stepVowel(state.vowelsOn && state.trackMode === 'camera' && camRunning && faceVisible ? rawFace : null, F.mouth > .2, now);
   S.exPitch = damp(S.exPitch, F.pitch, 8, dt); S.exRoll = damp(S.exRoll, F.roll, 8, dt);
   stepReactions(dt, now);
   if (avatar) {
@@ -2525,8 +2551,9 @@ function eyePartsFor(cc, eye, openness, face) {
   if (half) return closedness >= .35 ? half : open;
   return closedness > .5 ? closed : open;
 }
-function mouthPartFor(cc, mouth, talking, value, face) {
+function mouthPartFor(cc, mouth, talking, value, face, vowel) {
   const has = n => faceKids(cc, mouth.group).has(n);
+  if (talking && vowel && has('mouth' + vowel)) return 'mouth' + vowel; // the vowel the camera sees; missing part: the rules below
   if (talking) return value < SMALL_MOUTH_BELOW && has('mouthopensmall') ? 'mouthopensmall' : has('mouthopen') ? 'mouthopen' : has('mouthopensmall') ? 'mouthopensmall' : 'mouthclosed'; // no MouthOpen: the small one, else closed
   return (MOUTH_FOR_FACE[face] || []).find(has) || 'mouthclosed';
 }
@@ -2546,7 +2573,7 @@ function applyCubeCastFace(cc, F, mouthState) {
     if (eye.group) showFaceParts(cc, eye.group, eyePartsFor(cc, eye, openness, eyeFaceFor(cc, eye, openness, F)), EYE_PARTS);
   // automatic Surprised: the real mouth is open, but the surprised mouth is the one to show
   const gasp = F.auto && F.face === 'surprised' && faceKids(cc, cc.mouth.group).has('mouthsurprised');
-  showFaceParts(cc, cc.mouth.group, [gasp ? 'mouthsurprised' : mouthPartFor(cc, cc.mouth, mouthState >= 1, F.mouth, F.face)], MOUTH_PARTS);
+  showFaceParts(cc, cc.mouth.group, [gasp ? 'mouthsurprised' : mouthPartFor(cc, cc.mouth, mouthState >= 1, F.mouth, F.face, F.vowel)], MOUTH_PARTS);
   for (const k of ['blush', 'tears', 'sweat', 'anger']) if (cc.effects[k]) cc.effects[k].group.visible = !!F.fx[k];
 }
 /* ---- pupils and brows ----
@@ -2980,7 +3007,7 @@ try { const ff = await idb.get('figura'); if (ff?.length) await setFigura(ff, fa
 if (params.has('stage')) { setStageMode(true); if (state.trackMode === 'camera') startCamera(); }
 requestAnimationFrame(frame);
 connectDesktop();
-window.__cubecast = { state, doAction, setBend, triggerExpr, composeFace, applyCubeCastFace, appEffects, globalKey, syncGlobalHotkeys, get avatar() { return avatar; }, get figura() { return figura; }, _dbg: { collisionBoxes, boxDepth, THREE, DEFAULTS, TH,
+window.__cubecast = { state, doAction, setBend, triggerExpr, composeFace, applyCubeCastFace, appEffects, globalKey, syncGlobalHotkeys, get avatar() { return avatar; }, get figura() { return figura; }, _dbg: { get vowel() { return vowelMem.vowel; }, collisionBoxes, boxDepth, THREE, DEFAULTS, TH,
   // checks only: stand-ins for the tracker and the camera, so made-up results run through the real code; null = camera off again
   useTracker(fake) {
     stopPose(); loadPose = fake?.loadPose || (fake?.pose ? async () => fake.pose : loadPoseReal);
