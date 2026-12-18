@@ -1467,9 +1467,10 @@ function vowelScores(face, rest) { // how much the mouth looks like each vowel, 
   const low = clamp(1 - (jaw - .15) / .3), mid = clamp((jaw - .1) / .25); // jaw almost closed / at least part open
   return { a: clamp((jaw - .3) / .3) * (1 - round) * (1 - pucker), o: round * mid, u: pucker * low, i: wide * low, e: wide * mid * (1 - round) };
 }
-// The vowel to show while talking, or null. A new one must be the best for VOWEL_HOLD ms and beat the current one by
-// VOWEL_MARGIN, so a mouth caught between two shapes doesn't flicker.
-const VOWEL_HOLD = 80, VOWEL_MARGIN = .08;
+// The vowel to show while talking, or null. Any change, also from or to the plain open mouth, must be wanted for
+// VOWEL_HOLD ms; a new vowel must beat the current one by VOWEL_MARGIN, and the current one stays until its score drops
+// under VOWEL_KEEP of the starting line, so a mouth caught between two shapes doesn't flicker.
+const VOWEL_HOLD = 80, VOWEL_MARGIN = .08, VOWEL_KEEP = .7;
 const vowelMem = { vowel: null, want: null, wantSince: 0 };
 function stepVowel(face, talking, now) { // face: null when the camera doesn't see a face or the switch is off
   const m = vowelMem;
@@ -1477,9 +1478,9 @@ function stepVowel(face, talking, now) { // face: null when the camera doesn't s
   const sc = vowelScores(face, restFace), min = lerp(.4, .15, state.vowelSens);
   let want = null;
   for (const v of Object.keys(sc)) if (sc[v] >= min && (!want || sc[v] > sc[want])) want = v;
-  if (m.vowel && want && want !== m.vowel && sc[m.vowel] >= min && sc[want] < sc[m.vowel] + VOWEL_MARGIN) want = m.vowel;
+  if (m.vowel && sc[m.vowel] >= min * VOWEL_KEEP && (!want || sc[want] < sc[m.vowel] + VOWEL_MARGIN)) want = m.vowel;
   if (want !== m.want) { m.want = want; m.wantSince = now; }
-  if (want !== m.vowel && (now - m.wantSince >= VOWEL_HOLD || !m.vowel)) m.vowel = want;
+  if (want !== m.vowel && now - m.wantSince >= VOWEL_HOLD) m.vowel = want;
   return m.vowel;
 }
 function lookStraight() { T.gazeX = T.gazeY = T.browA = T.browB = 0; }
@@ -1693,7 +1694,7 @@ function triggerExpr(id, phase) {
   refreshExprUI();
 }
 function composeFace(now) {
-  let eyeA = S.eyeA, eyeB = S.eyeB, mouth = S.mouth, pitch = 0, roll = 0, face = 'none', auto = false;
+  let eyeA = S.eyeA, eyeB = S.eyeB, mouth = S.mouth, pitch = 0, roll = 0, face = 'none', auto = false, mouthForced = false; // mouthForced: set by an expression, away or Test talk, not by the real mouth
   const fx = { blush: false, tears: false, sweat: false, anger: false, earsDown: false };
   let changed = false;
   for (const [id, exp] of activeEx) {
@@ -1701,17 +1702,17 @@ function composeFace(now) {
     const ex = exprById(id); if (!ex) { activeEx.delete(id); continue; }
     if (ex.eyeA !== 'track') eyeA = ex.eyeA === 'open' ? 1 : 0;
     if (ex.eyeB !== 'track') eyeB = ex.eyeB === 'open' ? 1 : 0;
-    if (ex.mouth !== 'track') mouth = ex.mouth === 'open' ? .6 : 0;
+    if (ex.mouth !== 'track') { mouth = ex.mouth === 'open' ? .6 : 0; mouthForced = true; }
     if (ex.face && ex.face !== 'none') face = ex.face; // the newest one wins
     for (const k of ['blush', 'tears', 'sweat', 'anger']) if (ex[k]) fx[k] = true;
     pitch += ex.pitch; roll += ex.roll; if (ex.pitch > .15) fx.earsDown = true;
   }
   if (changed) refreshExprUI();
   if (!activeEx.size && !isAway && autoFace !== 'none') { face = autoFace; auto = true; } // any expression the user turned on wins
-  if (isAway) { eyeA = eyeB = 0; mouth = 0; pitch += .38; roll += .1; fx.earsDown = true; }
+  if (isAway) { eyeA = eyeB = 0; mouth = 0; mouthForced = true; pitch += .38; roll += .1; fx.earsDown = true; }
   if (now < testBlinkUntil) { const p = (testBlinkUntil - now) % 450; if (p < 200) eyeA = eyeB = 0; }
-  if (now < testTalkUntil) mouth = .5 + Math.sin(now / 70) * .5;
-  return { eyeA, eyeB, mouth, pitch, roll, face, auto, fx };
+  if (now < testTalkUntil) { mouth = .5 + Math.sin(now / 70) * .5; mouthForced = true; }
+  return { eyeA, eyeB, mouth, mouthForced, pitch, roll, face, auto, fx };
 }
 
 /* ============================ MAIN LOOP ============================ */
@@ -1742,7 +1743,7 @@ function frame(now) {
   for (const k of ['browA', 'browB']) S[k] = damp(S[k], T[k], 14, dt);
   autoFace = stepAutoFace(state.trackMode === 'camera' && camRunning && faceVisible ? rawFace : null, now);
   const F = composeFace(now);
-  F.vowel = stepVowel(state.vowelsOn && state.trackMode === 'camera' && camRunning && faceVisible ? rawFace : null, F.mouth > .2, now);
+  F.vowel = stepVowel(state.vowelsOn && !F.mouthForced && state.trackMode === 'camera' && camRunning && faceVisible ? rawFace : null, F.mouth > .2, now);
   S.exPitch = damp(S.exPitch, F.pitch, 8, dt); S.exRoll = damp(S.exRoll, F.roll, 8, dt);
   stepReactions(dt, now);
   if (avatar) {

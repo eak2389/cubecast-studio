@@ -89,6 +89,24 @@
     C.triggerExpr('e8', 'down'); sad.mouth = was;
     return m === 'MouthO' || m;
   });
+  await check('forcedOpenMouthIgnoresVowel', async () => { // Happy and Surprised set the mouth open themselves: that stays MouthOpen, whatever the real lips do
+    await neutral(); await see({ mouthSmileLeft: .8, mouthSmileRight: .8 }, 300);
+    C.triggerExpr('e4', 'down'); await wait(400); const happy = mouthShown();
+    C.doAction('clearExpr'); await neutral(); await see(O, 300);
+    C.triggerExpr('e6', 'down'); await wait(400); const surprised = mouthShown(); C.doAction('clearExpr');
+    return (happy === 'MouthOpen' && surprised === 'MouthOpen') || `Happy shows ${happy}, Surprised shows ${surprised}`;
+  });
+  await check('firstVowelNeedsHold', async () => { // from the plain open mouth, a 30 ms flash of a vowel never shows
+    await neutral(); await see({ jawOpen: .2 }); const seen = new Set();
+    scores = I; await wait(30); scores = { jawOpen: .2 };
+    await watch(300, () => seen.add(mouthShown()));
+    return !seen.has('MouthI') || [...seen].join();
+  });
+  await check('weakerVowelKeptNotDropped', async () => { // a vowel that fades a little below the start line stays, so it doesn't flicker
+    await neutral(); await see(I); const strong = mouthShown();
+    await see({ jawOpen: .2, mouthStretchLeft: .27, mouthStretchRight: .27 }); const weaker = mouthShown();
+    return (strong === 'MouthI' && weaker === 'MouthI') || `strong ${strong}, weaker ${weaker}`;
+  });
   await check('autoSurprisedStillWins', async () => {
     await neutral(); await see({ browInnerUp: .9, browOuterUpLeft: .9, browOuterUpRight: .9, eyeWideLeft: .8, eyeWideRight: .8, jawOpen: .6 });
     const m = mouthShown(); return m === 'MouthSurprised' || m;
