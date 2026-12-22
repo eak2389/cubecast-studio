@@ -399,6 +399,7 @@ body.stage-mode main{cursor:none}
     ① Set the background to green ② OBS → “Window Capture” this window ③ Add a Chroma Key filter</p>
     <details class="adv"><summary>True transparency (Browser Source)</summary>
       <p class="hint">Point an OBS “Browser Source” at this page with <kbd>?stage=1</kbd> (start OBS with <kbd>--enable-media-stream</kbd> to use the camera).</p>
+      <p class="hint">OBS keeps its own settings, so it shows the sample avatar at first: right-click the source → Interact, press Esc, then open your skin or avatar file there.</p>
     </details>
   </section>
 
@@ -523,7 +524,6 @@ const state = loadState();
 /* ============================ LANGUAGE ============================ */
 // The page is written in English; Thai comes from this table, keyed by the English text ({0} = a value filled in).
 const TH = {
-  "Arms": "แขน",
   "Uses more of your graphics card, so it's off until you want it. A hand the camera can't see rests at the avatar's side. Elbows bend on a CubeCast .bbmodel; a skin's arms stay straight.": "ใช้การ์ดจอเพิ่ม จึงปิดไว้ก่อน · มือที่กล้องมองไม่เห็นจะวางลงข้างตัว · ข้อศอกงอได้กับโมเดล CubeCast .bbmodel ส่วนแขนของสกินจะเป็นท่อนตรง",
   "Arms follow your hands": "แขนขยับตามมือจริง",
   "How often": "ความถี่การจับ",
@@ -591,6 +591,7 @@ const TH = {
   "Camera": "กล้อง",
   "Camera framing": "มุมกล้อง",
   "Camera on. Look straight ahead and press “Recenter”.": "กล้องทำงาน — มองตรงแล้วกด “ปรับศูนย์” ได้",
+  "The camera was disconnected. Plug it in and press “Start camera”.": "กล้องหลุดการเชื่อมต่อ เสียบกล้องใหม่แล้วกด “เริ่มกล้อง”",
   "Camera stopped": "หยุดกล้องแล้ว",
   "Camera video is processed on this computer only. It is never uploaded or recorded.": "ภาพจากกล้องประมวลผลในเครื่องนี้เท่านั้น ไม่ถูกส่งออกหรือบันทึก",
   "Camera {0}": "กล้อง {0}",
@@ -749,6 +750,7 @@ const TH = {
   "Outer layer (hat/jacket)": "ชั้นนอก (หมวก/เสื้อคลุม)",
   "Paint the 8×8 face to mark the eyes and mouth. Those pixels change color when you blink and talk. Paint “Tears” where tears should run.": "ระบายบนหน้า 8×8 ว่าช่องไหนคือตาและปาก — ช่องเหล่านี้จะเปลี่ยนสีตอนกะพริบตาและพูด (ระบาย “น้ำตา” ตรงที่อยากให้น้ำตาไหล)",
   "Physics (hair, braids, tails, ribbons)": "ฟิสิกส์ (ผม เปีย หาง ริบบิ้น)",
+  "OBS keeps its own settings, so it shows the sample avatar at first: right-click the source → Interact, press Esc, then open your skin or avatar file there.": "OBS เก็บการตั้งค่าแยกของตัวเอง ครั้งแรกจึงขึ้นเป็นตัวอย่าง: คลิกขวาที่ source → Interact กด Esc แล้วเปิดไฟล์สกินหรือไฟล์อวาตาร์ของคุณในนั้น",
   "Point an OBS “Browser Source” at this page with": "ใช้ OBS “Browser Source” ชี้มาที่หน้านี้พร้อม",
   "Press": "กด",
   "Press a key…": "กดคีย์…",
@@ -1165,6 +1167,7 @@ function buildAvatar() {
   avatar = { root, hop, torso, body, head, rArm, lArm, rLeg, lLeg, earsGroup, tailPivot, stickers, shadow, ears: [], tailSegs: [], aw };
   scene.add(root);
   buildEars(); buildTail(); shadow.visible = state.shadow;
+  earsGroup.visible = !accHidden.ears; tailPivot.visible = !accHidden.tail;
   attachFigura();
 }
 
@@ -1224,6 +1227,8 @@ function hairColor() {
   const cells = []; for (let y = 0; y < 8; y++) for (let x = 8; x < 16; x++) { const o = px64(x + 32, y); cells.push(o[3] > 127 ? o : px64(x, y)); }
   return hex(dominantColor(cells));
 }
+const accHidden = { ears: false, tail: false }; // hidden with the hotkey: stays so when the avatar is rebuilt (new skin, arm width…)
+function showAcc(which, on) { accHidden[which] = !on; if (avatar) avatar[which === 'ears' ? 'earsGroup' : 'tailPivot'].visible = on; }
 function accColors() { return { main: state.accMatchHair ? hairColor() : state.accColor, inner: state.accInner, tip: state.accTip }; }
 function buildEars() {
   if (!avatar) return; const g = avatar.earsGroup; disposeTree(g); g.clear(); avatar.ears = [];
@@ -1343,7 +1348,7 @@ function paintAt(ev) {
 }
 faceCv.addEventListener('pointerdown', e => { painting = true; faceCv.setPointerCapture(e.pointerId); paintAt(e); });
 faceCv.addEventListener('pointermove', e => painting && paintAt(e));
-faceCv.addEventListener('pointerup', () => { if (painting) { painting = false; pushFaceHistory(); save(); } });
+for (const ev of ['pointerup', 'pointercancel']) faceCv.addEventListener(ev, () => { if (painting) { painting = false; pushFaceHistory(); save(); } });
 $$('#brushes button').forEach(b => b.onclick = () => { brush = +b.dataset.brush; $$('#brushes button').forEach(o => o.classList.toggle('on', o === b)); });
 $('#btnAutoFace').onclick = () => { state.faceMap = autoDetectFace(); pushFaceHistory(); lastFaceKey = ''; drawFaceEditor(); save(); toast(t('Eyes and mouth detected again')); };
 $('#btnUndoFace').onclick = () => { if (faceHistIdx > 0) { state.faceMap = faceHistory[--faceHistIdx].slice(); lastFaceKey = ''; drawFaceEditor(); save(); } };
@@ -1355,9 +1360,10 @@ $('#btnTestTalk').onclick = () => testTalkUntil = performance.now() + 2200;
 /* ============================ TRACKING ============================ */
 const T = { yaw: 0, pitch: 0, roll: 0, eyeA: 1, eyeB: 1, mouth: 0, gazeX: 0, gazeY: 0, browA: 0, browB: 0 };     // targets from source
 const S = { yaw: 0, pitch: 0, roll: 0, eyeA: 1, eyeB: 1, mouth: 0, exPitch: 0, exRoll: 0, gazeX: 0, gazeY: 0, browA: 0, browB: 0 }; // gaze: -1..1, + = screen right / up; brows: -1..1, A = screen left
-let faceLandmarker = null, video = null, camStream = null, camRunning = false, lastVideoTime = -1;
+let faceLandmarker = null, video = null, camStream = null, camRunning = false, lastVideoTime = -1, lastResultAt = -Infinity;
 let faceVisible = false, lastFaceSeen = performance.now(), calib = { yaw: 0, pitch: 0, roll: 0 }, rawHead = { yaw: 0, pitch: 0, roll: 0 };
 const MP_VER = '0.10.14';
+const CAM_STALE = 1500; // ms without a new result (frozen picture, tracker error): what it last saw no longer counts
 // one start at a time: loading the model takes seconds, and a second start would open a second stream
 let camStarting = null;
 function startCamera() {
@@ -1384,10 +1390,17 @@ async function startCameraOnce() {
     catch (e) { if (!state.camId || e.name === 'NotAllowedError') throw e; camStream = await getCam(null); } // the saved camera is gone (unplugged/replaced): use any camera
     video ||= Object.assign(document.createElement('video'), { muted: true, playsInline: true });
     video.srcObject = camStream; await video.play();
+    const opened = camStream;
+    for (const track of opened.getTracks()) track.addEventListener('ended', () => { // unplugged, or taken away by Windows
+      if (camStream !== opened) return;
+      stopCamera(); const m = t('The camera was disconnected. Plug it in and press “Start camera”.'); setCamStatus(m, 'bad'); toast(m, 6000);
+    });
     camRunning = true; lastFaceSeen = performance.now(); btn.textContent = t('Stop camera'); btn.classList.remove('primary');
     setCamStatus(t('Camera on. Look straight ahead and press “Recenter”.'), 'ok');
     listCameras();
+    if (state.trackMode !== 'camera') stopCamera(); // switched to Demo or Still while it was starting
   } catch (e) {
+    camStream?.getTracks().forEach(t => t.stop()); camStream = null; // it may have opened before something else failed
     console.error(e); setCamStatus(t('Couldn\'t start the camera: {0}', e.name === 'NotAllowedError' ? t('permission denied') : e.message || e), 'bad');
   } finally { btn.disabled = false; }
 }
@@ -1406,9 +1419,12 @@ async function listCameras() {
 const _m4 = new THREE.Matrix4(), _eu = new THREE.Euler(0, 0, 0, 'YXZ');
 // returns true when it ran the face tracker in this frame
 function readCamera(now) {
-  if (!camRunning || !faceLandmarker || video.readyState < 2 || video.currentTime === lastVideoTime) return false;
+  if (!camRunning || !faceLandmarker) return false;
+  if (now - lastResultAt > CAM_STALE) faceVisible = false;
+  if (video.readyState < 2 || video.currentTime === lastVideoTime) return false;
   lastVideoTime = video.currentTime;
   let res; try { res = faceLandmarker.detectForVideo(video, now); } catch (e) { return true; }
+  lastResultAt = now;
   if (!res.faceBlendshapes?.length) { faceVisible = false; return true; }
   faceVisible = true; lastFaceSeen = now;
   const bs = {}; for (const c of res.faceBlendshapes[0].categories) bs[c.categoryName] = c.score;
@@ -1502,7 +1518,10 @@ function stepAutoFace(scores, now) { // scores: null when no face is in view
   return m.face;
 }
 let calibrated = false;
-function calibrate() { calib = { ...rawHead }; if (camRunning && faceVisible) restFace = { ...rawFace }; calibrated = camRunning; toast(t('Recentered: this pose is now straight ahead')); }
+function calibrate() {
+  if (!camRunning || !faceVisible) { toast(t(camRunning ? 'No face seen' : 'Camera: not started')); return; } // nothing to recenter on: keep the old centre
+  calib = { ...rawHead }; restFace = { ...rawFace }; calibrated = true; toast(t('Recentered: this pose is now straight ahead'));
+}
 
 /* ---------- arms ----------
    MediaPipe Pose gives each arm's shoulder, elbow and wrist. The directions shoulder→elbow and elbow→wrist are
@@ -1531,7 +1550,7 @@ function readPose(now, faceRan) {
   if (!state.armsOn) { if (poseState !== 'off') stopPose(); return; }
   if (!camRunning) { if (poseState === 'failed') poseState = 'off'; return; } // the next camera start tries again
   if (poseState === 'off') { startPose(); return; }
-  if (!poseLandmarker || video.readyState < 2) return;
+  if (!poseLandmarker || video.readyState < 2 || now - lastResultAt > CAM_STALE) return; // a frozen picture would hold the arms up
   const gap = 1000 / state.armsRate, since = now - lastPoseAt;
   if (since < gap - 4 || (faceRan && since < gap * 1.5)) return; // prefer a frame the face tracker left free
   lastPoseAt = now;
@@ -1636,14 +1655,23 @@ function autoBlinkAmt(now) {
 
 /* ---------- mic ---------- */
 let micAnalyser = null, micBuf = null, micLevel = 0, micStream = null, micCtx = null, lastLoud = 0, wasLoud = false;
+let micStarting = false; // while Windows or the browser asks for permission, a second press would open a second microphone
+function stopMic() {
+  micStream?.getTracks().forEach(t => t.stop()); micStream = null; micAnalyser = null; micCtx?.close(); micCtx = null;
+  $('#btnMic').textContent = t('Turn on microphone'); $('#micChip').style.display = 'none';
+}
 async function toggleMic() {
-  if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; micAnalyser = null; micCtx?.close(); micCtx = null; $('#btnMic').textContent = t('Turn on microphone'); $('#micChip').style.display = 'none'; return; }
+  if (micStream) { stopMic(); return; }
+  if (micStarting) return;
+  micStarting = true;
   try {
     micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: false } });
     micCtx = new AudioContext(); const src = micCtx.createMediaStreamSource(micStream);
     micAnalyser = micCtx.createAnalyser(); micAnalyser.fftSize = 1024; micBuf = new Float32Array(micAnalyser.fftSize); src.connect(micAnalyser);
     $('#btnMic').textContent = t('Turn off microphone'); $('#micChip').style.display = '';
-  } catch (e) { micStream = null; toast(t('Couldn\'t turn on the microphone: {0}', e.message || e)); }
+    const opened = micStream; for (const track of opened.getTracks()) track.addEventListener('ended', () => { if (micStream === opened) stopMic(); }); // unplugged
+  } catch (e) { stopMic(); toast(t('Couldn\'t turn on the microphone: {0}', e.message || e)); }
+  finally { micStarting = false; }
 }
 function readMic(now) {
   if (!micAnalyser) { micLevel = 0; return; }
@@ -1668,8 +1696,8 @@ function doAction(a, power = 1) {
     case 'squash': R.sqv -= 5; break;
     case 'calibrate': calibrate(); break;
     case 'clearExpr': activeEx.clear(); refreshExprUI(); break;
-    case 'toggleEars': if (avatar) avatar.earsGroup.visible = !avatar.earsGroup.visible; break;
-    case 'toggleTail': if (avatar) avatar.tailPivot.visible = !avatar.tailPivot.visible; break;
+    case 'toggleEars': showAcc('ears', accHidden.ears); break;
+    case 'toggleTail': showAcc('tail', accHidden.tail); break;
     case 'stage': setStageMode(!document.body.classList.contains('stage-mode')); break;
   }
 }
@@ -2008,16 +2036,21 @@ function disposeFigura() {
 function restoreModeBeforeCC() {
   if (state.figuraModeBeforeCC !== undefined) { state.figuraMode = state.figuraModeBeforeCC; delete state.figuraModeBeforeCC; }
 }
+let figLoad = 0; // the newest load (or removal): an older one that finishes late is thrown away
 async function setFigura(files, fresh) {
-  disposeFigura();
+  const mine = ++figLoad;
   const pngs = files.filter(f => f.kind === 'png').map(f => ({ name: f.name.split('/').pop(), dataURL: f.data }));
-  const root = new THREE.Group(), parts = [], skinMats = [], locators = new Map(), cubeParts = [];
+  const root = new THREE.Group(), parts = [], skinMats = [], locators = new Map(), cubeParts = [], unread = [];
   for (const f of files.filter(f => f.kind === 'bbmodel')) {
-    let json; try { json = JSON.parse(f.data); } catch { toast(t('Couldn\'t read {0}', f.name)); continue; }
-    const r = await buildBBModel(json, pngs, f.name.split('/').pop().replace(/\.bbmodel$/i, ''), skinMats);
+    let r; try { r = await buildBBModel(JSON.parse(f.data), pngs, f.name.split('/').pop().replace(/\.bbmodel$/i, ''), skinMats); }
+    catch (e) { console.warn('model not read', f.name, e); unread.push(f.name); continue; }
     root.add(r.root); parts.push(...r.parts); r.locators.forEach((v, k) => locators.set(k, v)); cubeParts.push(...r.cubeParts);
   }
-  if (!root.children.length) { toast(t('No usable model in the chosen files')); return false; }
+  if (mine !== figLoad) return false;
+  if (unread.length) toast(t('Couldn\'t read {0}', unread.join(', ')));
+  let drawable = false; root.traverse(o => { if (o.isMesh) drawable = true; });
+  if (!drawable) { if (!unread.length) toast(t('No usable model in the chosen files')); return false; } // the model on stage stays
+  disposeFigura(); skinMats.forEach(m => { m.map = liveTex; }); // the skin may have changed while this was loading
   const cc = cubecastModel([...parts, ...cubeParts]);
   if (cc) { // only a CubeCast model gets its face cubes as parts: other models keep exactly the groups they have
     parts.push(...cubeParts);
@@ -2027,9 +2060,11 @@ async function setFigura(files, fresh) {
   if (fresh) { state.figuraRoles = {}; state.figuraPhys = {};
     // a CubeCast model replaces the skin: remember the mode it overrode, so the next plain model (or removing this one) gets it back
     if (figura.cc) { if (state.figuraModeBeforeCC === undefined) state.figuraModeBeforeCC = state.figuraMode; state.figuraMode = 'replace'; }
-    else { restoreModeBeforeCC(); if (state.figuraMode === 'off') state.figuraMode = 'combine'; } try { await idb.set('figura', files); } catch { toast(t('Couldn\'t store the model: you\'ll need to open it again next time')); } save(); }
+    else { restoreModeBeforeCC(); if (state.figuraMode === 'off') state.figuraMode = 'combine'; } save(); }
+  if (figOffSel !== '*' && !parts.some(p => p.path === figOffSel)) figOffSel = null; // the group being moved was in the old model
   attachFigura(); renderFiguraUI();
-  return true;
+  if (fresh) try { await idb.set('figura', files); } catch { toast(t('Couldn\'t store the model: you\'ll need to open it again next time')); }
+  return mine === figLoad;
 }
 async function loadFiguraFiles(list) {
   const files = [];
@@ -2043,7 +2078,7 @@ async function loadFiguraFiles(list) {
     // only scripts picked: add them to the model that's already loaded (keeps its settings)
     if (figura && files.some(f => f.kind === 'lua')) {
       const merged = [...figura.files.filter(f => f.kind !== 'lua'), ...files.filter(f => f.kind === 'lua')];
-      await setFigura(merged, false); try { await idb.set('figura', merged); } catch {}
+      if (!await setFigura(merged, false)) return; try { await idb.set('figura', merged); } catch {}
       toast(figura.swing ? t('Using the script\'s physics ({0} parts)', figura.swing.handlers.length) : t('Script added, but no swingBody/swingOnHead setup was found'));
       return;
     }
@@ -2763,7 +2798,7 @@ $('#figuraMode').onchange = e => { state.figuraMode = e.target.value; delete sta
 $$('[data-hide]').forEach(cb => cb.onchange = () => { state.figuraHideSkin = { ...(state.figuraHideSkin || {}), [cb.dataset.hide]: cb.checked }; save(); attachFigura(); });
 for (const [id, limbs] of [['bendArms', ['rArm', 'lArm']], ['bendLegs', ['rLeg', 'lLeg']]]) $('#' + id).oninput = e => { const d = +e.target.value; limbs.forEach(l => setBend(l, d)); e.target.nextElementSibling.textContent = d; };
 $('#figuraFlip').onchange = e => { state.figuraFlip = e.target.checked; save(); attachFigura(); };
-$('#btnFigRemove').onclick = async () => { disposeFigura(); state.figuraRoles = {}; restoreModeBeforeCC(); save(); try { await idb.del('figura'); } catch {} attachFigura(); renderFiguraUI(); };
+$('#btnFigRemove').onclick = async () => { figLoad++; disposeFigura(); state.figuraRoles = {}; restoreModeBeforeCC(); save(); try { await idb.del('figura'); } catch {} attachFigura(); renderFiguraUI(); };
 let talkTarget = 'talkSkin';
 $('#btnTalkSkin').onclick = () => { talkTarget = 'talkSkin'; $('#talkFile').click(); };
 $('#btnBlinkSkin').onclick = () => { talkTarget = 'blinkSkin'; $('#talkFile').click(); };
@@ -2781,7 +2816,7 @@ bind('armsOn', 'armsOn', () => { if (!state.armsOn) stopPose(); }); bind('armsRa
 bind('micMouth', 'micMouth'); bind('micThreshold', 'micThreshold'); bind('voiceHop', 'voiceHop');
 bind('awayEnabled', 'awayEnabled'); bind('awaySeconds', 'awaySeconds');
 const reAcc = () => { buildEars(); buildTail(); };
-bind('ears', 'ears', reAcc); bind('tail', 'tail', reAcc); bind('accMatchHair', 'accMatchHair', reAcc);
+bind('ears', 'ears', () => { showAcc('ears', true); reAcc(); }); bind('tail', 'tail', () => { showAcc('tail', true); reAcc(); }); bind('accMatchHair', 'accMatchHair', reAcc);
 bind('accColor', 'accColor', reAcc); bind('accInner', 'accInner', reAcc); bind('accTip', 'accTip', reAcc);
 bind('earSize', 'earSize', buildEars); bind('earSpread', 'earSpread', buildEars); bind('tailLen', 'tailLen', buildTail); bind('physics', 'physics');
 bind('bgColor', 'bgColor', () => { state.bgMode = 'color'; syncSeg(); applyBackground(); });
@@ -2802,7 +2837,7 @@ $$('#langSeg button').forEach(b => b.onclick = async () => { if (b.dataset.lang 
 $$('[data-frame]').forEach(b => b.onclick = () => { setView(FRAMES[b.dataset.frame]); state.view = FRAMES[b.dataset.frame]; save(); });
 $('#btnCam').onclick = () => camRunning ? stopCamera() : startCamera();
 $('#btnCalib').onclick = calibrate;
-$('#camSelect').onchange = e => { state.camId = e.target.value; save(); if (camRunning) { stopCamera(); startCamera(); } };
+$('#camSelect').onchange = async e => { state.camId = e.target.value; save(); await camStarting; /* a start under way still has the old choice */ if (camRunning) { stopCamera(); startCamera(); } };
 $('#btnMic').onclick = toggleMic;
 $('#btnBgImage').onclick = () => $('#bgFile').click();
 $('#bgFile').onchange = async e => { const f = e.target.files[0]; if (!f) return; state.bgImage = await fileToDataURL(f); state.bgMode = 'image'; syncSeg(); applyBackground(); save(); e.target.value = ''; };
@@ -2817,11 +2852,37 @@ $('#btnDefaultSkin').onclick = () => setSkin(makeDefaultSkin(), { resetFace: tru
 $('#btnSaveAvatar').onclick = () => { const { view, ...rest } = state; download(new Blob([JSON.stringify(rest)], { type: 'application/json' }), 'avatar.cubecast.json'); };
 $('#btnLoadAvatar').onclick = () => $('#avatarFile').click();
 $('#avatarFile').onchange = async e => { const f = e.target.files[0]; if (f) await loadAvatarFile(f); e.target.value = ''; };
+// The settings in an avatar file, or null when it isn't one. The file may come from someone else, so only known
+// settings of the right kind get through; the page's language and view stay the user's own.
+function readAvatarData(data) {
+  const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v), kind = v => Array.isArray(v) ? 'array' : typeof v;
+  if (!isObj(data) || !(Array.isArray(data.expressions) || typeof data.skin === 'string')) return null;
+  const combo = v => typeof v === 'string' && /^[\w+]*$/.test(v), next = {};
+  const special = {
+    faceMap: v => Array.isArray(v) && v.length === 64 && v.every(c => Number.isInteger(c) && c >= 0 && c <= 5),
+    ...Object.fromEntries(BLOB_KEYS.map(k => [k, v => typeof v === 'string' && /^data:image\//.test(v)])),
+  };
+  for (const [k, d] of Object.entries(DEFAULTS)) {
+    if (['hotkeys', 'expressions', 'lang', 'view'].includes(k) || !Object.hasOwn(data, k)) continue;
+    const v = data[k];
+    if (special[k] ? v === null || special[k](v) : v !== null && kind(v) === kind(d)) next[k] = v;
+  }
+  if (typeof data.figuraModeBeforeCC === 'string') next.figuraModeBeforeCC = data.figuraModeBeforeCC;
+  next.hotkeys = { ...DEFAULT_HOTKEYS };
+  if (isObj(data.hotkeys)) for (const a in DEFAULT_HOTKEYS) if (combo(data.hotkeys[a])) next.hotkeys[a] = data.hotkeys[a];
+  next.expressions = Array.isArray(data.expressions) ? data.expressions.filter(isObj).map((e, i) => {
+    const ex = withFace({ id: /^[\w-]+$/.test(e.id) ? String(e.id) : 'x' + Date.now().toString(36) + i, name: String(e.name ?? '') });
+    for (const [k, d] of Object.entries(EXPR_BASE)) if (kind(e[k]) === kind(d)) ex[k] = e[k];
+    if (!combo(ex.key)) ex.key = '';
+    if (!['toggle', 'hold', 'once'].includes(ex.mode)) ex.mode = 'toggle';
+    return ex;
+  }) : DEFAULT_EXPRS();
+  return dropWideMouth(next);
+}
 async function loadAvatarFile(f) {
-  try { const data = JSON.parse(await f.text()); Object.assign(state, data); state.hotkeys = { ...DEFAULT_HOTKEYS, ...(data.hotkeys || {}) };
-    state.expressions = (data.expressions || DEFAULT_EXPRS()).map(withFace);
-    dropWideMouth(state); await saveNow(); location.reload();
-  } catch { toast(t('That avatar file isn\'t valid')); }
+  let next = null; try { next = readAvatarData(JSON.parse(await f.text())); } catch {}
+  if (!next) { toast(t('That avatar file isn\'t valid')); return; }
+  Object.assign(state, next); await saveNow(); location.reload();
 }
 $('#btnReset').onclick = async () => {
   if (!confirm(t('Reset all settings, including your skin, expressions and 3D model?'))) return;
@@ -2839,14 +2900,14 @@ addEventListener('drop', async e => {
   const f = e.dataTransfer.files[0]; if (!f) return;
   const all = [...e.dataTransfer.files];
   if (all.some(x => /\.(bbmodel|lua)$/i.test(x.name))) loadFiguraFiles(all); // a model, or just its Figura scripts
-  else if (f.name.endsWith('.json')) loadAvatarFile(f); else if (f.type.startsWith('image/')) loadSkinFile(f);
+  else if (/\.json$/i.test(f.name)) loadAvatarFile(f); else if (f.type.startsWith('image/')) loadSkinFile(f);
 });
 
 /* ---------- expression UI ---------- */
 let selEx = state.expressions[0]?.id;
-const keyLabel = k => k ? k.replace(/Key|Digit/g, '').replace('Arrow', '').replace(/\+/g, '+') : '—';
+const keyLabel = k => k ? k.replace(/Key|Digit/g, '').replace('Arrow', '') : '—';
 function renderExprList() {
-  $('#exList').innerHTML = state.expressions.map(e => `<div class="exitem"><button class="name ${e.id === selEx ? 'on' : ''}" data-sel="${e.id}">${esc(exName(e))}</button><span class="key">${e.key ? `<kbd>${keyLabel(e.key)}</kbd>${globalBadge(e.key)}` : ''}</span><button class="trig" data-ex="${e.id}">${t({ toggle: 'Toggle', hold: 'Hold', once: 'Once' }[e.mode])}</button></div>`).join('');
+  $('#exList').innerHTML = state.expressions.map(e => `<div class="exitem"><button class="name ${e.id === selEx ? 'on' : ''}" data-sel="${e.id}">${esc(exName(e))}</button><span class="key">${e.key ? `<kbd>${esc(keyLabel(e.key))}</kbd>${globalBadge(e.key)}` : ''}</span><button class="trig" data-ex="${e.id}">${t({ toggle: 'Toggle', hold: 'Hold', once: 'Once' }[e.mode])}</button></div>`).join('');
   $('#quickEx').innerHTML = state.expressions.slice(0, 8).map(e => `<button data-ex="${e.id}">${esc(exName(e))}</button>`).join('');
   $$('[data-sel]').forEach(b => b.onclick = () => { selEx = b.dataset.sel; renderExprList(); fillExEditor(); });
   $$('[data-ex]').forEach(b => {
@@ -2890,7 +2951,7 @@ function startRecording(cb, btn) { recording = { cb, btn, label: btn.innerHTML }
 function cancelRecording() { const r = recording; recording = null; r.btn.classList.remove('on'); r.btn.innerHTML = r.label; desktopApi?.resume_hotkeys(); }
 addEventListener('pointerdown', e => { if (recording && !recording.btn.contains(e.target)) cancelRecording(); }, true);
 function renderHotkeys() {
-  $('#hkTable').innerHTML = Object.keys(DEFAULT_HOTKEYS).map(a => `<tr><td>${t(ACTION_NAMES[a])}</td><td><button data-hk="${a}">${keyLabel(state.hotkeys[a])}${globalBadge(state.hotkeys[a])}</button></td></tr>`).join('');
+  $('#hkTable').innerHTML = Object.keys(DEFAULT_HOTKEYS).map(a => `<tr><td>${t(ACTION_NAMES[a])}</td><td><button data-hk="${a}">${esc(keyLabel(state.hotkeys[a]))}${globalBadge(state.hotkeys[a])}</button></td></tr>`).join('');
   $$('[data-hk]').forEach(b => b.onclick = () => startRecording(c => { state.hotkeys[b.dataset.hk] = c; renderHotkeys(); save(); }, b));
 }
 $('#btnResetKeys').onclick = () => { state.hotkeys = { ...DEFAULT_HOTKEYS }; state.expressions.forEach((e, i) => { const d = DEFAULT_EXPRS().find(x => x.id === e.id); if (d) e.key = d.key; }); renderHotkeys(); renderExprList(); fillExEditor(); save(); syncGlobalHotkeys(); };
@@ -2909,6 +2970,13 @@ addEventListener('keydown', e => {
   e.preventDefault();
   if (globalStatus.get(c)) return; // Windows hands this combo to globalKey instead, so it would run twice
   if (hit.action) doAction(hit.action); else { triggerExpr(hit.ex.id, 'down'); heldExpr.set(e.code, hit.ex.id); }
+});
+// Leaving the window (Alt+Tab, clicking a game): the key-up never arrives here, so end what a held key keeps on;
+// a half-finished recording would also keep the global hotkeys paused.
+addEventListener('blur', () => {
+  if (recording) cancelRecording();
+  for (const id of heldExpr.values()) if (exprById(id)?.mode === 'hold') triggerExpr(id, 'up');
+  heldExpr.clear();
 });
 // what a combo does: an action first, else an expression (same order for local and global presses)
 function comboTarget(c) {
@@ -2952,7 +3020,10 @@ function connectDesktop() {
 }
 addEventListener('pywebviewready', connectDesktop);
 $('#btnGamingKeys').onclick = () => {
-  const gaming = k => k && !isGlobalCombo(k) ? 'Ctrl+Alt+' + k : k;
+  const gaming = k => { // Ctrl+Alt plus the key, keeping Shift: "Ctrl+KeyS" (a Windows shortcut) becomes "Ctrl+Alt+KeyS"
+    if (!k || isGlobalCombo(k)) return k;
+    const p = k.split('+'), code = p.pop(); return ['Ctrl', 'Alt', ...(p.includes('Shift') ? ['Shift'] : []), code].join('+');
+  };
   for (const a in state.hotkeys) state.hotkeys[a] = gaming(state.hotkeys[a]);
   for (const ex of state.expressions) ex.key = gaming(ex.key);
   renderHotkeys(); renderExprList(); fillExEditor(); save(); syncGlobalHotkeys();
@@ -3015,11 +3086,11 @@ try { const ff = await idb.get('figura'); if (ff?.length) await setFigura(ff, fa
 if (params.has('stage')) { setStageMode(true); if (state.trackMode === 'camera') startCamera(); }
 requestAnimationFrame(frame);
 connectDesktop();
-window.__cubecast = { state, doAction, setBend, triggerExpr, composeFace, applyCubeCastFace, appEffects, globalKey, syncGlobalHotkeys, get avatar() { return avatar; }, get figura() { return figura; }, _dbg: { get vowel() { return vowelMem.vowel; }, collisionBoxes, boxDepth, THREE, DEFAULTS, TH,
+window.__cubecast = { state, doAction, setBend, triggerExpr, composeFace, applyCubeCastFace, appEffects, globalKey, syncGlobalHotkeys, get avatar() { return avatar; }, get figura() { return figura; }, _dbg: { get vowel() { return vowelMem.vowel; }, collisionBoxes, boxDepth, THREE, DEFAULTS, TH, readAvatarData,
   // checks only: stand-ins for the tracker and the camera, so made-up results run through the real code; null = camera off again
   useTracker(fake) {
     stopPose(); loadPose = fake?.loadPose || (fake?.pose ? async () => fake.pose : loadPoseReal);
-    if (fake) { faceLandmarker = fake.face; video = fake.video; camRunning = true; if (fake.pose) { poseLandmarker = fake.pose; poseState = 'ready'; } }
+    if (fake) { faceLandmarker = fake.face; video = fake.video; camRunning = true; lastResultAt = performance.now(); if (fake.pose) { poseLandmarker = fake.pose; poseState = 'ready'; } }
     else { stopCamera(); faceLandmarker = null; video = null; }
   } } };
 </script>
