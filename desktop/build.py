@@ -43,27 +43,32 @@ FILES = {
 }
 
 
+def fetch(rel, url):
+    """Download into vendor/ unless it's there. A download that breaks off leaves only a .part file, never half a library."""
+    dst = os.path.join(VENDOR, rel)
+    if os.path.exists(dst) and os.path.getsize(dst) > 0:
+        return
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    print('download', url)
+    with urllib.request.urlopen(url, timeout=120) as r, open(dst + '.part', 'wb') as f:
+        shutil.copyfileobj(r, f)
+    os.replace(dst + '.part', dst)
+
+
 def fetch_vendor():
     for rel, url in FILES.items():
-        dst = os.path.join(VENDOR, rel)
-        if os.path.exists(dst) and os.path.getsize(dst) > 0:
-            continue
-        os.makedirs(os.path.dirname(dst), exist_ok=True)
-        print('download', url)
-        with urllib.request.urlopen(url, timeout=120) as r, open(dst + '.part', 'wb') as f:
-            shutil.copyfileobj(r, f)
-        os.replace(dst + '.part', dst)
+        fetch(rel, url)
     # three.js may split itself into more files; fetch whatever three.module.js imports next to it
     core = os.path.join(VENDOR, 'three/build/three.module.js')
-    for dep in re.findall(r"from\s+'\./([\w.]+\.js)'", open(core, encoding='utf-8').read()):
-        dst = os.path.join(VENDOR, 'three/build', dep)
-        if not os.path.exists(dst):
-            print('download', THREE + 'build/' + dep)
-            urllib.request.urlretrieve(THREE + 'build/' + dep, dst)
+    with open(core, encoding='utf-8') as f:
+        deps = re.findall(r"from\s+'\./([\w.]+\.js)'", f.read())
+    for dep in deps:
+        fetch('three/build/' + dep, THREE + 'build/' + dep)
 
 
 def make_page():
-    html = open(SRC, encoding='utf-8').read()
+    with open(SRC, encoding='utf-8') as f:
+        html = f.read()
     swaps = [
         ('"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"', '"./vendor/three/build/three.module.js"'),
         ('"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"', '"./vendor/three/examples/jsm/"'),
@@ -82,7 +87,8 @@ def make_page():
         sys.exit(f'build: still loading from the internet: {left}')
     shutil.rmtree(APP, ignore_errors=True)
     os.makedirs(APP)
-    open(os.path.join(APP, 'index.html'), 'w', encoding='utf-8').write(html)
+    with open(os.path.join(APP, 'index.html'), 'w', encoding='utf-8') as f:
+        f.write(html)
     shutil.copytree(VENDOR, os.path.join(APP, 'vendor'))
 
 

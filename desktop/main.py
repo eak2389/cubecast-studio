@@ -4,9 +4,11 @@ Opens the studio (app/index.html) in its own window using Edge WebView2, which s
 Everything the page needs (three.js, the face-tracking model) is bundled, so it also runs offline.
 Settings, skins and models are kept in %APPDATA%\\CubeCastStudio between launches.
 """
+import ctypes
 import json
 import os
 import sys
+from ctypes import wintypes
 
 import webview
 
@@ -30,15 +32,38 @@ def allow_camera_and_mic(window):
     try:
         from System import Action
         from Microsoft.Web.WebView2.Core import CoreWebView2PermissionKind as Kind, CoreWebView2PermissionState as State
+        form = window.native
 
         def on_permission(sender, args):
             if args.PermissionKind in (Kind.Camera, Kind.Microphone):
                 args.State = State.Allow
 
-        form = window.native
-        form.Invoke(Action(lambda: form.webview.CoreWebView2.add_PermissionRequested(on_permission)))
+        def install():
+            core = form.webview.CoreWebView2
+            core.PermissionRequested += on_permission  # += makes the .NET event handler; add_PermissionRequested wouldn't take a function
+
+        form.Invoke(Action(install))
     except Exception as e:  # never stop the app over this; WebView2 then just asks the user itself
         print('permission hook not installed:', e)
+
+
+def already_running():
+    """True when CubeCast is open already: two windows would overwrite each other's settings and fight over
+    the global hotkeys. Brings the open window to the front."""
+    kernel32, user32 = ctypes.WinDLL('kernel32', use_last_error=True), ctypes.WinDLL('user32')
+    kernel32.CreateMutexW.restype = wintypes.HANDLE
+    user32.FindWindowW.restype = wintypes.HWND
+    user32.IsIconic.argtypes = user32.SetForegroundWindow.argtypes = [wintypes.HWND]
+    user32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
+    already_running.mutex = kernel32.CreateMutexW(None, False, 'CubeCastStudio.running')  # Windows frees it when the app ends
+    if ctypes.get_last_error() != 183:  # ERROR_ALREADY_EXISTS
+        return False
+    hwnd = user32.FindWindowW(None, APP_NAME)
+    if hwnd:
+        if user32.IsIconic(hwnd):
+            user32.ShowWindow(hwnd, 9)  # SW_RESTORE
+        user32.SetForegroundWindow(hwnd)
+    return True
 
 
 class Api:
@@ -58,6 +83,8 @@ class Api:
 
 
 def main():
+    if already_running():
+        return
     data_dir = os.path.join(os.environ.get('APPDATA', os.path.expanduser('~')), 'CubeCastStudio')
     os.makedirs(data_dir, exist_ok=True)
     webview.settings['ALLOW_DOWNLOADS'] = True  # "save .json", screenshots, emotes
