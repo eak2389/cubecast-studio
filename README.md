@@ -13,7 +13,7 @@ Turn a Minecraft skin into a 3D VTuber avatar that follows your face through a w
 - **Ears and tails:** cat, fox, wolf, bunny, bear, with spring physics
 - **Figura / Blockbench models** (`.bbmodel`): Head/Body/Arm/Leg groups follow tracking automatically
   - Hair, braid and tail physics: reads Figura's Swinging Physics script (`swingBody` / `swingOnHead`) from the avatar's `.lua` files so they swing like in-game, or uses the built-in "soft chain" that stays out of the body
-- **OBS:** stage mode hides the menus; green, transparent or image background, or a Browser Source with `?stage=1`
+- **OBS:** stage mode hides the menus; green, transparent or image background, or a Browser Source with `?stage=1`. OBS keeps its own settings, so open your skin or avatar file once inside the source: right-click it → **Interact**, then press `Esc`
 - **Export:** Twitch-size emotes, full-body renders, 1920×1080 thumbnails
 - **Hotkeys while gaming** (Windows app): hotkeys with Ctrl or Alt work even when a game has focus, and the game doesn't receive them; "Use gaming hotkeys" turns the whole set into Ctrl+Alt+… in one click
 - **Language:** English or Thai (TH / EN switch at the top of the side panel)
@@ -69,7 +69,20 @@ The result is `desktop\dist\CubeCast Studio.exe`. The script downloads three.js 
 |---|---|
 | `index.html` | The whole app (three.js r170 + MediaPipe Tasks Vision 0.10.14) |
 | `desktop/main.py` | Opens the app in its own window with pywebview (Edge WebView2) |
+| `desktop/hotkeys.py` | Hotkeys that work while a game has focus (Windows `RegisterHotKey`) |
 | `desktop/build.py` | Packs everything into an `.exe` with PyInstaller |
+| `examples/` | The template model to start your own from |
+| `tools/make_cubecast_template.py` | Writes that template |
+| `checks/` | Checks that run inside the page |
+
+## Checking a change
+
+```powershell
+python checks/run.py
+python -m unittest desktop.test_hotkeys desktop.test_build tools.test_make_cubecast_template
+```
+
+The first line runs every page check in a hidden Edge window with an empty profile (about a minute and a half; needs an internet connection). Add part of a file name to run only that one: `python checks/run.py robust`.
 
 ## License
 

@@ -42,6 +42,8 @@ Sizes: S = small, M = medium, L = large.
 
 ## Housekeeping (any time)
 
-- Camera/mic permission hook in `desktop/main.py` fails to install, so the app asks for camera access on every launch (pre-existing).
 - Deferred minor findings from the two code reviews (first review: 5; global hotkeys: 4).
 - Build the full `.exe` and try global hotkeys in a real game (including one running as admin or with anti-cheat).
+- With performance mode (item 3): the tail kick and the drift back to centre when the face is lost are per frame, not per second, so they change with the frame rate.
+- Warn when two actions get the same hotkey.
+- Remember the recentered pose between launches.
