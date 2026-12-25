@@ -179,6 +179,35 @@ input[type=color]{width:38px;height:28px;border:1px solid var(--line2);border-ra
 .legend{display:flex;flex-wrap:wrap;gap:6px}
 .legend button{display:flex;align-items:center;gap:6px;font-size:12.5px;padding:5px 9px}
 .legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+/* the character library */
+.libhead{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.libhead h3{flex:1;margin:0;font-size:17px;font-weight:500}
+.libhead .icon{width:36px;height:34px;padding:0;display:grid;place-items:center}
+.libhead .seg button{padding:5px 9px}
+#charFind{width:100%;margin-bottom:8px}
+#charCards{display:contents}
+#charGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}
+#charEditor{grid-column:1/-1;margin:0}
+.char{position:relative;min-width:0}
+.char .use{width:100%;display:flex;flex-direction:column;align-items:center;padding:0 0 7px;border:2px solid transparent;border-radius:12px;overflow:hidden;background:var(--panel)}
+.char .use:hover{background:var(--panel2);border-color:var(--line2)}
+.char.on .use{border-color:var(--acc);background:var(--acc-soft)}
+.char .pic{width:100%;height:112px;display:grid;place-items:center;color:var(--line2);overflow:hidden}
+.char .pic img{height:124px;width:124px;display:block}
+.char .cap{width:100%;padding:0 6px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+.char small{color:var(--mute);font-size:11.5px;line-height:1.3}
+.char.on small{color:var(--acc-text);font-weight:600}
+.char .corner{position:absolute;top:5px;width:28px;height:28px;padding:0;display:grid;place-items:center;border-color:transparent;background:transparent;box-shadow:none;color:var(--mute);opacity:.45}
+.char:hover .corner,.char .corner:focus-visible,.char .corner[aria-expanded=true]{opacity:1}
+.char .corner:hover{background:var(--panel3);color:var(--text)}
+.char .more{left:5px}.char .star{right:5px}
+.char .star.on{opacity:1;color:var(--warm)}.char .star.on .i{fill:currentColor}
+#charGrid.list{grid-template-columns:1fr;gap:5px}
+.list .char .use{flex-direction:row;gap:10px;padding:3px 78px 3px 6px}
+.list .char .pic{width:44px;height:44px;flex:none}.list .char .pic img{width:52px;height:52px}
+.list .char .cap{text-align:left;padding:0;flex:1}
+.openchar{position:sticky;bottom:0;background:var(--bg);padding:8px 0;z-index:2}
+.list .char .corner{top:11px}.list .char .more{left:auto;right:36px}
 /* a list with the editor of the chosen line right under that line */
 .pick{display:flex;flex-direction:column;gap:6px}
 .exlist{display:flex;flex-direction:column;gap:6px}
@@ -239,7 +268,7 @@ html:has(body.stage-mode.bg-transparent){background:transparent}
 </script>
 </head>
 <body data-page="live">
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></symbol><symbol id="i-follow" viewBox="0 0 24 24"><path d="M15 10.5 21 7v10l-6-3.5z"/><rect x="3" y="6" width="12" height="12" rx="2.5"/></symbol><symbol id="i-cam" viewBox="0 0 24 24"><path d="M15 10.5 21 7v10l-6-3.5z"/><rect x="3" y="6" width="12" height="12" rx="2.5"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M9.5 20.5V14h5v6.5"/></symbol><symbol id="i-radio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 19.1a10 10 0 0 1 0-14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></symbol><symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol><symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18h2"/></symbol><symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-box" viewBox="0 0 24 24"><path d="M12 3 4 7.5v9l8 4.5 8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></symbol></defs></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></symbol><symbol id="i-follow" viewBox="0 0 24 24"><path d="M15 10.5 21 7v10l-6-3.5z"/><rect x="3" y="6" width="12" height="12" rx="2.5"/></symbol><symbol id="i-cam" viewBox="0 0 24 24"><path d="M15 10.5 21 7v10l-6-3.5z"/><rect x="3" y="6" width="12" height="12" rx="2.5"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M9.5 20.5V14h5v6.5"/></symbol><symbol id="i-radio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 19.1a10 10 0 0 1 0-14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></symbol><symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol><symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18h2"/></symbol><symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol><symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/></symbol><symbol id="i-dots" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.5"/></symbol><symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1"/></symbol><symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-box" viewBox="0 0 24 24"><path d="M12 3 4 7.5v9l8 4.5 8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></symbol></defs></svg>
 <div id="app">
 <main>
   <div id="stage"></div>
@@ -286,6 +315,7 @@ html:has(body.stage-mode.bg-transparent){background:transparent}
       <button data-group="app"><svg class="i" aria-hidden="true"><use href="#i-sliders"/></svg>Settings</button>
     </nav>
     <nav class="tabs">
+      <button data-tab="lib" data-in="me">Library</button>
       <button data-tab="skin" data-in="me">Skin</button>
       <button data-tab="model" data-in="me">3D model</button>
       <button data-tab="face" data-in="me">Eyes/mouth</button>
@@ -306,6 +336,28 @@ html:has(body.stage-mode.bg-transparent){background:transparent}
       <button data-tab="export" data-in="app">Save</button>
     </nav>
     <div class="panes scroll">
+  <section class="tab" id="tab-lib">
+    <div class="libhead"><h3>Recent</h3><button class="icon" id="btnCharFind" title="Find a character"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg></button><div class="seg"><button data-charview="grid" title="Cards"><svg class="i" aria-hidden="true"><use href="#i-grid"/></svg></button><button data-charview="list" title="List"><svg class="i" aria-hidden="true"><use href="#i-list"/></svg></button></div></div>
+    <input type="search" id="charFind" placeholder="Find a character…" aria-label="Find a character…" autocomplete="off" hidden>
+    <p class="hint" id="charEmpty">Nothing here yet. Open a skin or a 3D model: it stays here with everything you set for it.</p>
+    <p class="hint" id="charNone" hidden>No character by that name</p>
+    <div id="charGrid"><div id="charCards"></div>
+      <div class="card" id="charEditor" hidden>
+        <div class="row"><label>Name</label><input type="text" id="charName" maxlength="60" style="width:190px"></div>
+        <div class="row"><label>Hotkey</label><span id="charKey"></span></div>
+        <div class="grid3"><button id="btnCharCopy">Duplicate</button><button id="btnCharSave">Save as a file</button><button id="btnCharDel" class="danger">Delete</button></div>
+        <p class="hint" id="charDelNote">The one in use can't be deleted. Switch to another first.</p>
+      </div>
+    </div>
+    <div class="row openchar"><button id="btnOpenChar" class="primary" style="flex:1">Open a character…</button></div>
+    <input type="file" id="charFiles" accept=".png,.bbmodel,.lua,.json" multiple hidden>
+    <p class="hint">A skin (.png), a 3D model (.bbmodel) or an avatar file (.json). Each keeps its own expressions, items, outfits, effects and ears. Camera, scene and light are shared.</p>
+    <details class="adv"><summary>Back up the library</summary>
+      <p class="hint">The library is stored on this computer only. Save it as one file now and then; “Open a character…” reads it again.</p>
+      <div class="row"><button id="btnBackup" style="flex:1">Save the whole library</button></div>
+    </details>
+  </section>
+
   <section class="tab" id="tab-skin">
     <h3>Skin file</h3>
     <div class="drop" id="skinDrop"><b>Open a skin PNG</b><br>or drop a file anywhere<br><span style="font-size:12px">Supports 64×64, 64×32 (legacy) and HD 128–2048</span></div>
@@ -738,7 +790,7 @@ html:has(body.stage-mode.bg-transparent){background:transparent}
 
   <section class="tab" id="tab-export">
     <h3>Avatar file</h3>
-    <p class="hint" style="margin-top:0">Keeps the skin, face map, expressions, ears/tail and hotkeys in one file. Settings already save automatically; use this for backups or moving to another computer.</p>
+    <p class="hint" style="margin-top:0">The character in use with its 3D model, expressions, items, outfits and ears in one file. Opening one adds it to the library. Settings already save automatically.</p>
     <div class="grid2"><button id="btnSaveAvatar">Save .json</button><button id="btnLoadAvatar">Open .json</button></div>
     <input type="file" id="avatarFile" accept=".json,application/json" hidden>
     <h3>Emotes</h3>
@@ -813,8 +865,9 @@ const PERF = {
   balanced: { fpsCap: 60, faceRate: 20, armsRate: 15, renderScale: 1 },
   light: { fpsCap: 30, faceRate: 15, armsRate: 15, renderScale: .75 },
 };
-const PERF_KEYS = Object.keys(PERF.balanced), COMPUTER_KEYS = [...PERF_KEYS, 'swingOn', 'trackOn', 'vcamSize', 'remote', 'camId', 'micId', 'camWanted', 'micWanted', 'autoDevices', 'theme', 'centre', 'guideDone']; // these belong to the computer, not to the avatar: left out of avatar files
+const PERF_KEYS = Object.keys(PERF.balanced), COMPUTER_KEYS = [...PERF_KEYS, 'swingOn', 'trackOn', 'vcamSize', 'remote', 'camId', 'micId', 'camWanted', 'micWanted', 'autoDevices', 'theme', 'centre', 'guideDone', 'chars', 'charId', 'charView']; // these belong to the computer, not to the avatar: left out of avatar files
 const DEFAULTS = {
+  chars: [], charId: null, charView: 'grid', skinName: '', // the library: [{ id, name, key, star, used, files }]; charId: the one in use; skinName: file name of the skin
   skin: null, model: 'auto', layerMode: 'flat', faceMap: null,
   mouthColor: '#3a1c24', lidAuto: true, lidColor: '#d9a27e', talkSkin: null, blinkSkin: null, talkScope: 'face', figuraMode: 'combine', figuraHideSkin: {}, figuraFlip: false, figuraRoles: {},
   figuraPhys: {}, figuraOffsets: {}, ccItems: {}, figPhysOn: true, figPhysCollide: true, figPhysSoft: true, figPhysTip: .4, figPhysIdle: .7, figPhysStiff: 1, figPhysInertia: 1, figPhysGravity: .8, figPhysEngine: 'script',
@@ -859,6 +912,38 @@ const state = loadState();
 /* ============================ LANGUAGE ============================ */
 // The page is written in English; Thai comes from this table, keyed by the English text ({0} = a value filled in).
 const TH = {
+  "Library": "คลัง",
+  "Recent": "ใช้ล่าสุด",
+  "Find a character": "ค้นหาตัวละคร",
+  "Find a character…": "ค้นหาตัวละคร…",
+  "Cards": "แบบการ์ด",
+  "List": "แบบรายการ",
+  "Nothing here yet. Open a skin or a 3D model: it stays here with everything you set for it.": "ยังไม่มีตัวละคร เปิดสกินหรือโมเดล 3D แล้วตัวนั้นจะอยู่ตรงนี้ พร้อมทุกอย่างที่คุณตั้งไว้",
+  "No character by that name": "ไม่เจอตัวละครชื่อนี้",
+  "Duplicate": "ทำสำเนา",
+  "Save as a file": "บันทึกเป็นไฟล์",
+  "The one in use can't be deleted. Switch to another first.": "ตัวที่ใช้อยู่ลบไม่ได้ สลับไปตัวอื่นก่อน",
+  "Open a character…": "เปิดตัวละคร…",
+  "A skin (.png), a 3D model (.bbmodel) or an avatar file (.json). Each keeps its own expressions, items, outfits, effects and ears. Camera, scene and light are shared.": "เปิดได้ทั้งสกิน (.png) โมเดล 3D (.bbmodel) และไฟล์อวาตาร์ (.json) แต่ละตัวมีอารมณ์ ไอเทม ชุด เอฟเฟกต์ และหูหางของตัวเอง ส่วนกล้อง ฉาก และแสงใช้ร่วมกัน",
+  "Back up the library": "สำรองคลัง",
+  "The library is stored on this computer only. Save it as one file now and then; “Open a character…” reads it again.": "คลังเก็บอยู่ในเครื่องนี้เท่านั้น บันทึกเป็นไฟล์เก็บไว้บ้าง แล้วเปิดกลับมาได้ด้วยปุ่ม “เปิดตัวละคร…”",
+  "Save the whole library": "บันทึกทั้งคลัง",
+  "The character in use with its 3D model, expressions, items, outfits and ears in one file. Opening one adds it to the library. Settings already save automatically.": "ตัวที่ใช้อยู่พร้อมโมเดล 3D อารมณ์ ไอเทม ชุด และหูหาง รวมในไฟล์เดียว เปิดไฟล์แล้วจะเพิ่มเข้าคลัง ส่วนการตั้งค่าบันทึกเองอยู่แล้ว",
+  "Characters": "ตัวละคร",
+  "Today": "วันนี้",
+  "Yesterday": "เมื่อวาน",
+  "{0} days ago": "{0} วันก่อน",
+  "Name, copy, delete …": "ชื่อ ทำสำเนา ลบ …",
+  "Keep on top": "ปักไว้บนสุด",
+  "{0} copy": "{0} สำเนา",
+  "My character": "ตัวละครของฉัน",
+  "No room left to store “{0}”, so nothing was changed. Delete a character you no longer need.": "พื้นที่ไม่พอเก็บ “{0}” จึงยังไม่ได้เปลี่ยนอะไร ลองลบตัวละครที่ไม่ใช้แล้ว",
+  "No room left to store everything in that file.": "พื้นที่ไม่พอเก็บทุกอย่างในไฟล์นั้น",
+  "“{0}” could not be read from storage": "อ่าน “{0}” จากที่เก็บไม่ได้",
+  "Delete “{0}” with all its settings? This can't be undone.": "ลบ “{0}” พร้อมทุกอย่างที่ตั้งไว้เลยไหม ลบแล้วเอาคืนไม่ได้",
+  "{0} characters added": "เพิ่มแล้ว {0} ตัว",
+  "Opened “{0}”": "เปิด “{0}” แล้ว",
+  "Reset everything, including all characters in the library?": "รีเซ็ตทุกอย่างเลยไหม รวมถึงตัวละครทั้งหมดในคลัง",
   "Clear all hotkeys": "ล้างปุ่มลัดทั้งหมด",
   "Clear every hotkey, also those of expressions, items and effects?": "ล้างปุ่มลัดทุกปุ่มเลยไหม รวมถึงปุ่มของอารมณ์ ไอเทม และเอฟเฟกต์ด้วย",
   "So the avatar knows how you sit": "ให้ตัวละครรู้ว่าท่านั่งตรงของคุณเป็นแบบไหน",
@@ -1249,7 +1334,6 @@ const TH = {
   "Inside of mouth": "สีในปาก",
   "Items": "ไอเทม",
   "Items in the model (groups named Item…) start hidden. Tick one to show it.": "ไอเทมในโมเดล (กลุ่มที่ชื่อขึ้นต้นด้วย Item…) ซ่อนอยู่ตอนเริ่ม ติ๊กเพื่อแสดง",
-  "Keeps the skin, face map, expressions, ears/tail and hotkeys in one file. Settings already save automatically; use this for backups or moving to another computer.": "เก็บสกิน แผนที่ใบหน้า อารมณ์ หู/หาง และปุ่มลัดไว้ในไฟล์เดียว (การตั้งค่าบันทึกอัตโนมัติอยู่แล้ว ใช้ไฟล์นี้ไว้สำรองหรือย้ายเครื่อง)",
   "Language": "ภาษา",
   "Left arm": "แขนซ้าย",
   "Left leg": "ขาซ้าย",
@@ -1325,7 +1409,6 @@ const TH = {
   "Replace the skin": "แทนสกินทั้งหมด",
   "Reset": "รีเซ็ต",
   "Reset all settings": "รีเซ็ตการตั้งค่าทั้งหมด",
-  "Reset all settings, including your skin, expressions and 3D model?": "รีเซ็ตการตั้งค่าทั้งหมด รวมถึงสกิน อารมณ์ และโมเดล 3D?",
   "Reset which groups swing": "คืนค่าการเลือกกลุ่มที่แกว่ง",
   "Right arm": "แขนขวา",
   "Right leg": "ขาขวา",
@@ -2736,10 +2819,10 @@ function showFace(A, F, t, dt) { // dt null: only the pose, without a step of th
   driveFigura(A, F, mouthState, dt);
 }
 function drawFrame(now, minimised = false) {
-  if (!minimised && !drawPace(now, state.fpsCap)) return;
+  if (!minimised && !drawPace(now, state.fpsCap) || switching && now - switching < 4000) return; // while characters change, the last picture stays
   const dt = Math.min(.05, (now - tPrev) / 1000); tPrev = now; const t = now / 1000;
   const steps = Math.max(1, Math.ceil(dt / SPRING_STEP - 1e-6)), h = dt / steps, hopSpeed = []; // hopSpeed: R.vy in each step
-  if (!minimised) stepTiles(now);
+  if (!minimised) { stepTiles(now); stepCharPic(now); }
   readMic(now, dt);
   let srcMouth = 0, blinkA = 1, blinkB = 1;
   const auto = state.autoBlink ? autoBlinkAmt(now) : 1;
@@ -3064,7 +3147,7 @@ async function setFigura(files, fresh) {
   if (fresh) try { await idb.set('figura', files); } catch { toast(t('Couldn\'t store the model: you\'ll need to open it again next time')); }
   return mine === figLoad;
 }
-async function loadFiguraFiles(list) {
+const loadFiguraFiles = (list, alone) => charWork(async () => { // alone: a character of its own
   const files = [];
   for (const f of list) {
     const n = f.name.toLowerCase();
@@ -3082,13 +3165,13 @@ async function loadFiguraFiles(list) {
     }
     toast(t('No .bbmodel file found')); return;
   }
-  if (!await setFigura(files, true)) return;
+  if (!await openModel(files, alone)) return;
   if (figura.cc?.missing.length) { // for EyeClosed and MouthOpen the app has a fallback: say which
     const m = figura.cc.missing, notes = [m.some(n => /\/EyeClosed$/.test(n)) && t('Without EyeClosed, the open eye is shown instead while blinking.'), m.some(n => /\/MouthOpen$/.test(n)) && t('Without MouthOpen, MouthOpenSmall (or else MouthClosed) is shown instead while talking.')].filter(Boolean);
     toast([t('CubeCast model loaded, but these groups are missing: {0}.', m.join(', ')), ...notes].join(' '), 7000 + notes.length * 2000);
   }
   else toast(t(figura.cc ? 'CubeCast model loaded ({0} groups)' : 'Model loaded ({0} groups)', figura.parts.length));
-}
+});
 const figRole = p => state.figuraRoles?.[p.path] ?? p.auto;
 // the Item… groups that are not inside another item: those are the ones shown/hidden (a group inside an item follows it)
 const ccTopItems = () => { const all = figura?.cc?.items || []; return all.filter(p => { for (let q = p.parentPart; q; q = q.parentPart) if (all.includes(q)) return false; return true; }); };
@@ -3824,9 +3907,9 @@ $('#find').onkeydown = e => { if (e.key === 'Enter') $('#findList button')?.clic
 document.addEventListener('pointerdown', e => { if (!e.target.closest('.find')) $('#findList').hidden = true; });
 
 /* ---- live buttons: the same ones the phone remote has ---- */
-const EDIT_TAB = { expr: 'expr', react: 'keys', gest: 'gest', fx: 'fx', items: 'items', outfits: 'items', shots: 'shots' };
+const EDIT_TAB = { expr: 'expr', react: 'keys', gest: 'gest', fx: 'fx', items: 'items', chars: 'lib', outfits: 'items', shots: 'shots' };
 const hasPicture = id => !/^(a:(?!g[A-Z]|view|shot)|c:)/.test(id); // hop, nod, the model's own items …: a word says it better
-const pressKey = id => { const n = id.slice(2); return id[0] === 'a' ? state.hotkeys[n] : id[0] === 'c' ? state.ccKeys.find(k => k.name === n)?.key : { x: state.expressions, g: state.gestures, f: state.effects, i: state.items, o: state.outfits }[id[0]].find(x => x.id === n)?.key; };
+const pressKey = id => { const n = id.slice(2); return id[0] === 'a' ? state.hotkeys[n] : id[0] === 'c' ? state.ccKeys.find(k => k.name === n)?.key : { x: state.expressions, g: state.gestures, f: state.effects, i: state.items, o: state.outfits, h: state.chars }[id[0]].find(x => x.id === n)?.key; };
 const liveOpen = () => document.body.dataset.page === 'live' && !document.body.classList.contains('stage-mode') && !document.hidden;
 let liveShape = '';
 function refreshLive() { // several times a second and after each press; the buttons are only made again when one was added, renamed …
@@ -3877,7 +3960,7 @@ function pictureOf(id, avatarIs) { // everything the picture depends on
   const n = id.slice(2);
   if (id[0] === 'x') { const { name, key, mode, ...looks } = exprById(n); return avatarIs + JSON.stringify(looks); }
   if (id[0] === 'g' || id[0] === 'a') return avatarIs + (/^(view|shot)/.test(n) ? JSON.stringify(viewById(n)) : '');
-  return id;
+  return id[0] === 'h' ? id + (picTurn[n] || 0) : id;
 }
 function staleTiles() { const is = avatarNow(); return $$('.tile[data-press]').map(b => b.dataset.press).filter(id => tilePics.get(id)?.of !== pictureOf(id, is)); }
 function hangPicture(id, canvas) { const at = $(`.tile[data-press="${CSS.escape(id)}"] .pic`); if (at && canvas) at.replaceChildren(canvas); }
@@ -3886,10 +3969,10 @@ function stepTiles(now) {
   tileNext = now + TILE_GAP; const g = renderer.domElement; if (g.width < TILE || g.height < TILE) return;
   const id = staleTiles().find(x => tileLooks.get(x) !== 'wait'); if (!id) { tileNext = now + 300; return; }
   const kind = id[0], n = id.slice(2);
-  if ('ifo'.includes(kind) && !tileLooks.has(id)) { tileLooks.set(id, 'wait'); tileLook(kind, n).catch(() => null).then(look => tileLooks.set(id, look)); return; }
+  if ('ifoh'.includes(kind) && !tileLooks.has(id)) { tileLooks.set(id, 'wait'); tileLook(kind, n).catch(() => null).then(look => tileLooks.set(id, look)); return; }
   const c = document.createElement('canvas'); c.width = c.height = TILE; const x = c.getContext('2d'); let ok = true;
   try {
-    if (kind === 'o') { const img = tileLooks.get(id); ok = !!img; if (img) { x.imageSmoothingEnabled = img.width > 60; x.drawImage(img, 0, 0, TILE, TILE); } }
+    if (kind === 'o' || kind === 'h') { const img = tileLooks.get(id); ok = !!img; if (img) { x.imageSmoothingEnabled = img.width > 60; x.drawImage(img, 0, 0, TILE, TILE); } }
     else if (kind === 'i' || kind === 'f') { ok = !!tileLooks.get(id); if (ok) shootThing(tileLooks.get(id), x); }
     else shootAvatar(kind, n, x);
   } catch (e) { ok = false; console.warn('no picture for', id, e); }
@@ -3905,13 +3988,14 @@ function shoot(what, x) {
 function aim(pos, target, fov = 30) { tileCam.fov = fov; tileCam.updateProjectionMatrix(); tileCam.position.set(...pos); tileCam.lookAt(...target); tileCam.updateMatrixWorld(); }
 function shootAvatar(kind, n, x) { // poses the avatar, takes the picture, and puts everything the next frame builds on back
   const A = avatar, pose = takePose(A), { turn } = A, face = { ...S }, move = { ...R }, scales = [A.hop, A.torso].map(o => [o, o.scale.clone()]);
-  const hidden = [stageSet, fxRoot, A.shadow, ...Object.values(A.anchors)].filter(o => o?.visible); hidden.forEach(o => { o.visible = false; });
+  const hidden = [stageSet, fxRoot, A.shadow, ...(kind === 'h' ? [] : Object.values(A.anchors))].filter(o => o?.visible); hidden.forEach(o => { o.visible = false; });
   try {
     Object.assign(S, { gazeX: 0, gazeY: 0, browA: 0, browB: 0 }); Object.assign(R, { y: 0, tilt: 0, nod: 0 }); A.turn = { yaw: 0, pitch: 0, roll: 0 };
     for (const o of poseNodes(A)) { o.position.copy(o.userData.home || _gu.set(0, 0, 0)); o.rotation.set(0, 0, 0); } for (const [o] of scales) o.scale.set(1, 1, 1);
     A.rArm.rotation.z = -.07; A.lArm.rotation.z = .07; for (const [, limb] of EMOTE_LIMBS) setBend(limb, 0);
     const F = { eyeA: 1, eyeB: 1, mouth: 0, mouthForced: true, face: 'none', auto: false, vowel: null, pitch: 0, roll: 0, fx: { blush: false, tears: false, sweat: false, anger: false, earsDown: false } };
-    if (kind === 'x') { addExpr(F, exprById(n)); A.head.rotation.set(clamp(F.pitch, -.7, .8), 0, clamp(F.roll, -.6, .6)); aim([0, 27, 23.5], [0, 26.9, 0]); }
+    if (kind === 'h') aim([36, 31, 64], [0, 16.4, 0]);
+    else if (kind === 'x') { addExpr(F, exprById(n)); A.head.rotation.set(clamp(F.pitch, -.7, .8), 0, clamp(F.roll, -.6, .6)); aim([0, 27, 23.5], [0, 26.9, 0]); }
     else if (/^(view|shot)/.test(n)) { const v = viewById(n); aim(v.pos, v.target, camera.fov); }
     else { const E = gestures[n]; if (!E) throw new Error('file missing'); emotePose(A, E, TILE_TICK[n] ?? E.end / 2); aim([0, 25, 62], [0, n === 'gCheer' ? 25.5 : 23, 0]); }
     setLight(LIGHTS.studio, 1, 35); showFace(A, F, 0, null); shoot(scene, x);
@@ -3921,7 +4005,7 @@ function shootAvatar(kind, n, x) { // poses the avatar, takes the picture, and p
   }
 }
 async function tileLook(kind, n) {
-  if (kind === 'o') return assets[n]?.thumb ? loadImage(assets[n].thumb) : null;
+  if (kind === 'o' || kind === 'h') { const pic = kind === 'o' ? assets[n]?.thumb : charPics[n]; return pic ? loadImage(pic) : null; }
   const from = kind === 'i' ? n : 'fx:' + n; if (!looks.has(from)) looks.set(from, kind === 'i' ? itemLook(state.items.find(i => i.id === n)) : fxLook(n));
   const look = await looks.get(from), hand = kind === 'i' && /Hand$/.test(state.items.find(i => i.id === n)?.slot);
   if (kind === 'i') { const o = look.object.clone(); o.rotation.y = look.picture ? 0 : hand ? -1.1 : -.45; if (hand && !look.picture) o.rotation.x = .3; return o; }
@@ -3971,7 +4055,7 @@ $('#figuraMode').onchange = e => { state.figuraMode = e.target.value; delete sta
 $$('[data-hide]').forEach(cb => cb.onchange = () => { state.figuraHideSkin = { ...(state.figuraHideSkin || {}), [cb.dataset.hide]: cb.checked }; save(); attachFigura(); });
 for (const [id, limbs] of [['bendArms', ['rArm', 'lArm']], ['bendLegs', ['rLeg', 'lLeg']]]) $('#' + id).oninput = e => { const d = +e.target.value; limbs.forEach(l => setBend(l, d)); e.target.nextElementSibling.textContent = d; };
 $('#figuraFlip').onchange = e => { state.figuraFlip = e.target.checked; save(); attachFigura(); };
-$('#btnFigRemove').onclick = async () => { figLoad++; disposeFigura(); state.figuraRoles = {}; restoreModeBeforeCC(); save(); try { await idb.del('figura'); } catch {} attachFigura(); renderFiguraUI(); };
+$('#btnFigRemove').onclick = () => charWork(async () => { const sample = !ownSkin(); if (sample) await putAway(); await dropModel(); save(); attachFigura(); renderFiguraUI(); if (sample) leaveChar(); }); // without its model nothing of the character would be left: it stays whole in the library
 let talkTarget = 'talkSkin';
 $('#btnTalkSkin').onclick = () => { talkTarget = 'talkSkin'; $('#talkFile').click(); };
 $('#btnBlinkSkin').onclick = () => { talkTarget = 'blinkSkin'; $('#talkFile').click(); };
@@ -4045,10 +4129,9 @@ $('#bgFile').onchange = async e => { const f = e.target.files[0]; if (!f) return
 function fileToDataURL(f) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); }); }
 $('#skinDrop').onclick = () => $('#skinFile').click();
 $('#skinFile').onchange = async e => { const f = e.target.files[0]; if (f) await loadSkinFile(f); e.target.value = ''; };
-async function loadSkinFile(f) { if (await setSkin(await fileToDataURL(f), { resetFace: true })) toast(t('Skin loaded: {0}', f.name)); }
-$('#btnDefaultSkin').onclick = () => setSkin(makeDefaultSkin(), { resetFace: true });
+$('#btnDefaultSkin').onclick = () => charWork(async () => { if (!figura) await putAway(); state.skinName = ''; await setSkin(sampleSkin(), { resetFace: true }); if (!figura) leaveChar(); });
 // left out: what belongs to this computer, the 3D scene, and your own gestures (their files are often made by others)
-function avatarData() { const { view, gestures, scene: room, ...rest } = state; for (const k of COMPUTER_KEYS) delete rest[k]; return { ...rest, assets: Object.fromEntries(assetIds().map(id => [id, assets[id]])) }; }
+function avatarData() { const { view, gestures, scene: room, ...rest } = state; for (const k of COMPUTER_KEYS) delete rest[k]; return { ...rest, model3d: figura?.files || null, assets: Object.fromEntries(assetIds().map(id => [id, assets[id]])) }; }
 $('#btnSaveAvatar').onclick = () => download(new Blob([JSON.stringify(avatarData())], { type: 'application/json' }), 'avatar.cubecast.json');
 $('#btnLoadAvatar').onclick = () => $('#avatarFile').click();
 $('#avatarFile').onchange = async e => { const f = e.target.files[0]; if (f) await loadAvatarFile(f); e.target.value = ''; };
@@ -4080,7 +4163,7 @@ function readAvatarData(data) {
   }) : DEFAULT_EXPRS();
   next.hotkeys = { ...DEFAULT_HOTKEYS, ...Object.fromEntries(Object.entries(isObj(data.hotkeys) ? data.hotkeys : {}).filter(([a, k]) => Object.hasOwn(DEFAULT_HOTKEYS, a) && combo(k))) };
   for (const k of OWN_LISTS) if (Array.isArray(data[k])) next[k] = CLEAN[k](data[k]);
-  next.assets = cleanAssets(data.assets); if (data.keysAreOwn !== true) dropBuiltInKeys(next);
+  next.assets = cleanAssets(data.assets); next.model3d = cleanFiles(data.model3d); if (data.star === true) next.star = true; if (data.keysAreOwn !== true) dropBuiltInKeys(next);
   return dropWideMouth(next);
 }
 // The user's own lists in an avatar file: whatever isn't as expected falls back to the default or is left out.
@@ -4100,6 +4183,7 @@ const CLEAN = {
   },
   ccKeys: list => list.filter(k => plain(k) && typeof k.name === 'string').map(k => ({ name: str(k.name), key: cleanKey(k.key) })),
 };
+function cleanFiles(list) { const got = (Array.isArray(list) ? list : []).filter(f => plain(f) && ['bbmodel', 'png', 'lua'].includes(f.kind) && typeof f.data === 'string').map(f => ({ name: str(f.name, 'file'), kind: f.kind, data: f.data })); return got.some(f => f.kind === 'bbmodel') ? got : null; }
 function cleanAssets(all) {
   const img = v => typeof v === 'string' && /^data:image\/[\w+.-]+;base64,/.test(v), imgOr = v => img(v) ? v : null, out = {};
   const pngs = v => (Array.isArray(v) ? v : []).filter(p => plain(p) && img(p.dataURL)).map(p => ({ name: str(p.name), dataURL: p.dataURL }));
@@ -4108,20 +4192,14 @@ function cleanAssets(all) {
     if (a.type === 'png' && img(a.data)) out[id] = { type: 'png', data: a.data };
     else if (a.type === 'bbmodel' && typeof a.data === 'string') out[id] = { type: 'bbmodel', data: a.data, pngs: pngs(a.pngs) };
     else if (a.type === 'sound' && typeof a.data === 'string' && /^data:(audio|video|application)\/[\w+.-]+;base64,/.test(a.data)) out[id] = { type: 'sound', data: a.data, name: str(a.name) };
-    else if (a.type === 'outfit') out[id] = { type: 'outfit', skin: imgOr(a.skin), talkSkin: imgOr(a.talkSkin), blinkSkin: imgOr(a.blinkSkin), thumb: imgOr(a.thumb), files: Array.isArray(a.files) ? a.files.filter(f => plain(f) && ['bbmodel', 'png', 'lua'].includes(f.kind) && typeof f.data === 'string').map(f => ({ name: str(f.name), kind: f.kind, data: f.data })) : null };
+    else if (a.type === 'outfit') out[id] = { type: 'outfit', skin: imgOr(a.skin), talkSkin: imgOr(a.talkSkin), blinkSkin: imgOr(a.blinkSkin), thumb: imgOr(a.thumb), files: cleanFiles(a.files) };
   }
   return out;
 }
-async function loadAvatarFile(f) {
-  let next = null; try { next = readAvatarData(JSON.parse(await f.text())); } catch {}
-  if (!next) { toast(t('That avatar file isn\'t valid')); return; }
-  const { assets: files, ...settings } = next; for (const [id, a] of Object.entries(files)) await storeAsset(id, a);
-  Object.assign(state, settings); await saveNow(); location.reload();
-}
 $('#btnReset').onclick = async () => {
-  if (!confirm(t('Reset all settings, including your skin, expressions and 3D model?'))) return;
+  if (!confirm(t('Reset everything, including all characters in the library?'))) return;
   clearTimeout(saveTimer); localStorage.removeItem(LS_KEY);
-  try { await idb.del('blobs'); await idb.del('figura'); await idb.del('gestures'); for (const id of Object.keys(assets)) await idb.del('asset:' + id); await idb.del('assetIds'); await idb.del('scene'); } catch (e) { console.warn('reset: IndexedDB not cleared', e); }
+  try { await idb.del('blobs'); await idb.del('figura'); await idb.del('gestures'); for (const id of Object.keys(assets)) await idb.del('asset:' + id); await idb.del('assetIds'); await idb.del('scene'); await idb.del('charPics'); for (const c of state.chars) await idb.del('char:' + c.id); localStorage.removeItem(SWITCHING); } catch (e) { console.warn('reset: IndexedDB not cleared', e); }
   location.reload();
 };
 // drag & drop anywhere
@@ -4150,7 +4228,7 @@ function renderExprList() {
   });
   refreshExprUI();
 }
-function renderOwnLists() { renderGestureList(); renderItems(); renderOutfits(); renderEffects(); renderModelItems(); }
+function renderOwnLists() { renderChars(); renderGestureList(); renderItems(); renderOutfits(); renderEffects(); renderModelItems(); }
 // ---- gestures ----
 function renderGestureList() {
   $('#gestureList').innerHTML = state.gestures.map((g, i) => `<div class="exitem"><input type="text" maxlength="60" value="${esc(g.name)}" data-gname="${i}" aria-label="${esc(t('Name'))}" style="flex:1;min-width:0"><button data-gkey="${i}" title="${esc(t('Hotkey'))}" style="min-width:52px">${g.key ? esc(keyLabel(g.key)) + globalBadge(g.key) : '—'}</button><label class="physbox" title="${esc(t('Play it while I am still'))}"><input type="checkbox" data-gidle="${i}"${g.idle ? ' checked' : ''}>💤</label><button data-gplay="${esc(g.id)}" title="${esc(t('Play / stop'))}">▶</button><button class="danger" data-gdel="${i}" title="${esc(t('Delete'))}">✕</button></div>`).join('');
@@ -4357,10 +4435,11 @@ async function storeAsset(id, a) {
   assets[id] = a;
   try { await idb.set('asset:' + id, a); await idb.set('assetIds', Object.keys(assets)); } catch { toast(t('Couldn\'t store that file: you\'ll need to add it again next time')); }
 }
-async function dropAsset(id) { if (!assets[id]) return; delete assets[id]; looks.delete(id); looks.delete('fx:' + id); soundBuffers.delete(id); try { await idb.del('asset:' + id); await idb.set('assetIds', Object.keys(assets)); } catch {} }
+const othersFile = id => state.chars.some(c => c.id !== state.charId && c.files?.includes(id));
+async function dropAsset(id) { if (!assets[id] || othersFile(id)) return; delete assets[id]; looks.delete(id); looks.delete('fx:' + id); soundBuffers.delete(id); try { await idb.del('asset:' + id); await idb.set('assetIds', Object.keys(assets)); } catch {} }
 async function loadAssets() {
   for (const id of await idb.get('assetIds') || []) { const a = await idb.get('asset:' + id); if (a) assets[id] = a; }
-  const used = new Set(assetIds()); for (const id of Object.keys(assets)) if (!used.has(id)) await dropAsset(id);
+  const used = new Set(assetIds()); for (const id of Object.keys(assets)) if (!used.has(id)) await dropAsset(id); // dropAsset leaves what another character uses
 }
 const missingFile = name => toast(t('The file of “{0}” is no longer stored here. Delete it and add it again.', name));
 
@@ -4540,12 +4619,12 @@ const fileList = (sel, fn) => { $(sel).onchange = async e => { const fs = [...e.
 
 /* ---------- rows with a name, a hotkey and buttons, shared by items, outfits and effects ---------- */
 const keyButton = (list, i, key) => `<button data-listkey="${list}:${i}" title="${esc(t('Hotkey'))}" style="min-width:52px">${key ? esc(keyLabel(key)) + globalBadge(key) : '—'}</button>`;
-const KEYED = { items: () => state.items, outfits: () => state.outfits, effects: () => state.effects };
-const RENDER = { items: () => renderItems(), outfits: () => renderOutfits(), effects: () => renderEffects() };
+const KEYED = { items: () => state.items, outfits: () => state.outfits, effects: () => state.effects, chars: () => state.chars };
+const RENDER = { items: () => renderItems(), outfits: () => renderOutfits(), effects: () => renderEffects(), chars: () => renderChars() };
 function wireKeys(box) { box.querySelectorAll('[data-listkey]').forEach(b => b.onclick = () => { const [list, i] = b.dataset.listkey.split(':'); startRecording(c => { KEYED[list]()[i].key = c; RENDER[list](); save(); }, b); }); }
 // everything of the user's own that has a hotkey, with what it does
 const ownKeys = () => [...state.gestures.map(g => [g, () => playGesture(g.id)]), ...state.items.map(i => [i, () => toggleItem(i.id)]), ...state.outfits.map(o => [o, () => wear(o.id)]),
-  ...state.effects.map(e => [e, () => playEffect(e.id)]), ...state.ccKeys.map(k => [k, () => toggleModelItem(k.name)])];
+  ...state.effects.map(e => [e, () => playEffect(e.id)]), ...state.ccKeys.map(k => [k, () => toggleModelItem(k.name)]), ...state.chars.map(c => [c, () => useChar(c.id)])];
 function toggleModelItem(name) { state.ccItems = { ...state.ccItems, [name]: !state.ccItems?.[name] }; save(); attachFigura(); renderFiguraUI(); }
 
 let selItem = 'headphones';
@@ -4603,6 +4682,166 @@ function renderOutfits() {
   $$('[data-outfitdel]').forEach(b => b.onclick = async () => { const id = b.dataset.outfitdel; state.outfits = state.outfits.filter(o => o.id !== id); save(); renderOutfits(); syncGlobalHotkeys(); await dropAsset(id); });
 }
 $('#btnSaveOutfit').onclick = saveOutfit;
+/* ============================ CHARACTER LIBRARY ============================ */
+// What is opened shows up here by itself, last used first. The character in use lives in the settings as always; its record in
+// IndexedDB (char:<id> = { set, before, files }) is written when another one takes its place.
+const CHAR_KEYS = [...OUTFIT_KEYS, 'physics', 'skin', 'talkSkin', 'blinkSkin', 'skinName', 'items', 'outfits', 'effects', 'ccKeys', 'expressions'];
+const SWITCHING = 'cubecast.switching'; // in localStorage while one character replaces another
+const charOf = id => state.chars.find(c => c.id === id), sampleSkin = () => updateStatusUI.defSkin ||= makeDefaultSkin(), ownSkin = () => !!state.skin && state.skin !== sampleSkin();
+const charList = () => [...state.chars].sort((a, b) => !!b.star - !!a.star || b.used - a.used);
+const baseName = n => str(n.split('/').pop().replace(/(\.cubecast)?\.[a-z]+$/i, '')) || '?';
+const modelName = files => { const n = files.find(f => f.kind === 'bbmodel').name; return n.includes('/') ? str(n.split('/')[0]) : baseName(n); };
+const SAYS_NOTHING = /^(model|skin|avatar|character|untitled|project|new|texture|download)?[\s_()-]*\d*$/i; // file names many characters share
+const sameName = (a, b) => !!a && a === b && !SAYS_NOTHING.test(b);
+let switching = 0; // since when, 0 = not now; the stage keeps its last picture meanwhile
+// one change of character, model or outfit after the other
+const charWork = fn => wearQueue = wearQueue.then(fn).catch(e => console.warn('character', e));
+
+async function putAway() { // stores the character in use as it is now; throws when there is no room, and nothing has changed then
+  const c = charOf(state.charId); if (!c) return; await freshCharPic();
+  try { await idb.set('char:' + c.id, { set: Object.fromEntries(CHAR_KEYS.map(k => [k, state[k]])), before: state.figuraModeBeforeCC, files: figura?.files || null }); }
+  catch (e) { toast(t('No room left to store “{0}”, so nothing was changed. Delete a character you no longer need.', c.name), 7000); throw e; }
+  c.files = assetIds();
+}
+const nextUse = () => Math.max(Date.now(), ...state.chars.map(c => c.used + 1));
+function startChar(name) { const id = newId(); state.chars = [...state.chars, { id, name, key: '', star: false, used: nextUse(), files: [] }]; state.charId = id; save(); renderChars(); }
+function leaveChar() { state.charId = null; save(); renderChars(); } // only the sample is left on stage
+function cleanLook() { // a new character doesn't wear what the one before did
+  Object.assign(state, { talkSkin: null, blinkSkin: null, ears: 'none', tail: 'none', outfits: [], ccItems: {}, ccKeys: [], figuraOffsets: {}, items: state.items.map(i => ({ ...i, on: false })) });
+}
+async function dropModel() { figLoad++; disposeFigura(); state.figuraRoles = {}; restoreModeBeforeCC(); try { await idb.del('figura'); } catch {} }
+function loadRecord(rec) {
+  delete state.figuraModeBeforeCC; for (const k of CHAR_KEYS) state[k] = rec.set[k] === undefined ? structuredClone(DEFAULTS[k]) : rec.set[k];
+  state.expressions = state.expressions.map(withFace); if (rec.before !== undefined) state.figuraModeBeforeCC = rec.before;
+}
+function redrawPanel() { refreshControls(); selEx = state.expressions[0]?.id; renderExprList(); renderOwnLists(); renderHotkeys(); fillExEditor(); }
+async function applyStored(id) {
+  const c = charOf(id), rec = c && await idb.get('char:' + id); if (!rec) { toast(t('“{0}” could not be read from storage', c?.name || '?'), 5000); return false; }
+  localStorage.setItem(SWITCHING, id); switching = performance.now();
+  try {
+    activeEx.clear(); stopEffects(); if (playing) playGesture(null);
+    const files = rec.files, change = !sameFiles(files, figura?.files); loadRecord(rec); state.charId = id; c.used = nextUse();
+    if (change && !files) { figLoad++; disposeFigura(); }
+    faceHistory = Array.isArray(state.faceMap) ? [state.faceMap.slice()] : []; faceHistIdx = faceHistory.length - 1;
+    await setSkin(state.skin || sampleSkin());
+    if (change && files) { if (!await setFigura(files, false)) { disposeFigura(); attachFigura(); } } else attachFigura();
+    renderFiguraUI(); await placeItems(); showAcc('ears', true); showAcc('tail', true); redrawPanel(); R.sqv -= 4;
+    if (await saveNow()) { if (change) await (files ? idb.set('figura', files) : idb.del('figura')); localStorage.removeItem(SWITCHING); }
+  } finally { switching = 0; }
+  syncGlobalHotkeys(); return true;
+}
+function useChar(id) { // of several asked for quickly only the last is put on
+  const mine = ++wearing;
+  return charWork(async () => { if (mine !== wearing || id === state.charId || !charOf(id)) return; await putAway(); await applyStored(id); });
+}
+async function finishSwitch() { // at the start: the app was closed in the middle of a switch
+  const id = localStorage.getItem(SWITCHING); if (!id) return false;
+  const rec = charOf(id) && await idb.get('char:' + id); if (rec) { loadRecord(rec); state.charId = id; await (rec.files ? idb.set('figura', rec.files) : idb.del('figura')); }
+  localStorage.removeItem(SWITCHING); return !!rec;
+}
+const loadSkinFile = (f, alone) => charWork(async () => { // alone: a character of its own, without the model that is on stage
+  const url = await fileToDataURL(f), name = baseName(f.name); if (!await decodeSkin(url)) return;
+  const other = alone || ownSkin() && !figura && !sameName(state.skinName, name);
+  if (other) { await putAway(); if (figura) await dropModel(); cleanLook(); }
+  if (!await setSkin(url, { resetFace: true })) return;
+  state.skinName = name; if (other || !state.charId) startChar(name); if (other) redrawPanel(); save(); renderFiguraUI(); toast(t('Skin loaded: {0}', f.name));
+});
+async function openModel(files, alone) { // -> false when it can't be shown
+  const name = modelName(files), before = figura && modelName(figura.files), had = state.charId; await putAway();
+  if (!await setFigura(files, true)) return false;
+  if (!alone && !(before && !sameName(before, name)) && !(had && !before && figura.cc)) { if (!had) startChar(name); return true; }
+  cleanLook(); if (figura.cc && !figura.skinMats.length) { state.skinName = ''; await setSkin(sampleSkin(), { resetFace: true }); } else { await refreshTalkSkins(); buildAvatar(); } // a whole character of its own doesn't need the skin of the one before
+  startChar(name); redrawPanel(); return true;
+}
+function removeChar(id) {
+  return charWork(async () => {
+    const c = charOf(id); if (!c || id === state.charId) return;
+    state.chars = state.chars.filter(x => x !== c); await saveNow(); await idb.del('char:' + id); delete charPics[id]; idb.set('charPics', charPics).catch(() => {});
+    const mine = new Set(assetIds()); for (const f of c.files || []) if (!mine.has(f)) await dropAsset(f);
+    renderChars(); syncGlobalHotkeys();
+  });
+}
+function duplicateChar(id) {
+  return charWork(async () => {
+    const c = charOf(id); if (!c) return; if (id === state.charId) await putAway(); const rec = await idb.get('char:' + id); if (!rec) return;
+    const copy = { ...c, id: newId(), name: str(t('{0} copy', c.name)), key: '', star: false, files: [...(c.files || [])], used: c.used - 1 }; await idb.set('char:' + copy.id, rec);
+    if (charPics[id]) { charPics[copy.id] = charPics[id]; idb.set('charPics', charPics).catch(() => {}); } state.chars = [...state.chars, copy]; await saveNow(); renderChars();
+  });
+}
+/* ---- as files ---- */
+async function charFile(id) { // one character with everything it needs
+  if (id === state.charId) await putAway(); const c = charOf(id), rec = await idb.get('char:' + id); if (!rec) return null;
+  return { ...rec.set, ...(rec.before !== undefined ? { figuraModeBeforeCC: rec.before } : {}), keysAreOwn: true, charName: c.name, star: !!c.star, model3d: rec.files, assets: Object.fromEntries((c.files || []).filter(f => assets[f]).map(f => [f, assets[f]])) };
+}
+const sharedOnly = all => Object.fromEntries(Object.entries(all).filter(([k]) => ![...CHAR_KEYS, 'assets', 'model3d', 'figuraModeBeforeCC'].includes(k)));
+async function libraryFile() { const chars = []; for (const c of charList().reverse()) { const x = await charFile(c.id); if (x) chars.push(x); } return { cubecastLibrary: 1, shared: sharedOnly(avatarData()), chars }; }
+async function addFromFile(next, name, star = false) {
+  for (const [id, a] of Object.entries(next.assets)) if (!assets[id]) await storeAsset(id, a);
+  const id = newId(), set = Object.fromEntries(CHAR_KEYS.map(k => [k, next[k] ?? structuredClone(DEFAULTS[k])])); await idb.set('char:' + id, { set, before: next.figuraModeBeforeCC, files: next.model3d });
+  state.chars = [...state.chars, { id, name, key: '', star, used: nextUse(), files: [...set.items, ...set.outfits, ...set.effects].flatMap(x => [x.id, x.soundFile]).filter(x => x && assets[x]) }]; return id;
+}
+const loadAvatarFile = f => charWork(async () => {
+  let data = null; try { data = JSON.parse(await f.text()); } catch {}
+  const whole = plain(data) && data.cubecastLibrary && Array.isArray(data.chars), read = (whole ? data.chars : [data]).map(d => [readAvatarData(d), plain(d) && str(d.charName)]).filter(([n]) => n);
+  if (!read.length) { toast(t('That avatar file isn\'t valid')); return; }
+  const first = !state.chars.length, shared = first && (whole ? readAvatarData({ expressions: [], ...(plain(data.shared) ? data.shared : {}) }) : read[0][0]); // on a new computer the rest of the settings comes along; otherwise it stays as it is here
+  if (!whole || first) await putAway();
+  let id = null; try { for (const [next, name] of read) id = await addFromFile(next, whole && name || baseName(f.name), whole && next.star); } catch (e) { toast(t('No room left to store everything in that file.'), 6000); console.warn(e); }
+  if (id && (!whole || first)) await applyStored(id);
+  if (shared) { Object.assign(state, sharedOnly(shared)); refreshControls(); refreshShots(); applyLight(); applyBackground(); updateShadows(); renderHotkeys(); }
+  await saveNow(); renderChars(); toast(whole ? t('{0} characters added', read.length) : t('Opened “{0}”', baseName(f.name)));
+});
+
+/* ---- pictures ---- */
+const charPics = {}, picTurn = {}; // id -> picture; id -> how often it was taken
+let picOf = '', picSeen = '', picNext = 0;
+const picNow = () => state.charId + avatarNow() + JSON.stringify([state.items.filter(i => i.on), state.ccItems, state.figuraMode]);
+const charPicReady = () => !state.charId || picOf === picNow() && !!charPics[state.charId];
+function stepCharPic(now) { // from the stage's own canvas, like the pictures on the live buttons; once nothing has changed for a moment
+  if (now < picNext || !state.charId || !avatar || switching) return; picNext = now + 250;
+  const g = renderer.domElement, is = picNow(); if (is === picOf && charPics[state.charId] || g.width < TILE || g.height < TILE) return;
+  if (is !== picSeen) { picSeen = is; picNext = now + 500; return; }
+  picOf = is; const c = document.createElement('canvas'); c.width = c.height = TILE;
+  try { shootAvatar('h', state.charId, c.getContext('2d')); } catch (e) { console.warn('no picture', e); return; }
+  const id = state.charId; charPics[id] = c.toDataURL('image/png'); picTurn[id] = (picTurn[id] || 0) + 1; tileLooks.delete('h:' + id); idb.set('charPics', charPics).catch(() => {});
+  const img = $(`[data-usechar="${id}"] img`); if (img) img.src = charPics[id]; else renderChars();
+}
+async function freshCharPic() { // at once, before the character leaves the stage
+  if (charPicReady() || document.hidden) return; picSeen = picNow(); picNext = 0; const t0 = performance.now();
+  while (!charPicReady() && performance.now() - t0 < 500) await new Promise(r => setTimeout(r, 15));
+}
+
+/* ---- the page ---- */
+let selChar = null;
+function renderChars() {
+  const q = $('#charFind').hidden ? '' : $('#charFind').value.trim().toLowerCase(), shown = charList().filter(c => c.name.toLowerCase().includes(q)), list = state.charView === 'list', at = shown.findIndex(c => c.id === selChar), cols = list ? 1 : 3;
+  $('#charCards').innerHTML = shown.map((c, i) => `<div class="char${c.id === state.charId ? ' on' : ''}" style="order:${2 * i}"><button class="use" data-usechar="${c.id}" title="${esc(c.name)}"${c.id === state.charId ? ' aria-current="true"' : ''}><span class="pic">${charPics[c.id] ? `<img src="${charPics[c.id]}" alt="">` : icon('person')}</span><span class="cap">${esc(c.name)}</span><small>${esc(c.id === state.charId ? t('In use') : lastUsed(c.used))}</small></button><button class="corner more" data-charmore="${c.id}" title="${esc(t('Name, copy, delete …'))}" aria-expanded="${c.id === selChar}">${icon('dots')}</button><button class="corner star${c.star ? ' on' : ''}" data-star="${c.id}" aria-pressed="${!!c.star}" title="${esc(t('Keep on top'))}">${icon('star')}</button></div>`).join('');
+  $('#charGrid').classList.toggle('list', list); $$('[data-charview]').forEach(b => b.classList.toggle('on', b.dataset.charview === (list ? 'list' : 'grid')));
+  $('#charEmpty').hidden = !!state.chars.length; $('#charNone').hidden = !state.chars.length || !!shown.length; $('#btnBackup').disabled = !state.chars.length;
+  const c = shown[at]; $('#charEditor').hidden = !c; if (!c) return;
+  $('#charEditor').style.order = 2 * Math.min(shown.length - 1, Math.floor(at / cols) * cols + cols - 1) + 1; // right under its row
+  $('#charName').value = c.name; $('#charKey').innerHTML = keyButton('chars', state.chars.indexOf(c), c.key); wireKeys($('#charKey')); $('#btnCharDel').disabled = c.id === state.charId; $('#charDelNote').hidden = c.id !== state.charId;
+}
+function lastUsed(ms) { const d = Math.floor((new Date().setHours(24, 0, 0, 0) - ms) / 864e5); return d <= 0 ? t('Today') : d === 1 ? t('Yesterday') : t('{0} days ago', d); }
+$('#charCards').onclick = e => {
+  const { usechar, charmore, star } = e.target.closest('button')?.dataset || {};
+  if (usechar) useChar(usechar); else if (charmore) { selChar = selChar === charmore ? null : charmore; renderChars(); if (selChar) $('#charEditor').scrollIntoView({ block: 'nearest' }); }
+  else if (star) { const c = charOf(star); c.star = !c.star; save(); renderChars(); }
+};
+$('#charName').onchange = e => { const c = charOf(selChar), v = str(e.target.value.trim()); if (c && v) c.name = v; save(); renderChars(); };
+$('#btnCharCopy').onclick = () => duplicateChar(selChar);
+$('#btnCharSave').onclick = () => { const id = selChar; charWork(async () => { const d = await charFile(id); if (d) download(new Blob([JSON.stringify(d)], { type: 'application/json' }), d.charName.replace(/[\\/:*?"<>|]/g, '_') + '.cubecast.json'); }); };
+$('#btnCharDel').onclick = () => { const c = charOf(selChar); if (c && confirm(t('Delete “{0}” with all its settings? This can\'t be undone.', c.name))) removeChar(c.id); };
+$('#btnBackup').onclick = () => charWork(async () => download(new Blob([JSON.stringify(await libraryFile())], { type: 'application/json' }), 'library.cubecast.json'));
+$('#btnCharFind').onclick = () => { const f = $('#charFind'); f.hidden = !f.hidden; f.value = ''; renderChars(); if (!f.hidden) f.focus(); }; $('#charFind').oninput = renderChars;
+$$('[data-charview]').forEach(b => b.onclick = () => { state.charView = b.dataset.charview; save(); renderChars(); });
+$('#btnOpenChar').onclick = () => $('#charFiles').click();
+fileList('#charFiles', async fs => { // each a character of its own; pictures picked together with a model are its textures
+  const is = (f, x) => f.name.toLowerCase().endsWith(x);
+  for (const f of fs.filter(f => is(f, '.json'))) await loadAvatarFile(f);
+  if (fs.some(f => is(f, '.bbmodel'))) await loadFiguraFiles(fs, true); else for (const f of fs.filter(f => is(f, '.png'))) await loadSkinFile(f, true);
+});
+
 /* ============================ 3D SCENE ============================ */
 // One .bbmodel the avatar stands in, in the same scale (16 units a block). It gets the avatar's real shadow and casts none
 // itself (a roof would leave the room dark); what stands between the camera and the avatar is cut away.
@@ -4823,6 +5062,7 @@ function remoteGroups() { // [{ key, name, buttons: [{ id, name, on, hold, run(p
     { key: 'gest', name: t('Gestures'), buttons: [...['gWave', 'gClap', 'gPhoto', 'gWai', 'gCheer', 'gDance'].map(a => act(a, plays(a))), ...state.gestures.map(g => own('g:' + g.id, g.name, plays(g.id), () => playGesture(g.id)))] },
     { key: 'fx', name: t('Effects'), buttons: [...state.effects.map(e => own('f:' + e.id, fxName(e), fxRuns.some(r => r.id === e.id), () => playEffect(e.id))), act('toggleFxMute', !state.fxMute)] },
     { key: 'items', name: t('Items'), buttons: [...state.items.map(i => own('i:' + i.id, itemName(i), i.on, () => toggleItem(i.id))), ...items.map(([n, label]) => own('c:' + n, label, state.ccItems?.[n], () => toggleModelItem(n)))] },
+    { key: 'chars', name: t('Characters'), buttons: state.chars.length > 1 ? charList().map(c => own('h:' + c.id, c.name, c.id === state.charId, () => useChar(c.id))) : [] },
     { key: 'outfits', name: t('Outfits'), buttons: state.outfits.map(o => own('o:' + o.id, o.name, false, () => wear(o.id))) },
     { key: 'shots', name: t('Camera framing'), buttons: [...['viewFace', 'viewBust', 'viewFull'].map(a => act(a, shotNow.id === a)), ...[0, 1, 2].filter(i => state.shots[i]).map(i => act('shot' + (i + 1), shotNow.id === 'shot' + (i + 1))), act('turnAround', turnSince), ...(stageSet ? [act('toggleScene', state.scene.on)] : [])] },
   ].filter(g => g.buttons.length);
@@ -4963,6 +5203,7 @@ try { const b = await idb.get('blobs'); if (b) { for (const k of BLOB_KEYS) stat
 catch (e) { console.warn('skin restore failed', e); }
 try { Object.assign(gestures, await idb.get('gestures') || {}); } catch (e) { console.warn('gestures not restored', e); }
 try { await loadAssets(); } catch (e) { console.warn('own files not restored', e); }
+try { await finishSwitch(); Object.assign(charPics, await idb.get('charPics') || {}); if (!charOf(state.charId)) state.charId = null; } catch (e) { console.warn('library not restored', e); }
 syncSeg(); applyLight(); applyBackground(); renderHotkeys(); renderExprList(); renderOwnLists(); fillExEditor();
 faceHistory = state.faceMap ? [state.faceMap.slice()] : []; faceHistIdx = faceHistory.length - 1;
 if (!(await setSkin(state.skin || makeDefaultSkin()))) {
@@ -4973,12 +5214,13 @@ if (faceHistIdx < 0 && state.faceMap) { faceHistory = [state.faceMap.slice()]; f
 try { const f = await idb.get('scene'); if (f?.length) await setStage(f, false); else refreshStageUI(); } catch (e) { console.warn('scene not restored', e); }
 try { const ff = await idb.get('figura'); if (ff?.length) await setFigura(ff, false); } catch (e) { console.warn('figura restore failed', e); }
 if (params.has('stage')) { setStageMode(true); if (state.trackMode === 'camera') startCamera(); }
-showTab('skin'); setPage('live');
+if (!state.charId && (figura || ownSkin())) startChar(figura ? modelName(figura.files) : t('My character')); // from before there was a library
+showTab('lib'); setPage('live');
 listDevices();
 requestAnimationFrame(frame);
 connectDesktop();
 startDevices();
-window.__cubecast = { state, showTab, setPage, doAction, remotePress, playGesture, setBend, triggerExpr, composeFace, applyCubeCastFace, appEffects, globalKey, syncGlobalHotkeys, get avatar() { return avatar; }, get figura() { return figura; }, _dbg: { staleTiles: () => staleTiles().length, freshTiles() { avatarTurn++; }, tileCount: () => tilesDrawn, turn: () => T, recallCentre, forgetCentre() { calib = { yaw: 0, pitch: 0, roll: 0 }; restFace = { ...FACE_NEUTRAL }; restPos = null; calibrated = false; }, get vowel() { return vowelMem.vowel; }, collisionBoxes, boxDepth, THREE, DEFAULTS, TH, readAvatarData, readSettings, makePacer, renderer, camera, controls, readEmote, emoteAt, avatarData, startDevices, stopDevices() { if (camRunning) stopCamera(); if (micStream) stopMic(); }, qrMatrix, idleGap, pickIdle, playEffect, stopEffects, fxRuns: () => fxRuns, fxPlace: (run, i, age) => { fxPlace(run, i, age, 99); return _fp.clone(); }, SOUNDS, synth, soundLog, snapshot, stageSet: () => stageSet, storedScene: () => idb.get('scene'), itemNode, toggleItem, placeItems, setSkin, wear, saveNow, storedAsset: id => idb.get('asset:' + id), gesture: () => playing, storedGestures: () => idb.get('gestures'),
+window.__cubecast = { state, useChar, showTab, setPage, doAction, remotePress, playGesture, setBend, triggerExpr, composeFace, applyCubeCastFace, appEffects, globalKey, syncGlobalHotkeys, get avatar() { return avatar; }, get figura() { return figura; }, _dbg: { charList, charsIdle: async () => { let q; do { q = wearQueue; await q; } while (q !== wearQueue); }, charPicReady, removeChar, duplicateChar, charFile, libraryFile, finishSwitch, applyStored, camera_on: () => camRunning, storedChar: id => idb.get('char:' + id), storedFigura: () => idb.get('figura'), staleTiles: () => staleTiles().length, freshTiles() { avatarTurn++; }, tileCount: () => tilesDrawn, turn: () => T, recallCentre, forgetCentre() { calib = { yaw: 0, pitch: 0, roll: 0 }; restFace = { ...FACE_NEUTRAL }; restPos = null; calibrated = false; }, get vowel() { return vowelMem.vowel; }, collisionBoxes, boxDepth, THREE, DEFAULTS, TH, readAvatarData, readSettings, makePacer, renderer, camera, controls, readEmote, emoteAt, avatarData, startDevices, stopDevices() { if (camRunning) stopCamera(); if (micStream) stopMic(); }, qrMatrix, idleGap, pickIdle, playEffect, stopEffects, fxRuns: () => fxRuns, fxPlace: (run, i, age) => { fxPlace(run, i, age, 99); return _fp.clone(); }, SOUNDS, synth, soundLog, snapshot, stageSet: () => stageSet, storedScene: () => idb.get('scene'), itemNode, toggleItem, placeItems, setSkin, wear, saveNow, storedAsset: id => idb.get('asset:' + id), gesture: () => playing, storedGestures: () => idb.get('gestures'),
   tryEmote(data) { gestures.try = readEmote(data); playGesture('try'); return 'try'; },
   // checks only: stand-ins for the tracker and the camera, so made-up results run through the real code; null = camera off again
   useTracker(fake) {

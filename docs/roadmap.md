@@ -30,6 +30,7 @@ Sizes: S = small, M = medium, L = large.
 | 8. Remote control | Windows app: a page with buttons for a phone on the same Wi-Fi (QR code), and an address per button for a Stream Deck. Off until switched on, behind a key; `desktop/test_remote.py`, `checks/remote_camera.js`. Not yet tried with a real phone or Stream Deck |
 | 9. Virtual camera | Windows app: the avatar as a webcam through the camera driver OBS installs, without OBS running; 720p or 1080p, 30 a second (about 23 while minimised); `desktop/test_virtualcam.py`. Read back with ffmpeg, not yet tried in Discord or Zoom |
 | 10. New interface | A live page with pictures of your own avatar and a settings page in five groups, bright and dark look, search, camera and microphone buttons on the stage; Recenter is remembered, a hotkey used twice is marked; `checks/interface.js` |
+| 11. Character library | What is opened stays in a "Recent" list with all its settings; switch by click, hotkey or remote without a reload; star, search, copy, files, backup of the whole library; `checks/library.js` |
 
 ## Next, in order
 
