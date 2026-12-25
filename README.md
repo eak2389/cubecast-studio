@@ -6,7 +6,8 @@ Turn a Minecraft skin into a 3D VTuber avatar that follows your face through a w
 
 - **Skins:** 64×64, 64×32 (legacy) and HD 128–2048 · classic or slim arms · outer layer as flat panels or 3D voxels
 - **Face tracking** with MediaPipe: turn, look up/down, tilt, blink, open your mouth. Everything is processed on your computer; no video leaves it.
-- **Arms follow your hands** (Camera/mic tab, off by default): raise a hand into the picture and the avatar raises its arm; a hand the camera can't see rests at its side. Uses more of your graphics card, so there is a 15 / 30 times per second choice.
+- **Arms follow your hands** (Camera/mic tab, off by default): raise a hand into the picture and the avatar raises its arm; a hand the camera can't see rests at its side. Uses more of your graphics card.
+- **Performance** (Camera/mic tab): Smoothest, Balanced or Light, or set the frame cap, tracking rates, sharpness and swinging yourself. Tracking your face is what costs most; when a game keeps the graphics card full, let the processor do it.
 - **Microphone:** mouth moves with your voice, optional hop when you start talking
 - **Eyes and mouth:** paint them on the 8×8 face, or add separate eyes-closed / mouth-open skins
 - **Expressions:** blush, tears, sweat drop, 💢, each on a hotkey you choose

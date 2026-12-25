@@ -213,6 +213,7 @@ body.stage-mode main{cursor:none}
 
       <h3>Physics (hair, braids, tails, ribbons)</h3>
       <div class="row"><label><input type="checkbox" id="figPhysOn"> Let them swing</label></div>
+      <p class="hint" data-swingoff style="display:none">Swinging is switched off under Performance in the Camera/mic tab.</p>
       <div class="row" id="figEngineRow"><label>Swing style</label><select id="figPhysEngine"><option value="script">Figura script (like in-game)</option><option value="chain">Soft chain (built-in)</option></select></div>
       <p class="hint" id="figScriptInfo"></p>
       <div class="row"><label>Idle sway</label><input type="range" id="figPhysIdle" min="0" max="2" step="0.05"><output></output></div>
@@ -309,8 +310,22 @@ body.stage-mode main{cursor:none}
     <h3>Arms</h3>
     <p class="hint" style="margin-top:0">Uses more of your graphics card, so it's off until you want it. A hand the camera can't see rests at the avatar's side. Elbows bend on a CubeCast .bbmodel; a skin's arms stay straight.</p>
     <div class="row"><label><input type="checkbox" id="armsOn"> Arms follow your hands</label></div>
-    <div class="row"><label>How often</label><select id="armsRate"><option value="15">15 per second (lighter)</option><option value="30">30 per second (smoother)</option></select></div>
     <p class="hint" id="armStatus" style="display:none"></p>
+    <div id="perfBox">
+      <h3>Performance</h3>
+      <div class="seg" id="perfSeg"><button data-perf="smooth">Smoothest</button><button data-perf="balanced">Balanced</button><button data-perf="light">Light</button></div>
+      <p class="hint" id="perfHint"></p>
+      <div class="row"><label>Real frame rate</label><span class="lbl" id="perfFps" style="flex:none"></span></div>
+      <details class="adv"><summary>Adjust it yourself</summary>
+        <div class="row"><label>Drawing</label><select id="fpsCap"><option value="0">Same as the screen</option><option value="60">60 per second</option><option value="30">30 per second</option></select></div>
+        <div class="row"><label>Face tracking</label><select id="faceRate"><option value="0">Every camera picture</option><option value="20">20 per second</option><option value="15">15 per second</option><option value="10">10 per second</option></select></div>
+        <div class="row"><label>Arm tracking</label><select id="armsRate"><option value="30">30 per second</option><option value="15">15 per second</option></select></div>
+        <div class="row"><label>Sharpness</label><select id="renderScale"><option value="1">100%</option><option value="0.75">75%</option><option value="0.5">50%</option></select></div>
+        <div class="row"><label>Track with</label><select id="trackOn"><option value="gpu">Graphics card</option><option value="cpu">Processor</option></select></div>
+        <div class="row"><label><input type="checkbox" id="swingOn"> Hair, ears and tail swing</label></div>
+        <p class="hint">Tracking less often makes blinks and your mouth follow a little later. Pick the processor when a game keeps your graphics card full.</p>
+      </details>
+    </div>
     <h3>Microphone</h3>
     <div class="row"><button id="btnMic" style="flex:1">Turn on microphone</button></div>
     <div class="row"><span class="lbl" style="flex:none;width:52px">Level</span><div class="meter"><i id="micBar"></i><b id="micThr"></b></div></div>
@@ -376,6 +391,7 @@ body.stage-mode main{cursor:none}
     <div class="row"><label>Ear spacing</label><input type="range" id="earSpread" min="0.6" max="1.4" step="0.05"><output></output></div>
     <div class="row"><label>Tail length</label><input type="range" id="tailLen" min="0.5" max="1.8" step="0.05"><output></output></div>
     <div class="row"><label>Bounciness</label><input type="range" id="physics" min="0" max="2" step="0.05"><output></output></div>
+    <p class="hint" data-swingoff style="display:none">Swinging is switched off under Performance in the Camera/mic tab.</p>
   </section>
 
   <!-- STAGE -->
@@ -485,13 +501,20 @@ const DEFAULT_EXPRS = () => [
 ].map(e => ({ ...EXPR_BASE, ...e }));
 // saved expressions from before the face shape existed: the built-in ones get theirs, others stay 'none'
 const withFace = e => ({ ...EXPR_BASE, face: DEFAULT_EXPRS().find(d => d.id === e.id)?.face ?? 'none', ...e });
+// Performance presets: drawn frames, face and arm tracking per second (0 = no limit) and the picture's sharpness
+const PERF = {
+  smooth: { fpsCap: 0, faceRate: 0, armsRate: 30, renderScale: 1 },
+  balanced: { fpsCap: 60, faceRate: 20, armsRate: 15, renderScale: 1 },
+  light: { fpsCap: 30, faceRate: 15, armsRate: 15, renderScale: .75 },
+};
+const PERF_KEYS = Object.keys(PERF.balanced), COMPUTER_KEYS = [...PERF_KEYS, 'swingOn', 'trackOn']; // these belong to the computer, not to the avatar: left out of avatar files
 const DEFAULTS = {
   skin: null, model: 'auto', layerMode: 'flat', faceMap: null,
   mouthColor: '#3a1c24', lidAuto: true, lidColor: '#d9a27e', talkSkin: null, blinkSkin: null, talkScope: 'face', figuraMode: 'combine', figuraHideSkin: {}, figuraFlip: false, figuraRoles: {},
   figuraPhys: {}, figuraOffsets: {}, ccItems: {}, figPhysOn: true, figPhysCollide: true, figPhysSoft: true, figPhysTip: .4, figPhysIdle: .7, figPhysStiff: 1, figPhysInertia: 1, figPhysGravity: .8, figPhysEngine: 'script',
   trackMode: 'demo', camId: '', mirror: true, invertYaw: false, invertPitch: false, sensitivity: 1, smoothing: 0.55, autoBlink: true,
   gazeOn: true, gazeAmount: 1, browsOn: true, autoSmile: true, autoSurprised: true, autoAngry: false, autoSad: false, autoSens: .5, vowelsOn: true, vowelSens: .5,
-  armsOn: false, armsRate: 30,
+  armsOn: false, ...PERF.balanced, swingOn: true, trackOn: 'gpu',
   micMouth: true, micThreshold: 0.03, voiceHop: false, awayEnabled: true, awaySeconds: 8,
   ears: 'none', tail: 'none', accMatchHair: false, accColor: '#e0823d', accInner: '#f7d4c2', accTip: '#ffffff',
   earSize: 1, earSpread: 1, tailLen: 1, physics: 1,
@@ -499,15 +522,16 @@ const DEFAULTS = {
   view: null, hotkeys: { ...DEFAULT_HOTKEYS }, expressions: DEFAULT_EXPRS(), lang: null,
 };
 function loadState() {
-  try {
-    const s = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
-    const st = { ...structuredClone(DEFAULTS), ...s };
-    st.hotkeys = { ...DEFAULT_HOTKEYS, ...(s.hotkeys || {}) };
-    st.expressions = (s.expressions || DEFAULT_EXPRS()).map(withFace);
-    if (s.figuraMode === undefined && s.useFigura !== undefined) st.figuraMode = s.useFigura ? 'replace' : 'off';
-    delete st.useFigura;
-    return dropWideMouth(st);
-  } catch { return structuredClone(DEFAULTS); }
+  try { return readSettings(JSON.parse(localStorage.getItem(LS_KEY) || '{}')); } catch { return structuredClone(DEFAULTS); }
+}
+function readSettings(s) {
+  const st = { ...structuredClone(DEFAULTS), ...s };
+  if (s.fpsCap === undefined) Object.assign(st, PERF.balanced); // saved before performance mode: its arm rate alone would look like the user's own mix
+  st.hotkeys = { ...DEFAULT_HOTKEYS, ...(s.hotkeys || {}) };
+  st.expressions = (s.expressions || DEFAULT_EXPRS()).map(withFace);
+  if (s.figuraMode === undefined && s.useFigura !== undefined) st.figuraMode = s.useFigura ? 'replace' : 'off';
+  delete st.useFigura;
+  return dropWideMouth(st);
 }
 // wide-mouth feature was removed: clean it out of saved settings / avatar files
 // the built-in expressions used to have Thai names: rename them unless the user renamed them
@@ -526,9 +550,33 @@ const state = loadState();
 const TH = {
   "Uses more of your graphics card, so it's off until you want it. A hand the camera can't see rests at the avatar's side. Elbows bend on a CubeCast .bbmodel; a skin's arms stay straight.": "ใช้การ์ดจอเพิ่ม จึงปิดไว้ก่อน · มือที่กล้องมองไม่เห็นจะวางลงข้างตัว · ข้อศอกงอได้กับโมเดล CubeCast .bbmodel ส่วนแขนของสกินจะเป็นท่อนตรง",
   "Arms follow your hands": "แขนขยับตามมือจริง",
-  "How often": "ความถี่การจับ",
-  "15 per second (lighter)": "15 ครั้งต่อวินาที (เบาเครื่อง)",
-  "30 per second (smoother)": "30 ครั้งต่อวินาที (ลื่นกว่า)",
+  "Performance": "ประสิทธิภาพ",
+  "Smoothest": "ลื่นสุด",
+  "Balanced": "สมดุล",
+  "Light": "ประหยัด",
+  "As smooth as your screen allows. Uses the most of your graphics card.": "ลื่นเท่าที่จอทำได้ แต่ใช้การ์ดจอมากที่สุด",
+  "Up to 60 frames a second: smooth on stream, and leaves more room for your game.": "วาดไม่เกิน 60 ภาพต่อวินาที ลื่นพอสำหรับสตรีม และเหลือแรงเครื่องให้เกมมากขึ้น",
+  "30 frames a second and a slightly softer picture, for games that need the whole computer.": "วาด 30 ภาพต่อวินาที ภาพนุ่มลงเล็กน้อย เหมาะกับเกมที่กินเครื่องหนัก",
+  "Your own mix of the settings below.": "ค่าที่คุณปรับเองด้านล่าง",
+  "Real frame rate": "ภาพต่อวินาทีจริงตอนนี้",
+  "Adjust it yourself": "ปรับเอง",
+  "Drawing": "การวาดภาพ",
+  "Same as the screen": "เท่าจอ",
+  "60 per second": "60 ครั้งต่อวินาที",
+  "30 per second": "30 ครั้งต่อวินาที",
+  "20 per second": "20 ครั้งต่อวินาที",
+  "15 per second": "15 ครั้งต่อวินาที",
+  "10 per second": "10 ครั้งต่อวินาที",
+  "Face tracking": "การจับหน้า",
+  "Every camera picture": "ทุกภาพจากกล้อง",
+  "Arm tracking": "การจับแขน",
+  "Sharpness": "ความคมของภาพ",
+  "Track with": "ใช้อะไรจับหน้าและแขน",
+  "Graphics card": "การ์ดจอ",
+  "Processor": "CPU",
+  "Hair, ears and tail swing": "ผม หู และหางแกว่งได้",
+  "Tracking less often makes blinks and your mouth follow a little later. Pick the processor when a game keeps your graphics card full.": "ยิ่งจับห่าง การกะพริบตาและปากจะตามช้าลงเล็กน้อย ถ้าเกมใช้การ์ดจอจนเต็ม ให้เลือก CPU",
+  "Swinging is switched off under Performance in the Camera/mic tab.": "ตอนนี้ปิดการแกว่งไว้ที่หัวข้อประสิทธิภาพ ในแท็บกล้อง/ไมค์",
   "Starts together with the camera.": "จะเริ่มทำงานเมื่อเปิดกล้อง",
   "Getting arm tracking ready… The picture may freeze for a few seconds, only this once.": "กำลังเตรียมการจับแขน… ภาพอาจค้างไม่กี่วินาที เฉพาะครั้งแรกนี้",
   "Couldn't load arm tracking. Your face still works; switch this off and on to try again.": "โหลดการจับแขนไม่ได้ · การจับหน้ายังใช้ได้ตามปกติ ปิดแล้วเปิดใหม่เพื่อลองอีกครั้ง",
@@ -905,17 +953,31 @@ async function saveNow() {
 function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), ms); }
 
 /* ============================ RENDERER ============================ */
+// Limits something that is asked for on every frame to `rate` times a second on average (0 = no limit). When it is asked
+// about as rarely as that anyway, everything gets through: a 60 Hz screen must not lose a frame now and then to a limit of 60.
+function makePacer() {
+  let next = 0, last = null, gap = 0; // gap: the usual time between two calls
+  return (now, rate) => {
+    if (last !== null) { const d = Math.min(now - last, 100); gap = gap ? lerp(gap, d, .1) : d; }
+    last = now; if (!rate) { next = now; return true; }
+    const want = 1000 / rate;
+    if (gap > want * .9) { next = now + want; return true; }
+    if (now < next - want * .1) return false;
+    next = Math.max(next + want, now); return true;
+  };
+}
 const stageEl = $('#stage');
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
 renderer.localClippingEnabled = true; // pupils are cut off at the edge of the eye
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const fullRatio = () => Math.min(devicePixelRatio, 2);
+renderer.setPixelRatio(fullRatio() * state.renderScale);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.setClearColor(0x000000, 0);
 stageEl.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(32, 1, 0.5, 600);
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true; controls.dampingFactor = 0.12; controls.minDistance = 12; controls.maxDistance = 220;
+controls.enableDamping = true; controls.minDistance = 12; controls.maxDistance = 220;
 controls.addEventListener('end', () => { state.view = { pos: camera.position.toArray(), target: controls.target.toArray() }; save(); });
 const FRAMES = { face: { pos: [0, 29, 26], target: [0, 28.5, 0] }, bust: { pos: [0, 26, 52], target: [0, 23.5, 0] }, full: { pos: [0, 19, 78], target: [0, 17, 0] } };
 function setView(v) { camera.position.fromArray(v.pos); controls.target.fromArray(v.target); controls.update(); }
@@ -923,6 +985,7 @@ setView(state.view || FRAMES.bust);
 new ResizeObserver(() => {
   const r = stageEl.getBoundingClientRect(); if (!r.width || !r.height) return;
   renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
+  renderer.render(scene, camera); // a new size empties the canvas, and the next frame may be a while away
 }).observe(stageEl);
 
 const hemi = new THREE.HemisphereLight(0xffffff, 0x444455, 1.6); scene.add(hemi);
@@ -1374,16 +1437,28 @@ async function visionFiles() {
   const vision = await import(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}/vision_bundle.mjs`);
   return { vision, files: await vision.FilesetResolver.forVisionTasks(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}/wasm`) };
 }
+// makes a tracker on the graphics card or the processor, whichever is set; without a usable graphics card, on the processor
+const makeTracker = (Kind, files, opts, on) => {
+  const make = d => Kind.createFromOptions(files, { ...opts, baseOptions: { ...opts.baseOptions, delegate: d } });
+  return on === 'cpu' ? make('CPU') : make('GPU').catch(() => make('CPU'));
+};
+const loadFaceReal = async on => {
+  const { vision, files } = await visionFiles();
+  return makeTracker(vision.FaceLandmarker, files, { baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task' },
+    runningMode: 'VIDEO', numFaces: 1, outputFaceBlendshapes: true, outputFacialTransformationMatrixes: true }, on);
+};
+let loadFace = loadFaceReal, deviceChange = 0;
+async function changeTrackDevice() { // the trackers can't move: close them and start again on the other one
+  const mine = ++deviceChange; stopPose();
+  while (camStarting) await camStarting;
+  if (mine !== deviceChange) return; // changed again meanwhile: that one restarts it
+  const was = camRunning; if (was) stopCamera();
+  faceLandmarker?.close?.(); faceLandmarker = null; if (was) startCamera();
+}
 async function startCameraOnce() {
   const btn = $('#btnCam'); btn.disabled = true; setCamStatus(t('Loading the face-tracking model…'), 'warn');
   try {
-    if (!faceLandmarker) {
-      const { vision, files } = await visionFiles();
-      const opts = d => ({ baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task', delegate: d },
-        runningMode: 'VIDEO', numFaces: 1, outputFaceBlendshapes: true, outputFacialTransformationMatrixes: true });
-      try { faceLandmarker = await vision.FaceLandmarker.createFromOptions(files, opts('GPU')); }
-      catch { faceLandmarker = await vision.FaceLandmarker.createFromOptions(files, opts('CPU')); }
-    }
+    faceLandmarker ||= await loadFace(state.trackOn);
     setCamStatus(t('Starting the camera…'), 'warn');
     const getCam = id => navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, ...(id ? { deviceId: { exact: id } } : {}) }, audio: false });
     try { camStream = await getCam(state.camId); }
@@ -1416,12 +1491,13 @@ async function listCameras() {
     sel.value = state.camId;
   } catch {}
 }
+const facePace = makePacer();
 const _m4 = new THREE.Matrix4(), _eu = new THREE.Euler(0, 0, 0, 'YXZ');
 // returns true when it ran the face tracker in this frame
 function readCamera(now) {
   if (!camRunning || !faceLandmarker) return false;
   if (now - lastResultAt > CAM_STALE) faceVisible = false;
-  if (video.readyState < 2 || video.currentTime === lastVideoTime) return false;
+  if (video.readyState < 2 || video.currentTime === lastVideoTime || !facePace(now, state.faceRate)) return false;
   lastVideoTime = video.currentTime;
   let res; try { res = faceLandmarker.detectForVideo(video, now); } catch (e) { return true; }
   lastResultAt = now;
@@ -1532,16 +1608,14 @@ const ARM_LOST_AFTER = 300, ARM_DEPTH = .8, ARM_MAX_BACK = -.3, ARM_IN_FRONT = 1
 let poseLandmarker = null, poseState = 'off', lastPoseAt = 0; // poseState: off, loading, ready, failed
 const newArm = () => ({ u: new THREE.Vector3(0, -1, 0), f: new THREE.Vector3(0, -1, 0), tu: new THREE.Vector3(0, -1, 0), tf: new THREE.Vector3(0, -1, 0), seen: -Infinity, w: 0, twist: 0, sign: 1, bent: false }); // u/f: upper arm, forearm (smoothed); tu/tf: last seen; w: 0 = rest pose, 1 = following
 const arms = { rArm: newArm(), lArm: newArm() };
-const loadPoseReal = async () => {
+const loadPoseReal = async on => {
   const { vision, files } = await visionFiles();
-  const opts = d => ({ baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task', delegate: d }, runningMode: 'VIDEO', numPoses: 1 });
-  try { return await vision.PoseLandmarker.createFromOptions(files, opts('GPU')); }
-  catch { return await vision.PoseLandmarker.createFromOptions(files, opts('CPU')); }
+  return makeTracker(vision.PoseLandmarker, files, { baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task' }, runningMode: 'VIDEO', numPoses: 1 }, on);
 };
 let loadPose = loadPoseReal, poseLoad = 0; // poseLoad: the newest load; an older one that finishes late is thrown away
 async function startPose() {
   const mine = ++poseLoad; poseState = 'loading';
-  let p = null; try { p = await loadPose(); } catch (e) { console.error(e); }
+  let p = null; try { p = await loadPose(state.trackOn); } catch (e) { console.error(e); }
   if (mine !== poseLoad) { p?.close?.(); return; }
   poseLandmarker = p; if (!p) poseState = 'failed'; // 'ready' comes with the first result: that one can take seconds
 }
@@ -1673,10 +1747,10 @@ async function toggleMic() {
   } catch (e) { stopMic(); toast(t('Couldn\'t turn on the microphone: {0}', e.message || e)); }
   finally { micStarting = false; }
 }
-function readMic(now) {
+function readMic(now, dt) {
   if (!micAnalyser) { micLevel = 0; return; }
   micAnalyser.getFloatTimeDomainData(micBuf); let s = 0; for (const v of micBuf) s += v * v;
-  const rms = Math.sqrt(s / micBuf.length); micLevel = rms > micLevel ? rms : lerp(micLevel, rms, .25);
+  const rms = Math.sqrt(s / micBuf.length); micLevel = rms > micLevel ? rms : damp(micLevel, rms, MIC_FALL, dt);
   const loud = micLevel > state.micThreshold;
   if (loud && !wasLoud && now - lastLoud > 450 && state.voiceHop) doAction('hop', .55);
   if (loud) lastLoud = now; wasLoud = loud;
@@ -1744,17 +1818,23 @@ function composeFace(now) {
 }
 
 /* ============================ MAIN LOOP ============================ */
-let isAway = false, tPrev = performance.now(), uiTick = 0;
+// Movement must look the same at every frame rate: springs run in steps of at most 1/120 s, and everything that fades does
+// so per second. The numbers give what the app looked like at 144 frames a second before there was a limit.
+const SPRING_STEP = 1 / 120, DRIFT_BACK = 2.9, MIC_FALL = 41, VIEW_GLIDE = 18.4, TAIL_KICK = .576;
+let isAway = false, tPrev = performance.now(), uiTick = 0, fpsFrames = 0, fpsSince = performance.now();
+const drawPace = makePacer();
 function frame(now) {
   requestAnimationFrame(frame);
+  if (!drawPace(now, state.fpsCap)) return;
   const dt = Math.min(.05, (now - tPrev) / 1000); tPrev = now; const t = now / 1000;
-  readMic(now);
+  const steps = Math.max(1, Math.ceil(dt / SPRING_STEP - 1e-6)), h = dt / steps, hopSpeed = []; // hopSpeed: R.vy in each step
+  readMic(now, dt);
   let srcMouth = 0, blinkA = 1, blinkB = 1;
   const auto = state.autoBlink ? autoBlinkAmt(now) : 1;
   if (state.trackMode === 'camera' && camRunning) {
     readPose(now, readCamera(now));
     if (faceVisible) { blinkA = T.eyeA; blinkB = T.eyeB; srcMouth = T.mouth; }
-    else { lookStraight(); T.yaw *= .98; T.pitch *= .98; T.roll *= .98; blinkA = blinkB = auto; }
+    else { lookStraight(); for (const k of ['yaw', 'pitch', 'roll']) T[k] = damp(T[k], 0, DRIFT_BACK, dt); blinkA = blinkB = auto; }
     isAway = state.awayEnabled && now - lastFaceSeen > state.awaySeconds * 1000;
   } else {
     isAway = false;
@@ -1773,7 +1853,7 @@ function frame(now) {
   const F = composeFace(now);
   F.vowel = stepVowel(state.vowelsOn && !F.mouthForced && state.trackMode === 'camera' && camRunning && faceVisible ? rawFace : null, F.mouth > .2, now);
   S.exPitch = damp(S.exPitch, F.pitch, 8, dt); S.exRoll = damp(S.exRoll, F.roll, 8, dt);
-  stepReactions(dt, now);
+  for (let i = 0; i < steps; i++) { stepReactions(h, now); hopSpeed.push(R.vy); }
   if (avatar) {
     const A = avatar;
     const yaw = clamp(S.yaw, -1.1, 1.1), pitch = clamp(S.pitch + S.exPitch, -.7, .8), roll = clamp(S.roll + S.exRoll, -.6, .6);
@@ -1792,12 +1872,12 @@ function frame(now) {
     const xs = 1 / Math.sqrt(R.sq); A.hop.scale.set(xs, R.sq, xs);
     A.shadow.scale.setScalar(1 / (1 + R.y * .05)); A.shadow.material.opacity = 1 / (1 + R.y * .06);
     // ears spring
-    const phys = state.physics;
+    const phys = state.swingOn ? state.physics : 0;
     const dYaw = (A.head.rotation.y - prevYaw) / Math.max(dt, 1e-3), dPitch = (A.head.rotation.x - prevPitch) / Math.max(dt, 1e-3);
     for (const e of A.ears) {
       const u = e.userData;
       const target = F.fx.earsDown ? -.55 : 0;
-      u.v += ((target - u.a) * 120 - u.v * 10 + (R.vy * .18 + dPitch * 2.5) * phys) * dt; u.a += u.v * dt;
+      for (const vy of hopSpeed) { u.v += ((target - u.a) * 120 - u.v * 10 + (vy * .18 + dPitch * 2.5) * phys) * h; u.a += u.v * h; }
       e.rotation.x = u.a * (phys ? 1 : 0) + (phys ? 0 : target);
       e.rotation.z = u.side * (F.fx.earsDown ? -.35 : 0) * .6 - dYaw * .02 * phys * u.side;
     }
@@ -1805,7 +1885,7 @@ function frame(now) {
     A.tailSegs.forEach((p, i) => {
       const u = p.userData;
       const swayT = Math.sin(t * 2.2 - i * .55) * .16 * phys - S.yaw * .3 * phys;
-      u.v += ((swayT - u.a) * 70 - u.v * 8) * dt + (-R.vy * .004 * phys); u.a += u.v * dt;
+      for (const vy of hopSpeed) { u.v += ((swayT - u.a) * 70 - u.v * 8 - vy * TAIL_KICK * phys) * h; u.a += u.v * h; }
       p.rotation.y = u.a; p.rotation.x = u.rest + (i === 0 ? clamp(R.vy * .006 * phys, -.3, .3) : 0);
     });
     // stickers
@@ -1818,9 +1898,10 @@ function frame(now) {
     renderFace(F.eyeA >= .5 ? 1 : 0, F.eyeB >= .5 ? 1 : 0, mouthState, appEffects(F.fx));
     driveFigura(A, F, mouthState, dt);
   }
-  controls.update();
+  controls.dampingFactor = 1 - Math.exp(-VIEW_GLIDE * dt); controls.update();
   renderer.render(scene, camera);
   if (++uiTick % 6 === 0) updateStatusUI();
+  fpsFrames++; if (now - fpsSince >= 1000) { $('#perfFps').textContent = Math.round(fpsFrames * 1000 / (now - fpsSince)) + ' fps'; fpsFrames = 0; fpsSince = now; }
 }
 
 function updateStatusUI() {
@@ -2403,7 +2484,7 @@ function swingTick(S, inp) {
 
 let _now = 0;
 function stepFiguraPhysics(dt) {
-  if (!state.figPhysOn || dt <= 0) return;
+  if (!state.figPhysOn || !state.swingOn || dt <= 0) return;
   if (useSwingScript()) { stepSwingScript(dt); return; }
   const soft = state.figPhysSoft, boxes = state.figPhysCollide ? collisionBoxes(avatar) : [];
   const active = new Set(); _now = performance.now() / 1000;
@@ -2812,7 +2893,25 @@ $('#talkFile').onchange = async e => {
 $('#btnTalkClear').onclick = async () => { state.talkSkin = null; await refreshTalkSkins(); save(); };
 bind('mirror', 'mirror'); bind('invertYaw', 'invertYaw'); bind('invertPitch', 'invertPitch'); bind('sensitivity', 'sensitivity'); bind('smoothing', 'smoothing'); bind('autoBlink', 'autoBlink');
 for (const k of ['gazeOn', 'gazeAmount', 'browsOn', 'autoSmile', 'autoSurprised', 'autoAngry', 'autoSad', 'autoSens', 'vowelsOn', 'vowelSens']) bind(k, k);
-bind('armsOn', 'armsOn', () => { if (!state.armsOn) stopPose(); }); bind('armsRate', 'armsRate', () => { state.armsRate = +state.armsRate; });
+bind('armsOn', 'armsOn', () => { if (!state.armsOn) stopPose(); });
+const PERF_HINTS = {
+  smooth: 'As smooth as your screen allows. Uses the most of your graphics card.',
+  balanced: 'Up to 60 frames a second: smooth on stream, and leaves more room for your game.',
+  light: '30 frames a second and a slightly softer picture, for games that need the whole computer.',
+};
+const perfPreset = () => Object.keys(PERF).find(p => PERF_KEYS.every(k => PERF[p][k] === state[k])) || null; // null: the user's own mix
+function applyPerf() {
+  const ratio = fullRatio() * state.renderScale;
+  if (renderer.getPixelRatio() !== ratio) { renderer.setPixelRatio(ratio); renderer.render(scene, camera); }
+  for (const k of PERF_KEYS) $('#' + k).value = state[k];
+  const on = perfPreset(); $$('#perfSeg button').forEach(b => b.classList.toggle('on', b.dataset.perf === on));
+  $('#perfHint').textContent = t(PERF_HINTS[on] || 'Your own mix of the settings below.');
+  $$('[data-swingoff]').forEach(el => { el.style.display = state.swingOn ? 'none' : ''; });
+}
+for (const k of PERF_KEYS) bind(k, k, () => { state[k] = +state[k]; applyPerf(); });
+$$('#perfSeg button').forEach(b => b.onclick = () => { Object.assign(state, PERF[b.dataset.perf]); applyPerf(); save(); });
+bind('swingOn', 'swingOn', () => { if (!state.swingOn) attachFigura(); applyPerf(); }); bind('trackOn', 'trackOn', changeTrackDevice);
+applyPerf();
 bind('micMouth', 'micMouth'); bind('micThreshold', 'micThreshold'); bind('voiceHop', 'voiceHop');
 bind('awayEnabled', 'awayEnabled'); bind('awaySeconds', 'awaySeconds');
 const reAcc = () => { buildEars(); buildTail(); };
@@ -2849,7 +2948,7 @@ $('#skinDrop').onclick = () => $('#skinFile').click();
 $('#skinFile').onchange = async e => { const f = e.target.files[0]; if (f) await loadSkinFile(f); e.target.value = ''; };
 async function loadSkinFile(f) { if (await setSkin(await fileToDataURL(f), { resetFace: true })) toast(t('Skin loaded: {0}', f.name)); }
 $('#btnDefaultSkin').onclick = () => setSkin(makeDefaultSkin(), { resetFace: true });
-$('#btnSaveAvatar').onclick = () => { const { view, ...rest } = state; download(new Blob([JSON.stringify(rest)], { type: 'application/json' }), 'avatar.cubecast.json'); };
+$('#btnSaveAvatar').onclick = () => { const { view, ...rest } = state; for (const k of COMPUTER_KEYS) delete rest[k]; download(new Blob([JSON.stringify(rest)], { type: 'application/json' }), 'avatar.cubecast.json'); };
 $('#btnLoadAvatar').onclick = () => $('#avatarFile').click();
 $('#avatarFile').onchange = async e => { const f = e.target.files[0]; if (f) await loadAvatarFile(f); e.target.value = ''; };
 // The settings in an avatar file, or null when it isn't one. The file may come from someone else, so only known
@@ -2863,7 +2962,7 @@ function readAvatarData(data) {
     ...Object.fromEntries(BLOB_KEYS.map(k => [k, v => typeof v === 'string' && /^data:image\//.test(v)])),
   };
   for (const [k, d] of Object.entries(DEFAULTS)) {
-    if (['hotkeys', 'expressions', 'lang', 'view'].includes(k) || !Object.hasOwn(data, k)) continue;
+    if (['hotkeys', 'expressions', 'lang', 'view', ...COMPUTER_KEYS].includes(k) || !Object.hasOwn(data, k)) continue;
     const v = data[k];
     if (special[k] ? v === null || special[k](v) : v !== null && kind(v) === kind(d)) next[k] = v;
   }
@@ -3069,7 +3168,7 @@ $('#btnThumb').onclick = () => {
   if (state.bgMode === 'image' && state.bgImage) loadImage(state.bgImage).then(img => { const k = Math.max(1920 / img.width, 1080 / img.height); x.drawImage(img, (1920 - img.width * k) / 2, (1080 - img.height * k) / 2, img.width * k, img.height * k); finish(); });
   else finish();
 };
-$('#btnShot').onclick = () => { const r = renderer.domElement; download(snapshot(r.width, r.height, 'view').toDataURL('image/png'), 'avatar_view.png'); };
+$('#btnShot').onclick = () => { const r = stageEl.getBoundingClientRect(), k = fullRatio(); download(snapshot(Math.floor(r.width * k), Math.floor(r.height * k), 'view').toDataURL('image/png'), 'avatar_view.png'); };
 
 /* ============================ BOOT ============================ */
 // skins and background live in IndexedDB; settings saved before that still carry them in localStorage
@@ -3086,10 +3185,10 @@ try { const ff = await idb.get('figura'); if (ff?.length) await setFigura(ff, fa
 if (params.has('stage')) { setStageMode(true); if (state.trackMode === 'camera') startCamera(); }
 requestAnimationFrame(frame);
 connectDesktop();
-window.__cubecast = { state, doAction, setBend, triggerExpr, composeFace, applyCubeCastFace, appEffects, globalKey, syncGlobalHotkeys, get avatar() { return avatar; }, get figura() { return figura; }, _dbg: { get vowel() { return vowelMem.vowel; }, collisionBoxes, boxDepth, THREE, DEFAULTS, TH, readAvatarData,
+window.__cubecast = { state, doAction, setBend, triggerExpr, composeFace, applyCubeCastFace, appEffects, globalKey, syncGlobalHotkeys, get avatar() { return avatar; }, get figura() { return figura; }, _dbg: { get vowel() { return vowelMem.vowel; }, collisionBoxes, boxDepth, THREE, DEFAULTS, TH, readAvatarData, readSettings, makePacer, renderer,
   // checks only: stand-ins for the tracker and the camera, so made-up results run through the real code; null = camera off again
   useTracker(fake) {
-    stopPose(); loadPose = fake?.loadPose || (fake?.pose ? async () => fake.pose : loadPoseReal);
+    stopPose(); loadPose = fake?.loadPose || (fake?.pose ? async () => fake.pose : loadPoseReal); loadFace = fake?.loadFace || loadFaceReal;
     if (fake) { faceLandmarker = fake.face; video = fake.video; camRunning = true; lastResultAt = performance.now(); if (fake.pose) { poseLandmarker = fake.pose; poseState = 'ready'; } }
     else { stopCamera(); faceLandmarker = null; video = null; }
   } } };

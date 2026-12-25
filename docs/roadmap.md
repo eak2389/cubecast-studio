@@ -18,13 +18,13 @@ Sizes: S = small, M = medium, L = large.
 | CubeCast model standard (.bbmodel) | Blockbench avatar with drawn face layers, limbs that bend with no seam, items; template `examples/cubecast-template.bbmodel`; guide in README; spec + plan in `docs/superpowers/` |
 | 1. Face follows the real face | Pupils, brows, automatic Smile / Surprised (Angry / Sad optional) on a CubeCast model; `checks/face_follow.js`. Gains not yet tuned on a real camera |
 | 2. Vowel mouth shapes | From the camera: `MouthA` / `I` / `U` / `E` / `O` while talking, switch + sensitivity in the Camera/mic tab; `checks/vowel_mouths.js`. Tuned on made-up scores, not yet on a real camera |
+| 3. Performance mode | Smoothest / Balanced (default) / Light, or your own mix: frame cap, face and arm tracking rate, sharpness, swinging, tracking on the graphics card or the processor. Movement is now the same at every frame rate; `checks/performance.js`. On the built `.exe` (mid-range gaming PC, fake camera without a face): graphics card 20% → 6% → 3.5%. Not yet measured with a real face or next to a game |
 | 4. Arms follow your hands | MediaPipe Pose, elbow bend, 15 / 30 per second, off by default; `checks/arms_follow.js`. Smoothing not yet tuned on a real camera |
 
 ## Next, in order
 
 | # | Feature | Size | What it means | Why this position |
 |---|---|---|---|---|
-| 3 | **Performance mode** | S | Face-tracking rate, render resolution, physics on/off. | The arm tracker already has its own rate (item 4); this covers the rest. |
 | 3.1 | **Body leans with you** | S–M | Move closer to the screen and the avatar leans in; move or lean sideways and it goes along. Strength slider, and Recenter also sets the resting position. | Seen all the time without pressing anything. The face tracker already returns the head's position (only its rotation is used today), so it should cost little extra. |
 | 3.2 | **Camera shots on hotkeys** | S | Hotkeys glide the view to face / bust / full body or your own saved angle, plus one turn around the avatar. Today the three framing buttons cut at once and only sit in the menu. | Small, and it builds on the hotkey system. |
 | 5 | **Preset gestures** | M | Hotkey plays a short move: wave, clap, peace sign, dance. Works without a camera. | Uses the arm rig from item 4 (done); covers moments the camera can't see. |
@@ -48,6 +48,5 @@ Sizes: S = small, M = medium, L = large.
 
 - Deferred minor findings from the two code reviews (first review: 5; global hotkeys: 4).
 - Build the full `.exe` and try global hotkeys in a real game (including one running as admin or with anti-cheat).
-- With performance mode (item 3): the tail kick and the drift back to centre when the face is lost are per frame, not per second, so they change with the frame rate.
 - Warn when two actions get the same hotkey.
 - Remember the recentered pose between launches.

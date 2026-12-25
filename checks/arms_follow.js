@@ -148,7 +148,7 @@
     const log = console.error; console.error = () => {}; let tries = 0;
     try { useTracker({ face, video, loadPose: async () => { tries++; throw new Error('offline'); } }); await wait(800); } finally { console.error = log; }
     faceCalls = 0; await wait(300); const txt = $('#armStatus').textContent;
-    return tries === 1 && faceCalls > 5 && /couldn.t/i.test(txt) || `tries ${tries}, face calls ${faceCalls}, "${txt}"`;
+    return tries === 1 && faceCalls > 3 && /couldn.t/i.test(txt) || `tries ${tries}, face calls ${faceCalls}, "${txt}"`;
   });
   await check('offWhileLoading', async () => {
     let closed = 0, done; useTracker({ face, video, loadPose: () => new Promise(r => { done = () => r({ ...pose, close: () => closed++ }); }) }); await wait(200);
