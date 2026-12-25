@@ -8,6 +8,7 @@ import ctypes
 import json
 import os
 import sys
+import threading
 from ctypes import wintypes
 
 import webview
@@ -24,6 +25,9 @@ PORT = 51730
 def resource(*parts):
     base = getattr(sys, '_MEIPASS', os.path.dirname(os.path.abspath(__file__)))  # PyInstaller unpacks here
     return os.path.join(base, *parts)
+
+
+media_allowed = threading.Event()  # set once the camera and microphone may be opened without a question
 
 
 def allow_camera_and_mic(window):
@@ -47,6 +51,8 @@ def allow_camera_and_mic(window):
         form.Invoke(Action(install))
     except Exception as e:  # never stop the app over this; WebView2 then just asks the user itself
         print('permission hook not installed:', e)
+    finally:
+        media_allowed.set()
 
 
 def already_running():
@@ -82,6 +88,9 @@ class Api:
 
     def resume_hotkeys(self):
         return self._hotkeys.resume()
+
+    def media_ready(self):
+        return media_allowed.wait(8)
 
     def start_remote(self, key, lan):
         return self._remote.start(key, bool(lan))

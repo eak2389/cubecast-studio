@@ -293,6 +293,8 @@ body.stage-mode main{cursor:none}
       <p class="hint" id="camStatus">Camera video is processed on this computer only. It is never uploaded or recorded.</p>
       <div class="row"><label>Camera</label><select id="camSelect"><option value="">Default</option></select></div>
     </div>
+    <div class="row"><label><input type="checkbox" id="autoDevices"> Turn camera and microphone on by themselves when the app opens</label></div>
+    <p class="hint" style="margin-top:0">Only what was on when you last used the app.</p>
     <h3>Direction</h3>
     <p class="hint" style="margin-top:0">Avatar moving the opposite way? Tick the matching box.</p>
     <div class="row"><label><input type="checkbox" id="mirror"> Mirror mode (like a mirror)</label></div>
@@ -334,6 +336,7 @@ body.stage-mode main{cursor:none}
     </div>
     <h3>Microphone</h3>
     <div class="row"><button id="btnMic" style="flex:1">Turn on microphone</button></div>
+    <div class="row"><label>Which microphone</label><select id="micSelect" style="max-width:190px"><option value="">Default</option></select></div>
     <div class="row"><span class="lbl" style="flex:none;width:52px">Level</span><div class="meter"><i id="micBar"></i><b id="micThr"></b></div></div>
     <p class="hint" style="margin-top:0">White line = threshold. Sound louder than it moves the mouth.</p>
     <div class="row"><label>Threshold</label><input type="range" id="micThreshold" min="0.005" max="0.2" step="0.005"><output></output></div>
@@ -650,12 +653,13 @@ const PERF = {
   balanced: { fpsCap: 60, faceRate: 20, armsRate: 15, renderScale: 1 },
   light: { fpsCap: 30, faceRate: 15, armsRate: 15, renderScale: .75 },
 };
-const PERF_KEYS = Object.keys(PERF.balanced), COMPUTER_KEYS = [...PERF_KEYS, 'swingOn', 'trackOn', 'vcamSize', 'remote']; // these belong to the computer, not to the avatar: left out of avatar files
+const PERF_KEYS = Object.keys(PERF.balanced), COMPUTER_KEYS = [...PERF_KEYS, 'swingOn', 'trackOn', 'vcamSize', 'remote', 'camId', 'micId', 'camWanted', 'micWanted', 'autoDevices']; // these belong to the computer, not to the avatar: left out of avatar files
 const DEFAULTS = {
   skin: null, model: 'auto', layerMode: 'flat', faceMap: null,
   mouthColor: '#3a1c24', lidAuto: true, lidColor: '#d9a27e', talkSkin: null, blinkSkin: null, talkScope: 'face', figuraMode: 'combine', figuraHideSkin: {}, figuraFlip: false, figuraRoles: {},
   figuraPhys: {}, figuraOffsets: {}, ccItems: {}, figPhysOn: true, figPhysCollide: true, figPhysSoft: true, figPhysTip: .4, figPhysIdle: .7, figPhysStiff: 1, figPhysInertia: 1, figPhysGravity: .8, figPhysEngine: 'script',
-  trackMode: 'demo', camId: '', mirror: true, invertYaw: false, invertPitch: false, sensitivity: 1, smoothing: 0.55, autoBlink: true,
+  autoDevices: true, camWanted: false, micWanted: false, // wanted: it was on when the app was last used
+  trackMode: 'demo', camId: '', micId: '', mirror: true, invertYaw: false, invertPitch: false, sensitivity: 1, smoothing: 0.55, autoBlink: true,
   gazeOn: true, gazeAmount: 1, browsOn: true, autoSmile: true, autoSurprised: true, autoAngry: false, autoSad: false, autoSens: .5, vowelsOn: true, vowelSens: .5,
   armsOn: false, leanOn: true, leanAmount: 1, ...PERF.balanced, swingOn: true, trackOn: 'gpu', vcamSize: '1280x720', remote: { on: false, lan: false, key: '' },
   micMouth: true, micThreshold: 0.03, voiceHop: false, awayEnabled: true, awaySeconds: 8,
@@ -924,6 +928,12 @@ const TH = {
   "OBS is using its virtual camera itself. Stop it there first (Stop Virtual Camera).": "OBS กำลังใช้กล้องเสมือนอยู่ ไปกดหยุดใน OBS ก่อน (Stop Virtual Camera)",
   "The virtual camera could not start.": "เปิดกล้องเสมือนไม่ได้",
   "The virtual camera stopped. Start it again.": "กล้องเสมือนหยุดทำงาน กดเปิดใหม่อีกครั้ง",
+  "Which microphone": "ใช้ไมค์ตัวไหน",
+  "Microphone {0}": "ไมค์ {0}",
+  "Chosen before (not connected)": "ตัวที่เลือกไว้ (ไม่ได้ต่ออยู่)",
+  "Turn camera and microphone on by themselves when the app opens": "เปิดกล้องและไมค์เองตอนเปิดแอป",
+  "Only what was on when you last used the app.": "เปิดเฉพาะตัวที่เปิดค้างไว้ตอนใช้ครั้งก่อน",
+  "The chosen microphone isn't connected: using the Windows default": "ไม่พบไมค์ที่เลือกไว้ ใช้ไมค์ค่าเริ่มต้นของ Windows แทน",
   "Camera framing": "มุมกล้อง",
   "My shot 1": "มุมของฉัน 1",
   "My shot 2": "มุมของฉัน 2",
@@ -1835,7 +1845,7 @@ async function startCameraOnce() {
     });
     camRunning = true; restPos = neckAt = null; lastFaceSeen = performance.now(); btn.textContent = t('Stop camera'); btn.classList.remove('primary');
     setCamStatus(t('Camera on. Look straight ahead and press “Recenter”.'), 'ok');
-    listCameras();
+    listDevices();
     if (state.trackMode !== 'camera') stopCamera(); // switched to Demo or Still while it was starting
   } catch (e) {
     camStream?.getTracks().forEach(t => t.stop()); camStream = null; // it may have opened before something else failed
@@ -1847,12 +1857,25 @@ function stopCamera() {
   const btn = $('#btnCam'); btn.textContent = t('Start camera'); btn.classList.add('primary'); setCamStatus(t('Camera stopped'), '');
 }
 function setCamStatus(msg, cls) { $('#camStatus').textContent = msg; $('#camStatus').style.color = cls === 'bad' ? 'var(--bad)' : cls === 'ok' ? 'var(--ok)' : ''; }
-async function listCameras() {
-  try {
-    const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
-    const sel = $('#camSelect'); sel.innerHTML = `<option value="">${t('Default')}</option>` + devs.map((d, i) => `<option value="${d.deviceId}">${(d.label || t('Camera {0}', i + 1)).replace(/</g, '')}</option>`).join('');
-    sel.value = state.camId;
-  } catch {}
+// the cameras or microphones there are now; one that was chosen but isn't connected stays in the list as such
+async function listDevices() {
+  let all = []; try { all = await navigator.mediaDevices.enumerateDevices(); } catch { return; }
+  for (const [sel, kind, id, other] of [['#camSelect', 'videoinput', state.camId, 'Camera {0}'], ['#micSelect', 'audioinput', state.micId, 'Microphone {0}']]) {
+    const devs = all.filter(d => d.kind === kind && d.deviceId && !['default', 'communications'].includes(d.deviceId)), known = !id || devs.some(d => d.deviceId === id);
+    $(sel).innerHTML = `<option value="">${t('Default')}</option>` + devs.map((d, i) => `<option value="${esc(d.deviceId)}">${esc(d.label || t(other, i + 1))}</option>`).join('') + (known ? '' : `<option value="${esc(id)}">${t('Chosen before (not connected)')}</option>`);
+    $(sel).value = id;
+  }
+}
+navigator.mediaDevices?.addEventListener?.('devicechange', listDevices);
+// Opens what was on last time. A browser that would have to ask first is left alone; the Windows app never asks, once it is ready.
+async function startDevices() {
+  const cam = () => state.autoDevices && state.camWanted && state.trackMode === 'camera' && !camRunning, mic = () => state.autoDevices && state.micWanted && !micStream;
+  if (!cam() && !mic()) return;
+  for (let i = 0; i < 30 && !desktopApi; i++) await new Promise(r => setTimeout(r, 100));
+  if (desktopApi?.media_ready) try { await desktopApi.media_ready(); } catch {}
+  const may = async name => { if (desktopApi) return true; try { return (await navigator.permissions.query({ name })).state === 'granted'; } catch { return false; } };
+  if (cam() && await may('camera')) { await startCamera(); if (!camRunning && state.trackMode === 'camera') toast($('#camStatus').textContent, 6000); }
+  if (mic() && await may('microphone')) await startMic();
 }
 const facePace = makePacer();
 const _m4 = new THREE.Matrix4(), _eu = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -2112,23 +2135,29 @@ function autoBlinkAmt(now) {
 
 /* ---------- mic ---------- */
 let micAnalyser = null, micBuf = null, micLevel = 0, micStream = null, micCtx = null, lastLoud = 0, wasLoud = false;
-let micStarting = false; // while Windows or the browser asks for permission, a second press would open a second microphone
+let micOpenId = ''; // the choice the open microphone was started with
+let micStarting = null; // one start at a time: a second one would open a second microphone
 function stopMic() {
   micStream?.getTracks().forEach(t => t.stop()); micStream = null; micAnalyser = null; micCtx?.close(); micCtx = null;
   $('#btnMic').textContent = t('Turn on microphone'); $('#micChip').style.display = 'none';
 }
-async function toggleMic() {
-  if (micStream) { stopMic(); return; }
-  if (micStarting) return;
-  micStarting = true;
+function startMic() { return micStream ? Promise.resolve() : micStarting ||= startMicOnce().finally(() => { micStarting = null; }); }
+async function startMicOnce() {
+  const id = micOpenId = state.micId, getMic = exact => navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: false, ...(exact ? { deviceId: { exact } } : {}) } });
   try {
-    micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: false } });
+    try { micStream = await getMic(id); }
+    catch (e) { if (!id || e.name === 'NotAllowedError') throw e; micStream = await getMic(null); toast(t('The chosen microphone isn\'t connected: using the Windows default'), 5000); }
     micCtx = new AudioContext(); const src = micCtx.createMediaStreamSource(micStream);
+    if (micCtx.state === 'suspended') addEventListener('pointerdown', () => micCtx?.resume(), { once: true }); // a browser lets it listen only after a click
     micAnalyser = micCtx.createAnalyser(); micAnalyser.fftSize = 1024; micBuf = new Float32Array(micAnalyser.fftSize); src.connect(micAnalyser);
     $('#btnMic').textContent = t('Turn off microphone'); $('#micChip').style.display = '';
     const opened = micStream; for (const track of opened.getTracks()) track.addEventListener('ended', () => { if (micStream === opened) stopMic(); }); // unplugged
-  } catch (e) { stopMic(); toast(t('Couldn\'t turn on the microphone: {0}', e.message || e)); }
-  finally { micStarting = false; }
+    listDevices();
+  } catch (e) { stopMic(); toast(t('Couldn\'t turn on the microphone: {0}', e.name === 'NotAllowedError' ? t('permission denied') : e.message || e), 5000); }
+}
+async function changeMic(id) {
+  state.micId = id; save(); await micStarting; // a start under way still has the old choice
+  while (micStream && state.micId === id && micOpenId !== id) { stopMic(); micOpenId = id; await startMic(); }
 }
 function readMic(now, dt) {
   if (!micAnalyser) { micLevel = 0; return; }
@@ -3538,7 +3567,7 @@ $$('[data-goto]').forEach(a => a.onclick = e => { e.preventDefault(); showTab(a.
 $$('[data-qs]').forEach(b => b.onclick = () => {
   const s = b.dataset.qs;
   if (s === 'skin') $('#skinFile').click();
-  else if (s === 'cam') { state.trackMode = 'camera'; syncSeg(); save(); if (!camRunning) startCamera(); }
+  else if (s === 'cam') { state.trackMode = 'camera'; syncSeg(); save(); if (!camRunning) { state.camWanted = true; startCamera(); } }
   else if (s === 'calib') calibrate();
   else if (s === 'stage') setStageMode(true);
 });
@@ -3627,10 +3656,11 @@ const refreshShots = () => $$('[data-goshot]').forEach(b => { b.disabled = !stat
 $$('[data-goshot]').forEach(b => b.onclick = () => goShot('shot' + (+b.dataset.goshot + 1)));
 $$('[data-saveshot]').forEach(b => b.onclick = () => { saveShot(+b.dataset.saveshot); refreshShots(); toast(t('Saved as my shot {0}', +b.dataset.saveshot + 1)); });
 $('#btnTurn').onclick = turnAround; bind('glideTime', 'glideTime'); refreshShots();
-$('#btnCam').onclick = () => camRunning ? stopCamera() : startCamera();
+$('#btnCam').onclick = () => { state.camWanted = !camRunning; save(); camRunning ? stopCamera() : startCamera(); };
 $('#btnCalib').onclick = calibrate;
 $('#camSelect').onchange = async e => { state.camId = e.target.value; save(); await camStarting; /* a start under way still has the old choice */ if (camRunning) { stopCamera(); startCamera(); } };
-$('#btnMic').onclick = toggleMic;
+$('#btnMic').onclick = () => { if (micStarting) return; state.micWanted = !micStream; save(); micStream ? stopMic() : startMic(); };
+$('#micSelect').onchange = e => changeMic(e.target.value); bind('autoDevices', 'autoDevices');
 $('#btnBgImage').onclick = () => $('#bgFile').click();
 $('#bgFile').onchange = async e => { const f = e.target.files[0]; if (!f) return; state.bgImage = await fileToDataURL(f); state.bgMode = 'image'; syncSeg(); applyBackground(); save(); e.target.value = ''; };
 $$('#quick [data-act]').forEach(b => b.onclick = () => doAction(b.dataset.act));
@@ -4554,9 +4584,11 @@ if (faceHistIdx < 0 && state.faceMap) { faceHistory = [state.faceMap.slice()]; f
 try { const f = await idb.get('scene'); if (f?.length) await setStage(f, false); else refreshStageUI(); } catch (e) { console.warn('scene not restored', e); }
 try { const ff = await idb.get('figura'); if (ff?.length) await setFigura(ff, false); } catch (e) { console.warn('figura restore failed', e); }
 if (params.has('stage')) { setStageMode(true); if (state.trackMode === 'camera') startCamera(); }
+listDevices();
 requestAnimationFrame(frame);
 connectDesktop();
-window.__cubecast = { state, doAction, remotePress, playGesture, setBend, triggerExpr, composeFace, applyCubeCastFace, appEffects, globalKey, syncGlobalHotkeys, get avatar() { return avatar; }, get figura() { return figura; }, _dbg: { get vowel() { return vowelMem.vowel; }, collisionBoxes, boxDepth, THREE, DEFAULTS, TH, readAvatarData, readSettings, makePacer, renderer, camera, controls, readEmote, emoteAt, avatarData, qrMatrix, idleGap, pickIdle, playEffect, stopEffects, fxRuns: () => fxRuns, fxPlace: (run, i, age) => { fxPlace(run, i, age, 99); return _fp.clone(); }, SOUNDS, synth, soundLog, snapshot, stageSet: () => stageSet, storedScene: () => idb.get('scene'), itemNode, toggleItem, placeItems, setSkin, wear, saveNow, storedAsset: id => idb.get('asset:' + id), gesture: () => playing, storedGestures: () => idb.get('gestures'),
+startDevices();
+window.__cubecast = { state, doAction, remotePress, playGesture, setBend, triggerExpr, composeFace, applyCubeCastFace, appEffects, globalKey, syncGlobalHotkeys, get avatar() { return avatar; }, get figura() { return figura; }, _dbg: { get vowel() { return vowelMem.vowel; }, collisionBoxes, boxDepth, THREE, DEFAULTS, TH, readAvatarData, readSettings, makePacer, renderer, camera, controls, readEmote, emoteAt, avatarData, startDevices, stopDevices() { if (camRunning) stopCamera(); if (micStream) stopMic(); }, qrMatrix, idleGap, pickIdle, playEffect, stopEffects, fxRuns: () => fxRuns, fxPlace: (run, i, age) => { fxPlace(run, i, age, 99); return _fp.clone(); }, SOUNDS, synth, soundLog, snapshot, stageSet: () => stageSet, storedScene: () => idb.get('scene'), itemNode, toggleItem, placeItems, setSkin, wear, saveNow, storedAsset: id => idb.get('asset:' + id), gesture: () => playing, storedGestures: () => idb.get('gestures'),
   tryEmote(data) { gestures.try = readEmote(data); playGesture('try'); return 'try'; },
   // checks only: stand-ins for the tracker and the camera, so made-up results run through the real code; null = camera off again
   useTracker(fake) {

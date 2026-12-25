@@ -59,7 +59,7 @@ Then open <http://localhost:5173>. three.js and MediaPipe load from a CDN, so th
 
 ### Get started in 4 steps
 1. Choose your skin PNG (or drop it on the window)
-2. In the 📷 Camera/mic tab, press **Start camera**
+2. In the 📷 Camera/mic tab, press **Start camera**. Next time the app opens, the camera and the microphone come back on by themselves if they were on (a tick there switches that off)
 3. Look straight ahead and press **Recenter** (hotkey `C`)
 4. Enter stage mode (hotkey `F`) and capture the window in OBS
 

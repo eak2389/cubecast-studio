@@ -92,6 +92,7 @@ def close_edge(profile):
 
 
 def main():
+    sys.stdout.reconfigure(errors='replace')  # results may hold characters this console can't show
     wanted = [os.path.relpath(f, ROOT).replace(os.sep, '/') for f in FILES]
     if sys.argv[1:]:
         wanted = [f for f in wanted if any(a in f for a in sys.argv[1:])]
