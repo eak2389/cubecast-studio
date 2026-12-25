@@ -171,7 +171,7 @@ class DonationReader:
             e.close()
             if e.code == 429:
                 raise Trouble('limit', self._pause(e.headers))
-            raise Trouble({401: 'key', 403: 'scope'}.get(e.code, 'offline'))
+            raise Trouble({401: 'key', 403: 'scope'}.get(e.code, 'down'))
         except (OSError, ValueError):  # no internet, too slow, broken off
             raise Trouble('offline')
         try:

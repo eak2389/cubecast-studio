@@ -92,6 +92,11 @@ class DonationsTest(unittest.TestCase):
         self.s.fail = (403, {}, {'statusCode': 403})
         self.assertEqual(self.d.set_key(KEY), {'ok': False, 'why': 'scope'})
 
+    def test_trouble_there_is_told_from_no_internet(self):
+        self.s.fail = (503, {}, {})
+        self.assertEqual(self.d.set_key(KEY), {'ok': False, 'why': 'down'})
+        self.assertEqual(donations.DonationReader(self.file, url='http://127.0.0.1:9/').set_key(KEY), {'ok': False, 'why': 'offline'})
+
     def test_nonsense_never_leaves_the_computer(self):
         for bad in ('', '   ', 'a b', 'x\r\nHost: evil', None, 5, 'ก' * 30, 'x' * 5000):
             self.assertEqual(self.d.set_key(bad)['why'], 'key')
@@ -250,7 +255,7 @@ class DonationsTest(unittest.TestCase):
     def test_outage_loses_nothing(self):
         self.begin()
         self.s.fail = (502, {}, {})
-        self.assertTrue(self.until(lambda: self.d.poll('', 0)['link'] == 'offline'))
+        self.assertTrue(self.until(lambda: self.d.poll('', 0)['link'] == 'down'))
         self.give(1)
         self.s.fail = None
         self.assertTrue(self.until(self.got, 6))

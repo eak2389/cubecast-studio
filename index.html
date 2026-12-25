@@ -1007,6 +1007,8 @@ const state = loadState();
 /* ============================ LANGUAGE ============================ */
 // The page is written in English; Thai comes from this table, keyed by the English text ({0} = a value filled in).
 const TH = {
+  "EasyDonate has trouble at the moment. Trying again by itself; nothing gets lost.": "ตอนนี้ EasyDonate ขัดข้อง กำลังลองใหม่เอง โดเนทไม่หาย",
+  "EasyDonate has trouble at the moment. Try again in a few minutes.": "ตอนนี้ EasyDonate ขัดข้อง รอสักครู่แล้วลองใหม่",
   "Donations": "โดเนท",
   "Donations are part of the Windows app.": "ระบบโดเนทมีเฉพาะในแอป Windows (.exe)",
   "Donations make the avatar react": "ให้ตัวละครทำตามโดเนท",
@@ -1983,6 +1985,7 @@ function boxUV(geo, u, v, w, h, d) {
     let u0 = x / 64, u1 = (x + rw) / 64, vt = 1 - y / 64, vb = 1 - (y + rh) / 64;
     // Minecraft draws the bottom texture with its top row at the BACK edge (three.js puts it at the front)
     if (f === 3) [vt, vb] = [vb, vt];
+    const [du, dv] = [(u1 - u0) * .002, (vt - vb) * .002]; u0 += du; u1 -= du; vt -= dv; vb += dv; // a hair inside, so no edge lands on the next pixel of the picture
     uv.setXY(f * 4, u0, vt); uv.setXY(f * 4 + 1, u1, vt); uv.setXY(f * 4 + 2, u0, vb); uv.setXY(f * 4 + 3, u1, vb);
   });
   uv.needsUpdate = true;
@@ -5543,13 +5546,13 @@ function drawDonor() {
 }
 
 /* ---- the page ---- */
-const DN_LINK = { off: 'Not connected', starting: 'Connecting …', ok: 'Connected to EasyDonate', offline: 'No answer from EasyDonate. Trying again by itself; nothing gets lost.', key: 'EasyDonate no longer accepts the key. Remove it below and paste a new one.', scope: 'The key lacks the right “read:donations”. Make a new key with it.', limit: 'EasyDonate asks to wait a moment. It goes on by itself.', odd: 'EasyDonate answered in a way this app doesn\'t know. Please pass this on: {0}' };
+const DN_LINK = { off: 'Not connected', starting: 'Connecting …', ok: 'Connected to EasyDonate', offline: 'No answer from EasyDonate. Trying again by itself; nothing gets lost.', down: 'EasyDonate has trouble at the moment. Trying again by itself; nothing gets lost.', key: 'EasyDonate no longer accepts the key. Remove it below and paste a new one.', scope: 'The key lacks the right “read:donations”. Make a new key with it.', limit: 'EasyDonate asks to wait a moment. It goes on by itself.', odd: 'EasyDonate answered in a way this app doesn\'t know. Please pass this on: {0}' };
 const DN_RESULT = { waiting: 'Waiting', played: 'Played', none: 'No row fits', cleared: 'Cleared', late: 'Too old, not played', missing: 'Not available for this character' };
 let selRow = null;
 const curRow = () => dnRow(selRow);
 function drawDonate() { // what changes while it runs
   drawSign(); drawDonor(); const on = state.donate.on, n = dn.queue.filter(e => !e.test).length;
-  $('#donateChip').hidden = !on; $('#donateChip .dot').className = 'dot ' + (dn.paused || ['starting', 'limit', 'offline'].includes(dn.link) ? 'warn' : dn.link === 'ok' ? 'ok' : 'bad'); $('#dnCount').textContent = n || '';
+  $('#donateChip').hidden = !on; $('#donateChip .dot').className = 'dot ' + (dn.paused || ['starting', 'limit', 'offline', 'down'].includes(dn.link) ? 'warn' : dn.link === 'ok' ? 'ok' : 'bad'); $('#dnCount').textContent = n || '';
   if (!desktopApi?.donate_poll) return;
   $('#dnState').textContent = t(on || dn.hasKey ? DN_LINK[on ? dn.link : 'off'] || '' : 'Connect EasyDonate first.', dn.fields); $('#dnState').style.color = on && ['key', 'scope', 'odd'].includes(dn.link) ? 'var(--bad)' : on && dn.link === 'ok' ? 'var(--ok-text)' : '';
   $('#btnDnPause').textContent = t(dn.paused ? 'Go on' : 'Pause'); $('#btnDnPause').classList.toggle('on', dn.paused); $('#btnDnSkip').disabled = !dn.run; $('#btnDnClear').disabled = !dn.queue.length;
@@ -5587,7 +5590,7 @@ $('#btnDnDel').onclick = () => { state.donate.rows = state.donate.rows.filter(r 
 $('#btnDnKey').onclick = async () => {
   const el = $('#dnKey'), b = $('#btnDnKey'), key = el.value.trim(); el.value = ''; if (!key) return; b.disabled = true; $('#dnKeySays').textContent = t('Checking …');
   let a = null; try { a = await desktopApi.donate_key(key); } catch {} b.disabled = false;
-  $('#dnKeySays').textContent = a?.ok ? '' : t({ key: 'EasyDonate doesn\'t know this key. Copy it again, all of it.', scope: 'This key lacks the right “read:donations”. Tick it when you make the key.', limit: 'EasyDonate asks to wait. Try again in a minute.', offline: 'No answer from EasyDonate. Check the internet connection.', odd: 'EasyDonate answered in a way this app doesn\'t know.' }[a?.why] || 'That didn\'t work. Please try again.');
+  $('#dnKeySays').textContent = a?.ok ? '' : t({ key: 'EasyDonate doesn\'t know this key. Copy it again, all of it.', scope: 'This key lacks the right “read:donations”. Tick it when you make the key.', limit: 'EasyDonate asks to wait. Try again in a minute.', down: 'EasyDonate has trouble at the moment. Try again in a few minutes.', offline: 'No answer from EasyDonate. Check the internet connection.', odd: 'EasyDonate answered in a way this app doesn\'t know.' }[a?.why] || 'That didn\'t work. Please try again.');
   await pollDonate(); if (a?.ok && !state.donate.on) toast(t('Connected. Now switch donations on at the top.'), 5000); renderDonate();
 };
 $('#dnKey').onkeydown = e => { if (e.key === 'Enter') $('#btnDnKey').click(); };
