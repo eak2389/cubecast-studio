@@ -4,10 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CubeCast Studio — Block VTuber</title>
+<script>
+// the chosen look before the first paint (applyTheme does the same later)
+{ let look; try { look = JSON.parse(localStorage.getItem('cubecast.v1') || '{}').theme; } catch {}
+  document.documentElement.dataset.theme = look === 'light' || look === 'dark' ? look : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; }
+</script>
 <style>
+/* two looks; every colour in the page comes from here */
 :root{
-  --bg:#0e1015;--panel:#161922;--panel2:#1e2230;--panel3:#262b3b;--line:#2a2f3e;
-  --text:#e9ebf2;--mute:#8b91a5;--acc:#8aa4ff;--acc-ink:#0b0e18;--warm:#ffb86b;--ok:#4ade80;--bad:#f87171;
+  color-scheme:light;--bg:#f3eee3;--stage:#e2dbca;--stage2:#dad2bf;--panel:#fffdf8;--panel2:#f7f2e8;--panel3:#ebe4d5;--line:#dcd3c1;--line2:#b9ae98;
+  --text:#25211b;--mute:#655d50;--acc:#c03f28;--acc-ink:#ffffff;--acc-text:#a8351f;--acc-soft:#f9e3dc;--warm:#d98a1f;--ok:#2f8f57;--ok-text:#23703f;--bad:#b3261e;--track:#d9d0be;--shade:0 1px 2px rgba(80,60,30,.10);
+}
+:root[data-theme=dark]{
+  color-scheme:dark;--bg:#1a1b1e;--stage:#212225;--stage2:#1d1e21;--panel:#25272b;--panel2:#2c2f33;--panel3:#393d42;--line:#34373c;--line2:#5b6068;
+  --text:#f1f0ec;--mute:#adb0b5;--acc:#f0b448;--acc-ink:#1f1708;--acc-text:#f3bd5b;--acc-soft:#3b3221;--warm:#f0b448;--ok:#55c57a;--ok-text:#6fd592;--bad:#ff9a90;--track:#43474d;--shade:none;
 }
 /* Thai text: Noto Sans Thai (SIL Open Font License 1.1), one variable-weight file for the Thai range only;
    Latin text stays on the system font */
@@ -16,169 +26,287 @@
   unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
-  font:14px/1.45 "CubeCast Thai","Segoe UI","Noto Sans Thai","Leelawadee UI",system-ui,sans-serif}
-#app{display:flex;height:100vh}
-aside{width:372px;flex:none;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
-.brand{padding:14px 16px 12px;display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line)}
-.logo{width:30px;height:30px;border-radius:7px;display:grid;grid-template-columns:repeat(3,1fr);overflow:hidden;flex:none}
+  font:14px/1.5 "CubeCast Thai","Segoe UI","Noto Sans Thai","Leelawadee UI",system-ui,sans-serif}
+[hidden]{display:none!important}
+#app{display:flex;height:100vh;gap:14px;padding:14px}
+main{flex:1;position:relative;min-width:0;overflow:hidden;border-radius:18px}
+aside{width:clamp(350px,33vw,440px);flex:none;display:flex;flex-direction:column;min-height:0;gap:10px}
+.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+/* top of the panel */
+.brand{display:flex;gap:10px;align-items:center;min-height:34px}
+.logo{width:28px;height:28px;border-radius:7px;display:grid;grid-template-columns:repeat(3,1fr);overflow:hidden;flex:none}
 .logo i{display:block}
-.brand b{font-size:15px;letter-spacing:.01em}
-.brand small{display:block;color:var(--mute);font-size:11.5px;margin-top:-2px}
-.brand .lang{margin-left:auto;padding:2px;gap:2px}
-.brand .lang button{padding:3px 8px;font-size:11.5px}
-.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:8px;border-bottom:1px solid var(--line)}
-.tabs button{display:flex;align-items:center;gap:6px;padding:7px 8px;font-size:12.5px;border-radius:8px;background:transparent;border:1px solid transparent;color:var(--mute);text-align:left;white-space:nowrap}
-.tabs button .ic{font-size:14px;line-height:1;filter:saturate(.85)}
-.tabs button:hover{color:var(--text);background:var(--panel2)}
-.tabs button.on{color:var(--text);background:#232b45;border-color:var(--acc)}
-.panes{overflow:auto;flex:1;padding:6px 16px 40px}
+.brand b{font-size:15px;flex:1;white-space:nowrap}
+.brand .icon{width:34px;height:34px;padding:0;display:grid;place-items:center}
+.seg{display:flex;background:var(--panel3);border-radius:11px;padding:3px;gap:3px}
+.seg button{flex:1;border-color:transparent;background:transparent;padding:6px 6px;color:var(--mute);border-radius:8px;box-shadow:none;display:flex;align-items:center;justify-content:center;gap:6px}
+.seg button:hover{color:var(--text)}
+.seg button.on{background:var(--panel);color:var(--acc-text);font-weight:600;border-color:transparent;box-shadow:var(--shade)}
+.brand .lang button{padding:3px 9px;font-size:12px}
+#modeSeg{border-radius:14px;padding:4px}
+#modeSeg button{padding:10px 8px;font-size:14.5px;border-radius:11px}
+
+/* live buttons */
+#live,#setup{display:none;flex:1;min-height:0;flex-direction:column;gap:10px}
+body[data-page=live] #live,body[data-page=setup] #setup{display:flex}
+.scroll{overflow-y:auto;overflow-x:hidden;flex:1;min-height:0;scrollbar-width:thin;scrollbar-color:var(--line2) transparent;margin-right:-10px;padding:2px 10px 24px 2px}
+#liveJump{display:flex;gap:4px;flex-wrap:wrap}
+#liveJump button{background:transparent;border-color:transparent;box-shadow:none;color:var(--mute);padding:4px 9px;font-size:12.5px;border-radius:999px}
+#liveJump button:hover{background:var(--panel3);color:var(--text)}
+.lgroup{margin-bottom:18px;scroll-margin-top:4px}
+.lgroup header{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px}
+.lgroup h2{font-size:14px;font-weight:650;margin:0}
+.lgroup header button{background:none;border:none;box-shadow:none;color:var(--acc-text);font-size:12.5px;padding:3px 6px}
+.lgroup header button:hover{text-decoration:underline;background:none}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.tile{position:relative;display:flex;flex-direction:column;padding:0;border-radius:13px;background:var(--panel);overflow:hidden;min-width:0;border:2px solid transparent;box-shadow:var(--shade)}
+.tile:hover{background:var(--panel);border-color:var(--line2)}
+.tile .pic{height:80px;display:grid;place-items:center;overflow:hidden;color:var(--line2)}
+.tile .pic canvas{width:88px;height:88px;display:block}
+.tile .pic .i{width:26px;height:26px}
+.tile .cap{padding:3px 5px 6px;font-size:12.5px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;width:100%;text-align:center}
+.tile .k{position:absolute;top:4px;right:4px;max-width:calc(100% - 8px);font-size:10.5px;line-height:1;padding:3px 5px;border-radius:6px;background:var(--panel2);color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile.on{border-color:var(--acc);background:var(--acc-soft)}
+.tile.on .cap{background:var(--acc);color:var(--acc-ink);font-weight:600}
+.tile.add{border:2px dashed var(--line2);background:none;box-shadow:none;color:var(--mute)}
+.tile.add:hover{color:var(--text)}
+.tile.add .cap{white-space:normal;padding-bottom:8px}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pills button{font-size:12.5px;padding:6px 11px;border-radius:999px}
+.pills button .k{color:var(--mute);font-size:11px;margin-left:5px}
+.pills button.on .k{color:inherit}
+
+/* dress and set up */
+.find{position:relative}
+.find .i{position:absolute;left:11px;top:9px;color:var(--mute);pointer-events:none}
+#find{width:100%;padding:8px 10px 8px 36px;border-radius:11px;background:var(--panel)}
+#findList{position:absolute;z-index:20;left:0;right:0;top:calc(100% + 4px);background:var(--panel);border:1px solid var(--line2);border-radius:12px;padding:5px;max-height:340px;overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+#findList button{display:block;width:100%;text-align:left;border:none;background:none;box-shadow:none;padding:7px 9px}
+#findList button:hover,#findList button:focus{background:var(--panel3)}
+#findList small{display:block;color:var(--mute);font-size:12px}
+#findList p{margin:6px 9px;color:var(--mute)}
+.groups{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.groups button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px 7px;font-size:12.5px;border-radius:12px;background:transparent;border-color:transparent;box-shadow:none;color:var(--mute)}
+.groups button .i{width:21px;height:21px}
+.groups button:hover{background:var(--panel3);color:var(--text)}
+.groups button.on{background:var(--acc-soft);color:var(--acc-text);font-weight:600}
+.tabs{display:flex;flex-wrap:wrap;gap:5px}
+.tabs button{padding:5px 11px;font-size:13px;border-radius:999px;background:transparent;border-color:var(--line);box-shadow:none;color:var(--mute);display:none}
+.tabs button.here{display:block}
+.tabs button:hover{color:var(--text)}
+.tabs button.on{background:var(--text);color:var(--bg);border-color:transparent;font-weight:600}
+.panes{padding-bottom:40px}
 .tab{display:none}.tab.on{display:block}
-h3{font-size:12.5px;color:var(--text);margin:20px 0 8px;font-weight:600;display:flex;align-items:center;gap:8px}
-h3::after{content:"";flex:1;height:1px;background:var(--line)}
-a{color:var(--acc)}
-details.adv{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:2px 12px;margin:12px 0}
-details.adv>summary{color:var(--mute);font-size:12.5px;padding:8px 0;list-style:none;display:flex;align-items:center;gap:6px}
+h3{font-size:14px;color:var(--text);margin:20px 0 6px;font-weight:650}
+.tab>h3:first-child,.tab>.pick:first-child>h3:first-child{margin-top:4px}
+.card>h3:first-child{margin-top:0}
+a{color:var(--acc-text)}
+.card,details.adv{background:var(--panel);border-radius:14px;padding:9px 14px;margin:8px 0;box-shadow:var(--shade)}
+.card .card{background:var(--panel2);box-shadow:none}
+details.adv{padding:2px 14px}
+details.adv>summary{color:var(--mute);font-size:13px;padding:9px 0;list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer}
 details.adv>summary::-webkit-details-marker{display:none}
-details.adv>summary::before{content:"▸";transition:transform .15s}
-details.adv[open]>summary::before{transform:rotate(90deg)}
-details.adv[open]>summary{color:var(--text)}
-details.adv[open]{padding-bottom:8px}
-.steps{padding:10px 12px 6px;margin-top:12px}
-.steps-title{display:block;font-size:13px;margin-bottom:4px}
-.step{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line)}
-.step:first-of-type{border-top:none}
+details.adv>summary::after,.exitem .name::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1.8px 1.8px 0;transform:rotate(45deg) translate(-2px,-2px);margin-left:auto;flex:none;transition:transform .15s;opacity:.7}
+details.adv[open]>summary::after,.pick:not(.shut) .exitem .name.on::after{transform:rotate(225deg) translate(-2px,-2px)}
+details.adv[open]>summary,details.adv>summary:hover{color:var(--text)}
+details.adv[open]{padding-bottom:9px}
+.steps-title{display:block;font-size:14px;flex:1}
+.steps header{display:flex;align-items:center;margin-bottom:2px}
+.steps header button{padding:4px 9px;font-size:12px}
+.step{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
 .step .num{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--panel3);color:var(--mute);flex:none}
-.step .txt{flex:1;min-width:0;font-size:13px;display:flex;flex-direction:column}
-.step .txt small{color:var(--mute);font-size:11.5px}
-.step button{padding:5px 10px;font-size:12px;flex:none}
-.step.done .num{background:var(--ok);color:#06210f}
-.step.done .num::before{content:"✓"}.step.done .num{font-size:0}.step.done .num::before{font-size:13px}
-.step.next .num{background:var(--acc);color:var(--acc-ink)}
-.step.next button{background:var(--acc);color:var(--acc-ink);border-color:transparent;font-weight:600}
-p.hint{color:var(--mute);font-size:12.5px;margin:6px 0}
-.row{display:flex;align-items:center;gap:8px;margin:7px 0}
+.step .txt{flex:1;min-width:0;font-size:13.5px;display:flex;flex-direction:column}
+.step .txt small{color:var(--mute);font-size:12px}
+.step button{padding:5px 11px;font-size:12.5px;flex:none}
+.step.done .num{background:var(--ok);color:var(--panel);font-size:0}
+.step.done .num::before{content:"✓";font-size:13px}
+.step.next .num,.step.next button{background:var(--acc);color:var(--acc-ink);border-color:transparent;font-weight:600}
+p.hint,.hint{color:var(--mute);font-size:12.5px;margin:5px 0}
+.row{display:flex;align-items:center;gap:10px;margin:0;min-height:38px;padding:3px 0}
 .row>label:first-child,.row>.lbl{flex:1;min-width:0}
-.row output{width:40px;text-align:right;color:var(--mute);font-variant-numeric:tabular-nums;font-size:12px}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
-.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
-button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font:inherit;font-size:13px;cursor:pointer;transition:background .12s,border-color .12s}
-button:hover{border-color:#3e465c;background:var(--panel3)}
-button:active{transform:translateY(1px)}
-button.primary{background:var(--acc);color:var(--acc-ink);border-color:transparent;font-weight:600}
+.row output{width:40px;text-align:right;color:var(--mute);font-variant-numeric:tabular-nums;font-size:12.5px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+/* a tick that stands alone in its row is a switch, at the right end */
+.row>label:has(>input[type=checkbox]:first-child){display:flex;flex-direction:row-reverse;align-items:center;justify-content:space-between;gap:12px;cursor:pointer}
+.row>label>input[type=checkbox]:first-child{appearance:none;width:38px;height:22px;border-radius:11px;background:var(--line2);position:relative;cursor:pointer;margin:0;flex:none;transition:background .15s}
+.row>label>input[type=checkbox]:first-child::before{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .15s}
+.row>label>input[type=checkbox]:first-child:checked{background:var(--ok)}
+.row>label>input[type=checkbox]:first-child:checked::before{transform:translateX(16px)}
+.part>.more{display:none;border-top:1px solid var(--line);margin-top:6px;padding-top:4px}
+.part:has(>.row>label>input:checked)>.more{display:block}
+.part>.row label{font-weight:600}
+.part>.hint{margin-top:0}
+button{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 12px;font:inherit;font-size:13.5px;cursor:pointer;transition:background .12s,border-color .12s,color .12s;box-shadow:var(--shade)}
+button:hover{border-color:var(--line2);background:var(--panel2)}
+.card button{background:var(--panel2);box-shadow:none}
+.card button:hover{background:var(--panel3)}
+button.primary,.card button.primary{background:var(--acc);color:var(--acc-ink);border-color:transparent;font-weight:600}
 button.primary:hover{filter:brightness(1.08)}
-button.on{background:#28335a;border-color:var(--acc)}
-button.danger{color:#ffb4b4}
+button.on,.card button.on{background:var(--acc-soft);border-color:var(--acc);color:var(--acc-text)}
+button.danger{color:var(--bad)}
 button:disabled{opacity:.45;cursor:default}
-select,input[type=text],input[type=number]{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:6px 8px;font:inherit;font-size:13px}
-select{max-width:170px}
+.withi{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+select,input[type=text],input[type=search],input[type=number]{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:7px 9px;font:inherit;font-size:13.5px}
+select{max-width:190px}
 input[type=range]{flex:1.25;accent-color:var(--acc);min-width:0}
-input[type=checkbox]{accent-color:var(--acc);width:16px;height:16px}
-input[type=color]{width:34px;height:26px;border:1px solid var(--line);border-radius:6px;background:none;padding:1px;cursor:pointer}
-.seg{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:3px;gap:3px}
-.seg button{flex:1;border:none;background:transparent;padding:6px 4px;color:var(--mute)}
-.seg button.on{background:var(--panel3);color:var(--text);box-shadow:inset 0 0 0 1px var(--acc)}
-.drop{border:1.5px dashed #3a4157;border-radius:12px;padding:16px;text-align:center;color:var(--mute);cursor:pointer;margin-top:12px}
+input[type=checkbox]{accent-color:var(--acc);width:16px;height:16px;vertical-align:-3px}
+input[type=color]{width:38px;height:28px;border:1px solid var(--line2);border-radius:8px;background:none;padding:2px;cursor:pointer}
+.drop{border:2px dashed var(--line2);border-radius:14px;padding:16px;text-align:center;color:var(--mute);cursor:pointer;margin:4px 0 8px}
 .drop:hover{border-color:var(--acc);color:var(--text)}
 .drop b{color:var(--text)}
-.card{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0}
-.meter{height:8px;background:#0b0d12;border-radius:5px;overflow:hidden;position:relative;flex:1}
-.meter i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#4ade80,#facc15,#f87171);width:0}
-.meter b{position:absolute;top:-2px;bottom:-2px;width:2px;background:#fff}
+.meter{height:8px;background:var(--track);border-radius:5px;overflow:hidden;position:relative;flex:1}
+.meter i{position:absolute;inset:0 auto 0 0;background:var(--ok);width:0}
+.meter b{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--text)}
 #tab-face .cc-hint{display:none}#tab-face.cc-model .cc-hint{display:block}#tab-face.cc-model .painter{display:none}
-#faceCanvas{display:block;margin:8px auto;image-rendering:pixelated;border-radius:8px;cursor:crosshair;touch-action:none;border:1px solid var(--line)}
-.talkslot{display:flex;gap:10px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px;margin:6px 0}
-.talkslot canvas{image-rendering:pixelated;border-radius:6px;flex:none;background:conic-gradient(#2a2e3a 25%,#20232d 0 50%,#2a2e3a 0 75%,#20232d 0);background-size:12px 12px}
-.talkslot .info{flex:1;min-width:0;display:flex;flex-direction:column;font-size:13px}
-.talkslot .info span{color:var(--mute);font-size:12px}
-.talkslot .info small{color:var(--mute);font-weight:400}
+#faceCanvas{display:block;margin:8px auto;image-rendering:pixelated;border-radius:8px;cursor:crosshair;touch-action:none;border:1px solid var(--line2)}
+.talkslot{display:flex;gap:10px;align-items:center;background:var(--panel);border-radius:14px;padding:8px 10px;margin:8px 0;box-shadow:var(--shade)}
+.talkslot canvas,.thumbs img{image-rendering:pixelated;border-radius:6px;flex:none;background:conic-gradient(var(--panel3) 25%,var(--panel2) 0 50%,var(--panel3) 0 75%,var(--panel2) 0);background-size:12px 12px}
+.talkslot .info{flex:1;min-width:0;display:flex;flex-direction:column;font-size:13.5px}
+.talkslot .info span{color:var(--mute);font-size:12.5px}
 .talkslot button{padding:6px 9px}
-details summary{cursor:pointer;font-size:13px;padding:4px 0;color:var(--text)}
 #figParts{max-height:300px;overflow:auto;margin-top:4px}
 .figpart{display:flex;gap:6px;align-items:center;font-size:12.5px;margin:3px 0}
 .figpart span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .figpart select{max-width:118px;font-size:12px;padding:3px 5px}
 .fsel{cursor:pointer;border-radius:4px;padding:1px 3px}
 .fsel:hover{background:var(--panel3)}
-.fsel.sel{background:#28335a;outline:1px solid var(--acc)}
+.fsel.sel{background:var(--acc-soft);outline:1px solid var(--acc)}
 .physbox{display:flex;align-items:center;gap:1px;color:var(--mute);font-size:12px;cursor:pointer}
 .physbox input{width:13px;height:13px}
 .legend{display:flex;flex-wrap:wrap;gap:6px}
-.legend button{display:flex;align-items:center;gap:6px;font-size:12px;padding:5px 8px}
+.legend button{display:flex;align-items:center;gap:6px;font-size:12.5px;padding:5px 9px}
 .legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
-.exlist{display:flex;flex-direction:column;gap:5px}
+/* a list with the editor of the chosen line right under that line */
+.pick{display:flex;flex-direction:column;gap:6px}
+.exlist{display:flex;flex-direction:column;gap:6px}
+.pick>.exlist{display:contents}
+.pick>.card{margin:0 0 6px}
+.pick.shut>.card{display:none!important}
+.pick+.row,.pick+.grid2{margin-top:8px}
+#perfBox>h3:first-child{margin-top:4px}
 .exitem{display:flex;gap:6px;align-items:center}
-.exitem .name{flex:1;text-align:left}
-.exitem .key{font-size:11px;color:var(--mute);min-width:44px;text-align:right}
-.exitem button.trig{width:64px}
-kbd{font:11.5px ui-monospace,Consolas,monospace;background:#0b0d12;border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:#cdd3e4}
+.exitem .name{flex:1;min-width:0;text-align:left;display:flex;align-items:center}
+.pick.shut .exitem .name.on{background:var(--panel);border-color:var(--line);color:var(--text)}
+.exitem .key{font-size:12px;color:var(--mute);min-width:44px;text-align:right}
+.exitem button.trig{min-width:64px}
+.twice{color:var(--bad);font-weight:700}
+kbd{font:12px ui-monospace,Consolas,monospace;background:var(--panel3);border-radius:5px;padding:1px 6px;color:var(--text)}
 table.hk{width:100%;border-collapse:collapse}
 table.hk td{padding:5px 0;border-bottom:1px solid var(--line)}
 table.hk td:last-child{text-align:right}
-table.hk button{min-width:96px;font-size:12px;padding:5px 8px}
-main{flex:1;position:relative;min-width:0;overflow:hidden}
-#stage{position:absolute;inset:0;background-color:#1b1e27;
-  background-image:conic-gradient(#20242f 25%,#1a1d26 0 50%,#20242f 0 75%,#1a1d26 0);background-size:28px 28px;background-position:center}
+table.hk button{min-width:96px;font-size:12.5px;padding:5px 9px}
+.flash{animation:flash 1.6s ease-out}
+@keyframes flash{0%,60%{background:var(--acc-soft);box-shadow:0 0 0 4px var(--acc-soft)}100%{background:transparent;box-shadow:none}}
+
+/* stage */
+#stage{position:absolute;inset:0;background-color:var(--stage);
+  background-image:conic-gradient(var(--stage) 25%,var(--stage2) 0 50%,var(--stage) 0 75%,var(--stage2) 0);background-size:28px 28px;background-position:center}
 #stage canvas{display:block;width:100%;height:100%}
-.chips{position:absolute;top:12px;left:12px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
-.chip{background:rgba(14,16,21,.78);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:12px;display:flex;align-items:center;gap:6px}
-.dot{width:8px;height:8px;border-radius:50%;background:#555}
-.dot.ok{background:var(--ok);box-shadow:0 0 8px var(--ok)}.dot.warn{background:var(--warm)}.dot.bad{background:var(--bad)}
-.quick{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:6px;align-items:center;background:rgba(14,16,21,.82);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:14px;padding:6px;max-width:calc(100% - 24px);overflow-x:auto}
-.quick button{white-space:nowrap;font-size:12.5px;padding:6px 10px}
-.quick .sep{width:1px;align-self:stretch;background:var(--line);margin:0 2px}
-.topright{position:absolute;top:12px;right:12px;display:flex;gap:6px}
-#dropOverlay{position:fixed;inset:0;background:rgba(10,12,20,.75);display:none;place-items:center;z-index:50;font-size:22px;border:3px dashed var(--acc)}
+.chips{position:absolute;top:12px;left:12px;right:150px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+.chip{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;display:flex;align-items:center;gap:8px;pointer-events:auto;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.chip .i{width:17px;height:17px}
+.chip .meter{width:54px;height:6px}
+.chip[aria-pressed=false]{color:var(--mute)}
+#exprChip{pointer-events:none}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--line2);flex:none}
+.dot.ok{background:var(--ok)}.dot.warn{background:var(--warm)}.dot.bad{background:var(--bad)}
+.topright{position:absolute;top:12px;right:12px}
+.topright button{border-radius:999px;padding:8px 16px}
+#dropOverlay{position:fixed;inset:0;background:rgba(20,18,14,.75);color:#fff;display:none;place-items:center;z-index:50;font-size:22px;border:3px dashed var(--acc)}
 #dropOverlay.on{display:grid}
-#toast{position:fixed;bottom:22px;right:22px;background:var(--panel3);border:1px solid var(--line);padding:10px 14px;border-radius:10px;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none;z-index:60;max-width:360px}
+#toast{position:fixed;bottom:30px;left:32px;background:var(--text);color:var(--bg);padding:10px 15px;border-radius:12px;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none;z-index:60;max-width:380px}
 #toast.on{opacity:1;transform:none}
-.modal{position:fixed;inset:0;background:rgba(5,6,10,.7);display:none;place-items:center;z-index:70}
+.modal{position:fixed;inset:0;background:rgba(10,9,7,.6);display:none;place-items:center;z-index:70}
 .modal.on{display:grid}
-.modal .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;max-width:640px;width:calc(100% - 40px)}
+.modal .box{background:var(--panel);border-radius:18px;padding:18px;max-width:640px;width:calc(100% - 40px)}
 .thumbs{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap;margin:12px 0}
-.thumbs figure{margin:0;text-align:center;font-size:12px;color:var(--mute)}
-.thumbs img{display:block;background:conic-gradient(#2a2e3a 25%,#20232d 0 50%,#2a2e3a 0 75%,#20232d 0);background-size:14px 14px;border-radius:6px;margin-bottom:4px}
+.thumbs figure{margin:0;text-align:center;font-size:12.5px;color:var(--mute)}
+.thumbs img{display:block;margin-bottom:4px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 /* stage mode: only the avatar */
-body.stage-mode aside,body.stage-mode .quick,body.stage-mode .chips,body.stage-mode .topright{display:none}
+body.stage-mode aside,body.stage-mode .chips,body.stage-mode .topright{display:none}
+body.stage-mode #app{padding:0;gap:0}
+body.stage-mode main{border-radius:0;cursor:none}
 body.stage-mode.bg-transparent,body.stage-mode.bg-transparent #stage{background:transparent!important}
 body.stage-mode.bg-transparent{background:transparent}
-body.stage-mode main{cursor:none}
+html:has(body.stage-mode.bg-transparent){background:transparent}
 </style>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
 </script>
 </head>
-<body>
+<body data-page="live">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></symbol><symbol id="i-follow" viewBox="0 0 24 24"><path d="M15 10.5 21 7v10l-6-3.5z"/><rect x="3" y="6" width="12" height="12" rx="2.5"/></symbol><symbol id="i-cam" viewBox="0 0 24 24"><path d="M15 10.5 21 7v10l-6-3.5z"/><rect x="3" y="6" width="12" height="12" rx="2.5"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M9.5 20.5V14h5v6.5"/></symbol><symbol id="i-radio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 19.1a10 10 0 0 1 0-14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></symbol><symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol><symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18h2"/></symbol><symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-box" viewBox="0 0 24 24"><path d="M12 3 4 7.5v9l8 4.5 8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></symbol></defs></svg>
 <div id="app">
+<main>
+  <div id="stage"></div>
+  <div class="chips">
+    <button class="chip" id="camChip" title="Camera on / off" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-cam"/></svg><span id="trackText">Demo</span><span class="dot" id="trackDot"></span></button>
+    <button class="chip" id="micChip" title="Microphone on / off" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-mic"/></svg><span id="micWord">Mic off</span><span class="meter" id="micLevel" hidden><i id="micChipBar"></i></span></button>
+    <button class="chip" id="vcamChip" data-goto="obs" hidden><svg class="i" aria-hidden="true"><use href="#i-radio"/></svg><span>Virtual camera</span><span class="dot ok"></span></button>
+    <button class="chip" id="remoteChip" data-goto="remote" hidden><svg class="i" aria-hidden="true"><use href="#i-phone"/></svg><span>Remote control</span><span class="dot ok"></span></button>
+    <div class="chip" id="exprChip" style="display:none"></div>
+  </div>
+  <div class="topright"><button id="btnStage2" class="primary withi" title="Stage mode (F)"><svg class="i" aria-hidden="true"><use href="#i-full"/></svg>Stage mode</button></div>
+</main>
+
 <aside>
   <div class="brand">
     <div class="logo"><i style="background:#8aa4ff"></i><i style="background:#6b86e6"></i><i style="background:#8aa4ff"></i><i style="background:#ffb86b"></i><i style="background:#e9b48f"></i><i style="background:#ffb86b"></i><i style="background:#4a5aa0"></i><i style="background:#8aa4ff"></i><i style="background:#4a5aa0"></i></div>
-    <div><b>CubeCast Studio</b><small>Block skin → 3D VTuber avatar</small></div>
+    <b class="notext">CubeCast Studio</b>
+    <button class="icon" id="btnTheme" title="Bright or dark look"></button>
     <div class="seg lang" id="langSeg" title="Language"><button data-lang="th">TH</button><button data-lang="en">EN</button></div>
   </div>
-  <nav class="tabs">
-    <button data-tab="skin" class="on"><span class="ic">🧍</span>Skin</button>
-    <button data-tab="model"><span class="ic">🧊</span>3D model</button>
-    <button data-tab="face"><span class="ic">🙂</span>Eyes/mouth</button>
-    <button data-tab="track"><span class="ic">📷</span>Camera/mic</button>
-    <button data-tab="expr"><span class="ic">😊</span>Expressions</button>
-    <button data-tab="acc"><span class="ic">🦊</span>Ears/tail</button>
-    <button data-tab="items"><span class="ic">🎩</span>Items/outfits</button>
-    <button data-tab="fx"><span class="ic">✨</span>Effects</button>
-    <button data-tab="stage"><span class="ic">🎬</span>Scene/OBS</button>
-    <button data-tab="keys"><span class="ic">⌨️</span>Hotkeys</button>
-    <button data-tab="export"><span class="ic">💾</span>Save</button>
-  </nav>
-  <div class="panes">
+  <div class="seg" id="modeSeg"><button data-go="live" class="on">Live</button><button data-go="setup">Dress and set up</button></div>
 
-  <!-- SKIN -->
-  <section class="tab on" id="tab-skin">
+  <div id="live">
+    <nav id="liveJump" aria-label="Jump to"></nav>
+    <div class="scroll" id="liveScroll">
     <div class="card steps" id="quickStart">
-      <b class="steps-title">Get started in 4 steps</b>
+      <header><b class="steps-title">Get started in 4 steps</b><button id="btnGuideHide">Hide</button></header>
       <div class="step" id="qsSkin"><span class="num">1</span><div class="txt">Choose a skin<small>Your Minecraft skin PNG</small></div><button data-qs="skin">Choose…</button></div>
       <div class="step" id="qsCam"><span class="num">2</span><div class="txt">Turn on the camera<small>Your avatar follows your face</small></div><button data-qs="cam">Start</button></div>
       <div class="step" id="qsCalib"><span class="num">3</span><div class="txt">Look straight and recenter<small>Hotkey <kbd>C</kbd></small></div><button data-qs="calib">Recenter</button></div>
       <div class="step" id="qsStage"><span class="num">4</span><div class="txt">Enter stage mode<small>Hides the menus for OBS capture</small></div><button data-qs="stage">Enter</button></div>
     </div>
+      <div id="liveGroups"></div>
+    </div>
+  </div>
+
+  <div id="setup">
+    <div class="find"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="find" placeholder="Find a setting…" aria-label="Find a setting…" autocomplete="off"><div id="findList" hidden></div></div>
+    <nav class="groups">
+      <button data-group="me"><svg class="i" aria-hidden="true"><use href="#i-person"/></svg>Character</button>
+      <button data-group="move"><svg class="i" aria-hidden="true"><use href="#i-follow"/></svg>Movement</button>
+      <button data-group="scene"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg>Scene</button>
+      <button data-group="out"><svg class="i" aria-hidden="true"><use href="#i-radio"/></svg>Stream</button>
+      <button data-group="app"><svg class="i" aria-hidden="true"><use href="#i-sliders"/></svg>Settings</button>
+    </nav>
+    <nav class="tabs">
+      <button data-tab="skin" data-in="me">Skin</button>
+      <button data-tab="model" data-in="me">3D model</button>
+      <button data-tab="face" data-in="me">Eyes/mouth</button>
+      <button data-tab="acc" data-in="me">Ears/tail</button>
+      <button data-tab="items" data-in="me">Items/outfits</button>
+      <button data-tab="track" data-in="move">Camera/mic</button>
+      <button data-tab="follow" data-in="move">What follows you</button>
+      <button data-tab="expr" data-in="move">Expressions</button>
+      <button data-tab="gest" data-in="move">Gestures</button>
+      <button data-tab="stage" data-in="scene">Background</button>
+      <button data-tab="shots" data-in="scene">Camera framing</button>
+      <button data-tab="fx" data-in="scene">Effects</button>
+      <button data-tab="obs" data-in="out">OBS and calls</button>
+      <button data-tab="remote" data-in="out">Remote control</button>
+      <button data-tab="look" data-in="app">Look</button>
+      <button data-tab="perf" data-in="app">Smoothness</button>
+      <button data-tab="keys" data-in="app">Hotkeys</button>
+      <button data-tab="export" data-in="app">Save</button>
+    </nav>
+    <div class="panes scroll">
+  <section class="tab" id="tab-skin">
     <h3>Skin file</h3>
     <div class="drop" id="skinDrop"><b>Open a skin PNG</b><br>or drop a file anywhere<br><span style="font-size:12px">Supports 64×64, 64×32 (legacy) and HD 128–2048</span></div>
     <input type="file" id="skinFile" accept="image/png" hidden>
@@ -187,10 +315,9 @@ body.stage-mode main{cursor:none}
     <h3>Body</h3>
     <div class="row"><label>Arm width</label><select id="model"><option value="auto">Auto</option><option value="classic">Classic (4px)</option><option value="slim">Slim (3px)</option></select></div>
     <div class="row"><label>Outer layer (hat/jacket)</label><select id="layerMode"><option value="flat">Flat</option><option value="voxel">3D voxels</option><option value="off">Hidden</option></select></div>
-    <p class="hint">Have a Figura / Blockbench model (hair, braids…)? Go to the <a href="#" data-goto="model">🧊 3D model</a> tab.</p>
+    <p class="hint">Have a Figura / Blockbench model (hair, braids…)? Go to the <a href="#" data-goto="model">3D model</a> tab.</p>
   </section>
 
-  <!-- FIGURA MODEL -->
   <section class="tab" id="tab-model">
     <p class="hint">Open a Figura / Blockbench <kbd>.bbmodel</kbd> (you can pick its .png and .lua files along with it) or a whole Figura avatar folder. Head, body, arms and legs follow the camera automatically.</p>
     <div class="grid2"><button id="btnFigFiles" class="primary">Choose files…</button><button id="btnFigFolder">Choose folder…</button></div>
@@ -215,7 +342,7 @@ body.stage-mode main{cursor:none}
 
       <h3>Physics (hair, braids, tails, ribbons)</h3>
       <div class="row"><label><input type="checkbox" id="figPhysOn"> Let them swing</label></div>
-      <p class="hint" data-swingoff style="display:none">Swinging is switched off under Performance in the Camera/mic tab.</p>
+      <p class="hint" data-swingoff style="display:none">Swinging is switched off under Settings → Smoothness.</p>
       <div class="row" id="figEngineRow"><label>Swing style</label><select id="figPhysEngine"><option value="script">Figura script (like in-game)</option><option value="chain">Soft chain (built-in)</option></select></div>
       <p class="hint" id="figScriptInfo"></p>
       <div class="row"><label>Idle sway</label><input type="range" id="figPhysIdle" min="0" max="2" step="0.05"><output></output></div>
@@ -258,7 +385,6 @@ body.stage-mode main{cursor:none}
     <p class="hint">Lua scripts: Swinging Physics (swingBody / swingOnHead) is supported. Other scripts and Figura animations aren't yet.</p>
   </section>
 
-  <!-- FACE -->
   <section class="tab" id="tab-face">
     <p class="hint cc-hint">This model has its own eyes and mouth. Edit them in Blockbench; the 8×8 face painter is hidden while it is loaded.</p>
     <p class="hint painter">Paint the 8×8 face to mark the eyes and mouth. Those pixels change color when you blink and talk. Paint “Tears” where tears should run.</p>
@@ -284,64 +410,79 @@ body.stage-mode main{cursor:none}
     <div class="row"><label>Swap only</label><select id="talkScope"><option value="face">Face (front of head)</option><option value="whole">Whole skin</option></select></div>
   </section>
 
-  <!-- TRACKING -->
+  <section class="tab" id="tab-acc">
+    <div class="row"><label>Ears</label><select id="ears"><option value="none">None</option><option value="cat">Cat</option><option value="fox">Fox</option><option value="wolf">Wolf</option><option value="bunny">Bunny</option><option value="bear">Bear</option></select></div>
+    <div class="row"><label>Tail</label><select id="tail"><option value="none">None</option><option value="cat">Cat</option><option value="fox">Fox</option><option value="wolf">Wolf</option><option value="bunny">Bunny</option><option value="bear">Bear</option></select></div>
+    <h3>Colors</h3>
+    <div class="row"><label><input type="checkbox" id="accMatchHair"> Match hair color</label></div>
+    <div class="row"><label>Main</label><input type="color" id="accColor"></div>
+    <div class="row"><label>Inner ear</label><input type="color" id="accInner"></div>
+    <div class="row"><label>Tip</label><input type="color" id="accTip"></div>
+    <h3>Shape</h3>
+    <div class="row"><label>Ear size</label><input type="range" id="earSize" min="0.5" max="1.6" step="0.05"><output></output></div>
+    <div class="row"><label>Ear spacing</label><input type="range" id="earSpread" min="0.6" max="1.4" step="0.05"><output></output></div>
+    <div class="row"><label>Tail length</label><input type="range" id="tailLen" min="0.5" max="1.8" step="0.05"><output></output></div>
+    <div class="row"><label>Bounciness</label><input type="range" id="physics" min="0" max="2" step="0.05"><output></output></div>
+    <p class="hint" data-swingoff style="display:none">Swinging is switched off under Settings → Smoothness.</p>
+  </section>
+
+  <section class="tab" id="tab-items">
+    <h3>Outfits</h3>
+    <div class="exlist" id="outfitList"></div>
+    <div class="row"><button id="btnSaveOutfit" style="flex:1">+ Save what I'm wearing now</button></div>
+    <p class="hint">Keeps the skin, 3D model, face, ears, tail and the items that are on. A hotkey changes into it.</p>
+    <h3>Items on the avatar</h3>
+    <div class="pick shut">
+    <div class="exlist" id="itemList"></div>
+    <div class="card" id="itemEditor">
+      <div class="row"><label>Name</label><input type="text" id="itName" maxlength="60" style="width:170px"></div>
+      <div class="row"><label>Where</label><select id="itSlot"><option value="head">On the head</option><option value="face">On the face</option><option value="body">On the chest</option><option value="back">On the back</option><option value="rHand">Right hand</option><option value="lHand">Left hand</option></select></div>
+      <div class="row"><label>Left / right</label><input type="range" id="itX" min="-16" max="16" step="0.1"><output></output></div>
+      <div class="row"><label>Down / up</label><input type="range" id="itY" min="-16" max="16" step="0.1"><output></output></div>
+      <div class="row"><label>Back / front</label><input type="range" id="itZ" min="-16" max="16" step="0.1"><output></output></div>
+      <div class="row"><label>Tip forward</label><input type="range" id="itRX" min="-180" max="180" step="5"><output></output></div>
+      <div class="row"><label>Turn</label><input type="range" id="itRY" min="-180" max="180" step="5"><output></output></div>
+      <div class="row"><label>Tilt</label><input type="range" id="itRZ" min="-180" max="180" step="5"><output></output></div>
+      <div class="row"><label>Size</label><input type="range" id="itSize" min="0.2" max="4" step="0.05"><output></output></div>
+      <div class="grid2"><button id="btnItemReset">Back to the start place</button><button id="btnItemDel" class="danger">Delete this item</button></div>
+    </div>
+    </div>
+    <div class="row"><button id="btnAddItem" style="flex:1">+ Add my own (.png / .bbmodel)…</button></div>
+    <input type="file" id="itemFiles" accept=".png,.bbmodel" multiple hidden>
+    <p class="hint">A picture becomes a block one pixel thick, like an item in the game. A model with a group named Head, Body or RightArm is worn where you drew it.</p>
+  </section>
+
   <section class="tab" id="tab-track">
     <h3>Avatar moves with</h3>
-    <div class="seg" id="trackSeg"><button data-mode="camera">📷 Camera</button><button data-mode="demo">Demo</button><button data-mode="off">Still</button></div>
+    <div class="seg" id="trackSeg"><button data-mode="camera">Camera</button><button data-mode="demo">Demo</button><button data-mode="off">Still</button></div>
     <div id="camBox" class="card" style="display:none">
       <div class="grid2"><button id="btnCam" class="primary">Start camera</button><button id="btnCalib" title="Hotkey C">Recenter</button></div>
       <p class="hint" id="camStatus">Camera video is processed on this computer only. It is never uploaded or recorded.</p>
       <div class="row"><label>Camera</label><select id="camSelect"><option value="">Default</option></select></div>
     </div>
-    <div class="row"><label><input type="checkbox" id="autoDevices"> Turn camera and microphone on by themselves when the app opens</label></div>
-    <p class="hint" style="margin-top:0">Only what was on when you last used the app.</p>
-    <h3>Direction</h3>
-    <p class="hint" style="margin-top:0">Avatar moving the opposite way? Tick the matching box.</p>
-    <div class="row"><label><input type="checkbox" id="mirror"> Mirror mode (like a mirror)</label></div>
-    <div class="row"><label><input type="checkbox" id="invertYaw"> Flip left/right turning</label></div>
-    <div class="row"><label><input type="checkbox" id="invertPitch"> Flip looking up/down</label></div>
-    <div class="row"><label>Turn sensitivity</label><input type="range" id="sensitivity" min="0.3" max="2" step="0.05"><output></output></div>
-    <div class="row"><label>Smoothing</label><input type="range" id="smoothing" min="0" max="0.95" step="0.05"><output></output></div>
-    <h3>Body lean</h3>
-    <p class="hint" style="margin-top:0">Move closer and the avatar comes closer; move sideways and it leans along. “Recenter” also sets where you normally sit.</p>
-    <div class="row"><label><input type="checkbox" id="leanOn"> Body leans with you</label></div>
-    <div class="row"><label>Lean strength</label><input type="range" id="leanAmount" min="0.2" max="2" step="0.1"><output></output></div>
-    <h3>Eyes and brows</h3>
-    <p class="hint" style="margin-top:0">Needs the camera and a CubeCast .bbmodel (3D model tab).</p>
-    <div class="row"><label><input type="checkbox" id="gazeOn"> Pupils follow your eyes</label></div>
-    <div class="row"><label>Eye movement</label><input type="range" id="gazeAmount" min="0.2" max="2" step="0.1"><output></output></div>
-    <div class="row"><label><input type="checkbox" id="browsOn"> Brows follow yours</label></div>
-    <h3>Mouth</h3>
-    <p class="hint" style="margin-top:0">Needs the camera and a CubeCast .bbmodel with MouthA / I / U / E / O.</p>
-    <div class="row"><label><input type="checkbox" id="vowelsOn"> Mouth takes the shape of your vowels</label></div>
-    <div class="row"><label>Vowel sensitivity</label><input type="range" id="vowelSens" min="0" max="1" step="0.05"><output></output></div>
-    <h3>Arms</h3>
-    <p class="hint" style="margin-top:0">Uses more of your graphics card, so it's off until you want it. A hand the camera can't see rests at the avatar's side. Elbows bend on a CubeCast .bbmodel; a skin's arms stay straight.</p>
-    <div class="row"><label><input type="checkbox" id="armsOn"> Arms follow your hands</label></div>
-    <p class="hint" id="armStatus" style="display:none"></p>
-    <div id="perfBox">
-      <h3>Performance</h3>
-      <div class="seg" id="perfSeg"><button data-perf="smooth">Smoothest</button><button data-perf="balanced">Balanced</button><button data-perf="light">Light</button></div>
-      <p class="hint" id="perfHint"></p>
-      <div class="row"><label>Real frame rate</label><span class="lbl" id="perfFps" style="flex:none"></span></div>
-      <details class="adv"><summary>Adjust it yourself</summary>
-        <div class="row"><label>Drawing</label><select id="fpsCap"><option value="0">Same as the screen</option><option value="60">60 per second</option><option value="30">30 per second</option></select></div>
-        <div class="row"><label>Face tracking</label><select id="faceRate"><option value="0">Every camera picture</option><option value="20">20 per second</option><option value="15">15 per second</option><option value="10">10 per second</option></select></div>
-        <div class="row"><label>Arm tracking</label><select id="armsRate"><option value="30">30 per second</option><option value="15">15 per second</option></select></div>
-        <div class="row"><label>Sharpness</label><select id="renderScale"><option value="1">100%</option><option value="0.75">75%</option><option value="0.5">50%</option></select></div>
-        <div class="row"><label>Track with</label><select id="trackOn"><option value="gpu">Graphics card</option><option value="cpu">Processor</option></select></div>
-        <div class="row"><label><input type="checkbox" id="swingOn"> Hair, ears and tail swing</label></div>
-        <p class="hint">Tracking less often makes blinks and your mouth follow a little later. Pick the processor when a game keeps your graphics card full.</p>
-      </details>
-    </div>
     <h3>Microphone</h3>
-    <div class="row"><button id="btnMic" style="flex:1">Turn on microphone</button></div>
-    <div class="row"><label>Which microphone</label><select id="micSelect" style="max-width:190px"><option value="">Default</option></select></div>
-    <div class="row"><span class="lbl" style="flex:none;width:52px">Level</span><div class="meter"><i id="micBar"></i><b id="micThr"></b></div></div>
-    <p class="hint" style="margin-top:0">White line = threshold. Sound louder than it moves the mouth.</p>
-    <div class="row"><label>Threshold</label><input type="range" id="micThreshold" min="0.005" max="0.2" step="0.005"><output></output></div>
-    <div class="row"><label><input type="checkbox" id="micMouth"> Move mouth with voice</label></div>
-    <div class="row"><label><input type="checkbox" id="voiceHop"> Hop when you start talking</label></div>
+    <div class="card">
+      <div class="row"><button id="btnMic" style="flex:1">Turn on microphone</button></div>
+      <div class="row"><label>Which microphone</label><select id="micSelect" style="max-width:190px"><option value="">Default</option></select></div>
+      <div class="row"><span class="lbl" style="flex:none;width:52px">Level</span><div class="meter"><i id="micBar"></i><b id="micThr"></b></div></div>
+      <p class="hint">The line marks the threshold. Sound louder than it moves the mouth.</p>
+      <div class="row"><label>Threshold</label><input type="range" id="micThreshold" min="0.005" max="0.2" step="0.005"><output></output></div>
+      <div class="row"><label><input type="checkbox" id="micMouth"> Move mouth with voice</label></div>
+      <div class="row"><label><input type="checkbox" id="voiceHop"> Hop when you start talking</label></div>
+    </div>
+    <div class="card">
+      <div class="row"><label><input type="checkbox" id="autoDevices"> Turn camera and microphone on by themselves when the app opens</label></div>
+      <p class="hint">Only what was on when you last used the app.</p>
+    </div>
+    <h3>Direction</h3>
+    <div class="card">
+      <p class="hint" style="margin-top:0">Avatar moving the opposite way? Tick the matching box.</p>
+      <div class="row"><label><input type="checkbox" id="mirror"> Mirror mode (like a mirror)</label></div>
+      <div class="row"><label><input type="checkbox" id="invertYaw"> Flip left/right turning</label></div>
+      <div class="row"><label><input type="checkbox" id="invertPitch"> Flip looking up/down</label></div>
+      <div class="row"><label>Turn sensitivity</label><input type="range" id="sensitivity" min="0.3" max="2" step="0.05"><output></output></div>
+      <div class="row"><label>Smoothing</label><input type="range" id="smoothing" min="0" max="0.95" step="0.05"><output></output></div>
+    </div>
     <details class="adv"><summary>Blinking and away mode</summary>
       <div class="row"><label><input type="checkbox" id="autoBlink"> Blink on its own without a camera</label></div>
       <div class="row"><label><input type="checkbox" id="awayEnabled"> Fall asleep when no face is seen</label></div>
@@ -349,23 +490,47 @@ body.stage-mode main{cursor:none}
     </details>
   </section>
 
-  <!-- EXPRESSIONS -->
-  <section class="tab" id="tab-expr">
-    <p class="hint">Click a name to edit it, click the right button to trigger it. <b>Toggle</b> stays on, <b>Hold</b> works while pressed, <b>Once</b> lasts 1.5 seconds.</p>
-    <div class="exlist" id="exList"></div>
-    <div class="grid2"><button id="btnAddExpr">+ New expression</button><button id="btnClearExpr">Clear active ones</button></div>
-    <div class="card" id="autoFaceBox">
-      <h3 style="margin-top:0">Automatic, from the camera</h3>
-      <p class="hint" style="margin-top:0">Shows the face you are really making. Pauses while an expression from a hotkey or button is on. Needs a CubeCast .bbmodel.</p>
-      <div class="grid2">
-        <label><input type="checkbox" id="autoSmile"> Smile</label>
-        <label><input type="checkbox" id="autoSurprised"> Surprised</label>
-        <label><input type="checkbox" id="autoAngry"> Angry</label>
-        <label><input type="checkbox" id="autoSad"> Sad</label>
+  <section class="tab" id="tab-follow">
+    <div class="card part">
+      <div class="row"><label><input type="checkbox" id="leanOn"> Body leans with you</label></div>
+      <p class="hint">Move closer and the avatar comes closer; move sideways and it leans along. “Recenter” also sets where you normally sit.</p>
+      <div class="more">
+      <div class="row"><label>Lean strength</label><input type="range" id="leanAmount" min="0.2" max="2" step="0.1"><output></output></div>
       </div>
-      <p class="hint">Angry and Sad are harder for a camera to tell, so they may show by mistake.</p>
-      <div class="row"><label>Sensitivity</label><input type="range" id="autoSens" min="0" max="1" step="0.05"><output></output></div>
     </div>
+    <h3>Eyes and brows</h3>
+    <p class="hint">Needs the camera and a CubeCast .bbmodel (3D model page).</p>
+    <div class="card part">
+      <div class="row"><label><input type="checkbox" id="gazeOn"> Pupils follow your eyes</label></div>
+      <div class="more">
+      <div class="row"><label>Eye movement</label><input type="range" id="gazeAmount" min="0.2" max="2" step="0.1"><output></output></div>
+      </div>
+    </div>
+    <div class="card part">
+      <div class="row"><label><input type="checkbox" id="browsOn"> Brows follow yours</label></div>
+    </div>
+    <h3>Mouth</h3>
+    <p class="hint">Needs the camera and a CubeCast .bbmodel with MouthA / I / U / E / O.</p>
+    <div class="card part">
+      <div class="row"><label><input type="checkbox" id="vowelsOn"> Mouth takes the shape of your vowels</label></div>
+      <div class="more">
+      <div class="row"><label>Vowel sensitivity</label><input type="range" id="vowelSens" min="0" max="1" step="0.05"><output></output></div>
+      </div>
+    </div>
+    <h3>Arms</h3>
+    <div class="card part">
+      <div class="row"><label><input type="checkbox" id="armsOn"> Arms follow your hands</label></div>
+      <p class="hint">Uses more of your graphics card, so it's off until you want it. A hand the camera can't see rests at the avatar's side. Elbows bend on a CubeCast .bbmodel; a skin's arms stay straight.</p>
+      <div class="more">
+        <p class="hint" id="armStatus" style="display:none"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-expr">
+    <p class="hint">Click a name to change it. The button on the right turns it on.</p>
+    <div class="pick shut">
+    <div class="exlist" id="exList"></div>
     <div class="card" id="exEditor">
       <div class="row"><label>Name</label><input type="text" id="exName" style="width:170px"></div>
       <div class="row"><label>Screen-left eye</label><select id="exEyeA"><option value="track">Follow tracking</option><option value="open">Open</option><option value="closed">Closed</option></select></div>
@@ -384,10 +549,27 @@ body.stage-mode main{cursor:none}
       <div class="row"><label>Hotkey</label><button id="exKey" style="min-width:110px">—</button></div>
       <div class="row"><button id="btnDelExpr" class="danger" style="flex:1">Delete this expression</button></div>
     </div>
+    </div>
+    <div class="grid2"><button id="btnAddExpr">+ New expression</button><button id="btnClearExpr">Clear active ones</button></div>
+    <div class="card" id="autoFaceBox">
+      <h3>Automatic, from the camera</h3>
+      <p class="hint">Shows the face you are really making. Pauses while an expression from a hotkey or button is on. Needs a CubeCast .bbmodel.</p>
+      <div class="grid2">
+        <label><input type="checkbox" id="autoSmile"> Smile</label>
+        <label><input type="checkbox" id="autoSurprised"> Surprised</label>
+        <label><input type="checkbox" id="autoAngry"> Angry</label>
+        <label><input type="checkbox" id="autoSad"> Sad</label>
+      </div>
+      <p class="hint">Angry and Sad are harder for a camera to tell, so they may show by mistake.</p>
+      <div class="row"><label>Sensitivity</label><input type="range" id="autoSens" min="0" max="1" step="0.05"><output></output></div>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-gest">
     <div class="card" id="gestureBox">
-      <h3 style="margin-top:0">Gestures</h3>
+      <h3>Gestures</h3>
       <div class="grid3"><button data-gesture="gWave">Wave</button><button data-gesture="gClap">Clap</button><button data-gesture="gPhoto">Photo pose</button><button data-gesture="gWai">Wai</button><button data-gesture="gCheer">Cheer</button><button data-gesture="gDance">Dance</button></div>
-      <p class="hint">Works without a camera. Dance goes on until you press it again. Keys are in the Hotkeys tab.</p>
+      <p class="hint">Works without a camera. Dance goes on until you press it again. Keys are in Settings → Hotkeys.</p>
       <h3>My gestures</h3>
       <div class="exlist" id="gestureList"></div>
       <div class="row"><button id="btnAddGesture" style="flex:1">+ Add Emotecraft files (.json)…</button></div>
@@ -395,7 +577,7 @@ body.stage-mode main{cursor:none}
       <p class="hint">They stay on this computer and are not saved in the avatar file.</p>
     </div>
     <div class="card" id="idleBox">
-      <h3 style="margin-top:0">Idle moves</h3>
+      <h3>Idle moves</h3>
       <div class="row"><label><input type="checkbox" id="idleOn"> Moves on its own while you are still</label></div>
       <div class="row"><label>After (seconds)</label><input type="range" id="idleAfter" min="5" max="120" step="5"><output></output></div>
       <div class="grid2">
@@ -410,76 +592,6 @@ body.stage-mode main{cursor:none}
     </div>
   </section>
 
-  <!-- ACCESSORIES -->
-  <section class="tab" id="tab-acc">
-    <div class="row"><label>Ears</label><select id="ears"><option value="none">None</option><option value="cat">Cat</option><option value="fox">Fox</option><option value="wolf">Wolf</option><option value="bunny">Bunny</option><option value="bear">Bear</option></select></div>
-    <div class="row"><label>Tail</label><select id="tail"><option value="none">None</option><option value="cat">Cat</option><option value="fox">Fox</option><option value="wolf">Wolf</option><option value="bunny">Bunny</option><option value="bear">Bear</option></select></div>
-    <h3>Colors</h3>
-    <div class="row"><label><input type="checkbox" id="accMatchHair"> Match hair color</label></div>
-    <div class="row"><label>Main</label><input type="color" id="accColor"></div>
-    <div class="row"><label>Inner ear</label><input type="color" id="accInner"></div>
-    <div class="row"><label>Tip</label><input type="color" id="accTip"></div>
-    <h3>Shape</h3>
-    <div class="row"><label>Ear size</label><input type="range" id="earSize" min="0.5" max="1.6" step="0.05"><output></output></div>
-    <div class="row"><label>Ear spacing</label><input type="range" id="earSpread" min="0.6" max="1.4" step="0.05"><output></output></div>
-    <div class="row"><label>Tail length</label><input type="range" id="tailLen" min="0.5" max="1.8" step="0.05"><output></output></div>
-    <div class="row"><label>Bounciness</label><input type="range" id="physics" min="0" max="2" step="0.05"><output></output></div>
-    <p class="hint" data-swingoff style="display:none">Swinging is switched off under Performance in the Camera/mic tab.</p>
-  </section>
-
-  <!-- ITEMS -->
-  <section class="tab" id="tab-items">
-    <h3>Outfits</h3>
-    <div class="exlist" id="outfitList"></div>
-    <div class="row"><button id="btnSaveOutfit" style="flex:1">+ Save what I'm wearing now</button></div>
-    <p class="hint">Keeps the skin, 3D model, face, ears, tail and the items that are on. A hotkey changes into it.</p>
-    <h3>Items on the avatar</h3>
-    <div class="exlist" id="itemList"></div>
-    <div class="row"><button id="btnAddItem" style="flex:1">+ Add my own (.png / .bbmodel)…</button></div>
-    <input type="file" id="itemFiles" accept=".png,.bbmodel" multiple hidden>
-    <p class="hint">A picture becomes a block one pixel thick, like an item in the game. A model with a group named Head, Body or RightArm is worn where you drew it.</p>
-    <div class="card" id="itemEditor">
-      <div class="row"><label>Name</label><input type="text" id="itName" maxlength="60" style="width:170px"></div>
-      <div class="row"><label>Where</label><select id="itSlot"><option value="head">On the head</option><option value="face">On the face</option><option value="body">On the chest</option><option value="back">On the back</option><option value="rHand">Right hand</option><option value="lHand">Left hand</option></select></div>
-      <div class="row"><label>Left / right</label><input type="range" id="itX" min="-16" max="16" step="0.1"><output></output></div>
-      <div class="row"><label>Down / up</label><input type="range" id="itY" min="-16" max="16" step="0.1"><output></output></div>
-      <div class="row"><label>Back / front</label><input type="range" id="itZ" min="-16" max="16" step="0.1"><output></output></div>
-      <div class="row"><label>Tip forward</label><input type="range" id="itRX" min="-180" max="180" step="5"><output></output></div>
-      <div class="row"><label>Turn</label><input type="range" id="itRY" min="-180" max="180" step="5"><output></output></div>
-      <div class="row"><label>Tilt</label><input type="range" id="itRZ" min="-180" max="180" step="5"><output></output></div>
-      <div class="row"><label>Size</label><input type="range" id="itSize" min="0.2" max="4" step="0.05"><output></output></div>
-      <div class="grid2"><button id="btnItemReset">Back to the start place</button><button id="btnItemDel" class="danger">Delete this item</button></div>
-    </div>
-  </section>
-
-  <!-- EFFECTS -->
-  <section class="tab" id="tab-fx">
-    <h3>Effects around the avatar</h3>
-    <div class="exlist" id="fxList"></div>
-    <div class="row"><button id="btnAddFx" style="flex:1">+ Add my own (.png / .bbmodel)…</button></div>
-    <input type="file" id="fxFiles" accept=".png,.bbmodel" multiple hidden>
-    <div class="card" id="fxEditor">
-      <div class="row"><label>Name</label><input type="text" id="fxName" maxlength="60" style="width:170px"></div>
-      <div class="row"><label>Shows with the expression</label><select id="fxExpr"></select></div>
-      <div class="row"><label>Motion</label><select id="fxMotion"><option value="rise">Floats up</option><option value="burst">Bursts out</option><option value="fall">Falls down</option><option value="circle">Circles the head</option><option value="stay">Stays above the head</option><option value="cloud">Rains from a cloud</option></select></div>
-      <div class="row"><label>How many</label><input type="range" id="fxCount" min="1" max="60" step="1"><output></output></div>
-      <div class="row"><label>Speed</label><input type="range" id="fxSpeed" min="0.3" max="3" step="0.1"><output></output></div>
-      <div class="row"><label>Size</label><input type="range" id="fxSize" min="0.3" max="3" step="0.1"><output></output></div>
-      <div class="row"><label>Time (seconds)</label><input type="range" id="fxTime" min="0.5" max="10" step="0.5"><output></output></div>
-      <div class="row"><label>Sound</label><select id="fxSound"><option value="">None</option><option value="pop">Pop</option><option value="chime">Chime</option><option value="rain">Rain</option><option value="party">Party</option><option value="tune">Little tune</option><option value="alert">Beep</option><option value="own">My own file…</option></select></div>
-      <div class="row"><span class="lbl hint" id="fxSoundName" style="margin:0"></span><button id="btnFxSound">Choose a sound file…</button></div>
-      <input type="file" id="fxSoundFile" accept=".mp3,.wav,.ogg,audio/*" hidden>
-      <div class="row"><label>Volume</label><input type="range" id="fxVol" min="0" max="1" step="0.05"><output></output></div>
-      <div class="row"><button id="btnFxReset" style="flex:1">Back to the start settings</button><button id="btnFxDel" class="danger" style="flex:1">Delete this effect</button></div>
-    </div>
-    <h3>Sound of all effects</h3>
-    <div class="row"><label>Volume</label><input type="range" id="fxVolume" min="0" max="1" step="0.05"><output></output></div>
-    <div class="row"><label><input type="checkbox" id="fxMute"> No sound at all</label></div>
-    <p class="hint">Use headphones: from loudspeakers the microphone hears these sounds too and moves the mouth. OBS records them with the desktop sound.</p>
-    <p class="hint">Only use pictures and sounds you made or may use on stream.</p>
-  </section>
-
-  <!-- STAGE -->
   <section class="tab" id="tab-stage">
     <h3>Background</h3>
     <div class="seg" id="bgSeg"><button data-bg="transparent">Transparent</button><button data-bg="color">Color</button><button data-bg="image">Image</button></div>
@@ -500,6 +612,14 @@ body.stage-mode main{cursor:none}
       <div class="row"><button id="btnSceneRemove" class="danger" style="flex:1">Remove the scene</button></div>
     </div>
     <p class="hint" id="sceneHint">Same scale as the avatar: 16 units are one block, the avatar is about two blocks tall. The middle of the model goes under its feet. Stays on this computer.</p>
+    <h3>Lighting</h3>
+    <div class="seg" id="lightSeg"><button data-light="studio">Studio</button><button data-light="dramatic">Dramatic</button><button data-light="cozy">Cozy</button><button data-light="night">Night</button><button data-light="flat">Flat</button></div>
+    <div class="row"><label>Light strength</label><input type="range" id="lightStrength" min="0.3" max="2" step="0.05"><output></output></div>
+    <div class="row"><label>Light direction</label><input type="range" id="lightAngle" min="-180" max="180" step="5"><output></output></div>
+    <div class="row"><label><input type="checkbox" id="shadow"> Shadow under feet</label></div>
+  </section>
+
+  <section class="tab" id="tab-shots">
     <h3>Camera framing</h3>
     <div class="grid3"><button data-frame="face">Face</button><button data-frame="bust">Half body</button><button data-frame="full">Full body</button></div>
     <p class="hint">Drag on the scene to orbit · right-drag to pan · scroll to zoom (the view is remembered)</p>
@@ -508,20 +628,38 @@ body.stage-mode main{cursor:none}
     <div class="row"><label>My shot 3</label><button data-goshot="2">Go</button><button data-saveshot="2">Save this view</button></div>
     <div class="row"><button id="btnTurn" style="flex:1">Turn around the avatar once</button></div>
     <div class="row"><label>Glide time (seconds, 0 = cut)</label><input type="range" id="glideTime" min="0" max="3" step="0.1"><output></output></div>
-    <p class="hint">Keys for these are in the Hotkeys tab. The same key again goes back to the view before.</p>
-    <h3>Lighting</h3>
-    <div class="seg" id="lightSeg"><button data-light="studio">Studio</button><button data-light="dramatic">Dramatic</button><button data-light="cozy">Cozy</button><button data-light="night">Night</button><button data-light="flat">Flat</button></div>
-    <div class="row"><label>Light strength</label><input type="range" id="lightStrength" min="0.3" max="2" step="0.05"><output></output></div>
-    <div class="row"><label>Light direction</label><input type="range" id="lightAngle" min="-180" max="180" step="5"><output></output></div>
-    <div class="row"><label><input type="checkbox" id="shadow"> Shadow under feet</label></div>
-    <h3>Virtual camera</h3>
-    <p class="hint" id="vcamNote" style="margin-top:0">The virtual camera is part of the Windows app.</p>
-    <div class="card" id="vcamBox" style="display:none">
-      <div class="row"><button id="btnVcam" class="primary" style="flex:1">Start virtual camera</button></div>
-      <p class="hint" id="vcamStatus"></p>
-      <div class="row"><label>Picture size</label><select id="vcamSize"><option value="1280x720">1280×720</option><option value="1920x1080">1920×1080</option></select></div>
-      <p class="hint">Shows your avatar as a webcam in Discord, Zoom and other apps. OBS has to be installed, but not open. A transparent background becomes the background color.</p>
+    <p class="hint">Keys for these are in Settings → Hotkeys. The same key again goes back to the view before.</p>
+  </section>
+
+  <section class="tab" id="tab-fx">
+    <h3>Effects around the avatar</h3>
+    <div class="pick shut">
+    <div class="exlist" id="fxList"></div>
+    <div class="card" id="fxEditor">
+      <div class="row"><label>Name</label><input type="text" id="fxName" maxlength="60" style="width:170px"></div>
+      <div class="row"><label>Shows with the expression</label><select id="fxExpr"></select></div>
+      <div class="row"><label>Motion</label><select id="fxMotion"><option value="rise">Floats up</option><option value="burst">Bursts out</option><option value="fall">Falls down</option><option value="circle">Circles the head</option><option value="stay">Stays above the head</option><option value="cloud">Rains from a cloud</option></select></div>
+      <div class="row"><label>How many</label><input type="range" id="fxCount" min="1" max="60" step="1"><output></output></div>
+      <div class="row"><label>Speed</label><input type="range" id="fxSpeed" min="0.3" max="3" step="0.1"><output></output></div>
+      <div class="row"><label>Size</label><input type="range" id="fxSize" min="0.3" max="3" step="0.1"><output></output></div>
+      <div class="row"><label>Time (seconds)</label><input type="range" id="fxTime" min="0.5" max="10" step="0.5"><output></output></div>
+      <div class="row"><label>Sound</label><select id="fxSound"><option value="">None</option><option value="pop">Pop</option><option value="chime">Chime</option><option value="rain">Rain</option><option value="party">Party</option><option value="tune">Little tune</option><option value="alert">Beep</option><option value="own">My own file…</option></select></div>
+      <div class="row"><span class="lbl hint" id="fxSoundName" style="margin:0"></span><button id="btnFxSound">Choose a sound file…</button></div>
+      <input type="file" id="fxSoundFile" accept=".mp3,.wav,.ogg,audio/*" hidden>
+      <div class="row"><label>Volume</label><input type="range" id="fxVol" min="0" max="1" step="0.05"><output></output></div>
+      <div class="row"><button id="btnFxReset" style="flex:1">Back to the start settings</button><button id="btnFxDel" class="danger" style="flex:1">Delete this effect</button></div>
     </div>
+    </div>
+    <div class="row"><button id="btnAddFx" style="flex:1">+ Add my own (.png / .bbmodel)…</button></div>
+    <input type="file" id="fxFiles" accept=".png,.bbmodel" multiple hidden>
+    <h3>Sound of all effects</h3>
+    <div class="row"><label>Volume</label><input type="range" id="fxVolume" min="0" max="1" step="0.05"><output></output></div>
+    <div class="row"><label><input type="checkbox" id="fxMute"> No sound at all</label></div>
+    <p class="hint">Use headphones: from loudspeakers the microphone hears these sounds too and moves the mouth. OBS records them with the desktop sound.</p>
+    <p class="hint">Only use pictures and sounds you made or may use on stream.</p>
+  </section>
+
+  <section class="tab" id="tab-obs">
     <h3>Send to OBS</h3>
     <div class="row"><button id="btnStage" class="primary" style="flex:1">Enter stage mode (hide menus)</button></div>
     <p class="hint">Press <kbd>Esc</kbd> or double-click to leave.<br>
@@ -530,17 +668,17 @@ body.stage-mode main{cursor:none}
       <p class="hint">Point an OBS “Browser Source” at this page with <kbd>?stage=1</kbd> (start OBS with <kbd>--enable-media-stream</kbd> to use the camera).</p>
       <p class="hint">OBS keeps its own settings, so it shows the sample avatar at first: right-click the source → Interact, press Esc, then open your skin or avatar file there.</p>
     </details>
+    <h3>Virtual camera</h3>
+    <p class="hint" id="vcamNote" style="margin-top:0">The virtual camera is part of the Windows app.</p>
+    <div class="card" id="vcamBox" style="display:none">
+      <div class="row"><button id="btnVcam" class="primary" style="flex:1">Start virtual camera</button></div>
+      <p class="hint" id="vcamStatus"></p>
+      <div class="row"><label>Picture size</label><select id="vcamSize"><option value="1280x720">1280×720</option><option value="1920x1080">1920×1080</option></select></div>
+      <p class="hint">Shows your avatar as a webcam in Discord, Zoom and other apps. OBS has to be installed, but not open. A transparent background becomes the background color.</p>
+    </div>
   </section>
 
-  <!-- HOTKEYS -->
-  <section class="tab" id="tab-keys">
-    <p class="hint">Click a button, then press the key you want (Ctrl/Alt/Shift work too) · <kbd>Backspace</kbd> = clear · Expression hotkeys are set in the 😊 Expressions tab.</p>
-    <div class="card" id="hkGlobalBox" style="display:none">
-      <p class="hint" style="margin:0 0 6px">Hotkeys with Ctrl or Alt work while you're in a game. 🌐 = works in games · ⚠ = another app already uses it</p>
-      <div class="row" style="margin-bottom:0"><button id="btnGamingKeys" style="flex:1">Use gaming hotkeys (Ctrl+Alt+…)</button></div>
-    </div>
-    <table class="hk" id="hkTable"></table>
-    <div class="row"><button id="btnResetKeys" style="flex:1">Restore default hotkeys</button></div>
+  <section class="tab" id="tab-remote">
     <h3>Remote control</h3>
     <p class="hint" id="remoteNote">The remote control for phones and Stream Deck is part of the Windows app.</p>
     <div class="card" id="remoteBox" style="display:none">
@@ -562,7 +700,42 @@ body.stage-mode main{cursor:none}
     </div>
   </section>
 
-  <!-- SAVE / EXPORT -->
+  <section class="tab" id="tab-look">
+    <h3>Look of the app</h3>
+    <div class="seg" id="lookSeg"><button data-look="auto">Same as Windows</button><button data-look="light"><svg class="i" aria-hidden="true"><use href="#i-sun"/></svg> Bright</button><button data-look="dark"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg> Dark</button></div>
+    <p class="hint">Only the panel changes. What your viewers see stays the same.</p>
+    <h3>Help</h3>
+    <div class="row"><button id="btnGuideShow" style="flex:1">Show the 4 starting steps again</button></div>
+  </section>
+
+  <section class="tab" id="tab-perf">
+    <div id="perfBox">
+      <h3>Smoothness and graphics card</h3>
+      <div class="seg" id="perfSeg"><button data-perf="smooth">Smoothest</button><button data-perf="balanced">Balanced</button><button data-perf="light">Light</button></div>
+      <p class="hint" id="perfHint"></p>
+      <div class="row"><label>Real frame rate</label><span class="lbl" id="perfFps" style="flex:none"></span></div>
+      <details class="adv"><summary>Adjust it yourself</summary>
+        <div class="row"><label>Drawing</label><select id="fpsCap"><option value="0">Same as the screen</option><option value="60">60 per second</option><option value="30">30 per second</option></select></div>
+        <div class="row"><label>Face tracking</label><select id="faceRate"><option value="0">Every camera picture</option><option value="20">20 per second</option><option value="15">15 per second</option><option value="10">10 per second</option></select></div>
+        <div class="row"><label>Arm tracking</label><select id="armsRate"><option value="30">30 per second</option><option value="15">15 per second</option></select></div>
+        <div class="row"><label>Sharpness</label><select id="renderScale"><option value="1">100%</option><option value="0.75">75%</option><option value="0.5">50%</option></select></div>
+        <div class="row"><label>Track with</label><select id="trackOn"><option value="gpu">Graphics card</option><option value="cpu">Processor</option></select></div>
+        <div class="row"><label><input type="checkbox" id="swingOn"> Hair, ears and tail swing</label></div>
+        <p class="hint">Tracking less often makes blinks and your mouth follow a little later. Pick the processor when a game keeps your graphics card full.</p>
+      </details>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-keys">
+    <p class="hint">Click a button, then press the key you want (Ctrl/Alt/Shift work too) · <kbd>Backspace</kbd> = clear · Keys for expressions, items and effects are set in their own lists.</p>
+    <div class="card" id="hkGlobalBox" style="display:none">
+      <p class="hint" style="margin:0 0 6px">Hotkeys with Ctrl or Alt work while you're in a game. 🌐 = works in games · ⚠ = another app already uses it</p>
+      <div class="row" style="margin-bottom:0"><button id="btnGamingKeys" style="flex:1">Use gaming hotkeys (Ctrl+Alt+…)</button></div>
+    </div>
+    <table class="hk" id="hkTable"></table>
+    <div class="row"><button id="btnResetKeys" style="flex:1">Restore default hotkeys</button></div>
+  </section>
+
   <section class="tab" id="tab-export">
     <h3>Avatar file</h3>
     <p class="hint" style="margin-top:0">Keeps the skin, face map, expressions, ears/tail and hotkeys in one file. Settings already save automatically; use this for backups or moving to another computer.</p>
@@ -577,28 +750,10 @@ body.stage-mode main{cursor:none}
     <h3>Reset</h3>
     <div class="row"><button id="btnReset" class="danger" style="flex:1">Reset all settings</button></div>
   </section>
+
+    </div>
   </div>
 </aside>
-
-<main>
-  <div id="stage"></div>
-  <div class="chips">
-    <div class="chip"><span class="dot" id="trackDot"></span><span id="trackText">Demo</span></div>
-    <div class="chip" id="micChip" style="display:none"><span class="dot ok"></span>Mic</div>
-    <div class="chip" id="exprChip" style="display:none"></div>
-  </div>
-  <div class="topright"><button id="btnStage2" title="Stage mode (F)">⛶ Stage mode</button></div>
-  <div class="quick" id="quick">
-    <button data-act="hop">⤒ Hop</button>
-    <button data-act="bighop">⇈ Big hop</button>
-    <button data-act="tiltL">↶ Tilt</button>
-    <button data-act="tiltR">↷ Tilt</button>
-    <button data-act="nod">Nod</button>
-    <button data-act="squash">Squash</button>
-    <span class="sep"></span>
-    <span id="quickEx" style="display:flex;gap:6px"></span>
-  </div>
-</main>
 </div>
 <div id="dropOverlay">Drop a skin PNG, avatar .json or .bbmodel here</div>
 <div id="toast"></div>
@@ -653,12 +808,13 @@ const PERF = {
   balanced: { fpsCap: 60, faceRate: 20, armsRate: 15, renderScale: 1 },
   light: { fpsCap: 30, faceRate: 15, armsRate: 15, renderScale: .75 },
 };
-const PERF_KEYS = Object.keys(PERF.balanced), COMPUTER_KEYS = [...PERF_KEYS, 'swingOn', 'trackOn', 'vcamSize', 'remote', 'camId', 'micId', 'camWanted', 'micWanted', 'autoDevices']; // these belong to the computer, not to the avatar: left out of avatar files
+const PERF_KEYS = Object.keys(PERF.balanced), COMPUTER_KEYS = [...PERF_KEYS, 'swingOn', 'trackOn', 'vcamSize', 'remote', 'camId', 'micId', 'camWanted', 'micWanted', 'autoDevices', 'theme', 'centre', 'guideDone']; // these belong to the computer, not to the avatar: left out of avatar files
 const DEFAULTS = {
   skin: null, model: 'auto', layerMode: 'flat', faceMap: null,
   mouthColor: '#3a1c24', lidAuto: true, lidColor: '#d9a27e', talkSkin: null, blinkSkin: null, talkScope: 'face', figuraMode: 'combine', figuraHideSkin: {}, figuraFlip: false, figuraRoles: {},
   figuraPhys: {}, figuraOffsets: {}, ccItems: {}, figPhysOn: true, figPhysCollide: true, figPhysSoft: true, figPhysTip: .4, figPhysIdle: .7, figPhysStiff: 1, figPhysInertia: 1, figPhysGravity: .8, figPhysEngine: 'script',
   autoDevices: true, camWanted: false, micWanted: false, // wanted: it was on when the app was last used
+  theme: 'auto', centre: null, guideDone: false, // theme: auto = as Windows; centre: what Recenter saw, and with which camera
   trackMode: 'demo', camId: '', micId: '', mirror: true, invertYaw: false, invertPitch: false, sensitivity: 1, smoothing: 0.55, autoBlink: true,
   gazeOn: true, gazeAmount: 1, browsOn: true, autoSmile: true, autoSurprised: true, autoAngry: false, autoSad: false, autoSens: .5, vowelsOn: true, vowelSens: .5,
   armsOn: false, leanOn: true, leanAmount: 1, ...PERF.balanced, swingOn: true, trackOn: 'gpu', vcamSize: '1280x720', remote: { on: false, lan: false, key: '' },
@@ -699,6 +855,46 @@ const state = loadState();
 /* ============================ LANGUAGE ============================ */
 // The page is written in English; Thai comes from this table, keyed by the English text ({0} = a value filled in).
 const TH = {
+  "The line marks the threshold. Sound louder than it moves the mouth.": "ขีดคือเกณฑ์ เสียงที่ดังเกินขีดจะทำให้ปากขยับ",
+  "Live": "แสดงสด",
+  "Dress and set up": "แต่งและตั้งค่า",
+  "Character": "ตัวละคร",
+  "Movement": "ขยับตาม",
+  "Scene": "ฉาก",
+  "Stream": "สตรีม",
+  "Settings": "ตั้งค่า",
+  "What follows you": "ส่วนที่ขยับตาม",
+  "OBS and calls": "OBS และวิดีโอคอล",
+  "Look": "หน้าตาแอป",
+  "Smoothness": "ความลื่น",
+  "Smoothness and graphics card": "ความลื่นและการ์ดจอ",
+  "Look of the app": "สีของแอป",
+  "Same as Windows": "ตาม Windows",
+  "Bright": "สว่าง",
+  "Dark": "มืด",
+  "Bright or dark look": "สลับโหมดสว่างกับมืด",
+  "Only the panel changes. What your viewers see stays the same.": "เปลี่ยนแค่หน้าตาแอป ภาพที่คนดูเห็นเหมือนเดิม",
+  "Help": "ตัวช่วย",
+  "Show the 4 starting steps again": "แสดงการ์ดเริ่มต้น 4 ขั้นอีกครั้ง",
+  "Hide": "ซ่อน",
+  "Edit": "แก้ไข",
+  "Keep what I wear now": "เก็บชุดที่ใส่อยู่",
+  "Jump to": "ไปที่หมวด",
+  "Find a setting…": "ค้นหาการตั้งค่า…",
+  "Nothing by that name": "ไม่เจอชื่อนี้ ลองพิมพ์คำอื่น",
+  "Camera on / off": "เปิดหรือปิดกล้อง",
+  "Microphone on / off": "เปิดหรือปิดไมค์",
+  "Mic off": "ไมค์ปิดอยู่",
+  "Click a name to change it. The button on the right turns it on.": "กดที่ชื่อเพื่อแก้ไข ปุ่มทางขวาใช้เปิดอารมณ์นั้น",
+  "Swinging is switched off under Settings → Smoothness.": "ตอนนี้ปิดการแกว่งไว้ที่ ตั้งค่า → ความลื่น",
+  "Needs the camera and a CubeCast .bbmodel (3D model page).": "ต้องเปิดกล้อง และใช้โมเดล CubeCast .bbmodel (หน้าโมเดล 3D)",
+  "= clear · Keys for expressions, items and effects are set in their own lists.": "= ล้าง · ปุ่มของอารมณ์ ไอเทม และเอฟเฟกต์ ตั้งในรายการของแต่ละอย่าง",
+  "Works without a camera. Dance goes on until you press it again. Keys are in Settings → Hotkeys.": "ไม่ต้องใช้กล้อง ท่าเต้นเล่นวนจนกว่าจะกดซ้ำ ตั้งปุ่มได้ที่ ตั้งค่า → ปุ่มลัด",
+  "Keys for these are in Settings → Hotkeys. The same key again goes back to the view before.": "ตั้งปุ่มได้ที่ ตั้งค่า → ปุ่มลัด กดปุ่มเดิมซ้ำเพื่อกลับไปมุมก่อนหน้า",
+  "My shot {0} is empty. Set the view, then press “Save this view” in Scene → Camera framing.": "มุมของฉัน {0} ยังว่าง จัดมุมแล้วกด “บันทึกมุมนี้” ที่ ฉาก → มุมกล้อง",
+  "Used {0} times: {1}. Only the first one works.": "ใช้ซ้ำ {0} ที่: {1} จะทำงานแค่อันแรก",
+  "{0} is used {1} times: {2}. Only the first one works.": "ปุ่ม {0} ใช้ซ้ำ {1} ที่: {2} จะทำงานแค่อันแรก",
+  "Camera on. “Recenter” if you sit differently today.": "เปิดกล้องแล้ว จำท่าตรงครั้งก่อนไว้ให้ ถ้าวันนี้นั่งคนละท่าให้กด “ปรับศูนย์”",
   "Uses more of your graphics card, so it's off until you want it. A hand the camera can't see rests at the avatar's side. Elbows bend on a CubeCast .bbmodel; a skin's arms stay straight.": "ใช้การ์ดจอเพิ่ม จึงปิดไว้ก่อน · มือที่กล้องมองไม่เห็นจะวางลงข้างตัว · ข้อศอกงอได้กับโมเดล CubeCast .bbmodel ส่วนแขนของสกินจะเป็นท่อนตรง",
   "Arms follow your hands": "แขนขยับตามมือจริง",
   "Performance": "ประสิทธิภาพ",
@@ -727,14 +923,12 @@ const TH = {
   "Processor": "CPU",
   "Hair, ears and tail swing": "ผม หู และหางแกว่งได้",
   "Tracking less often makes blinks and your mouth follow a little later. Pick the processor when a game keeps your graphics card full.": "ยิ่งจับห่าง การกะพริบตาและปากจะตามช้าลงเล็กน้อย ถ้าเกมใช้การ์ดจอจนเต็ม ให้เลือก CPU",
-  "Swinging is switched off under Performance in the Camera/mic tab.": "ตอนนี้ปิดการแกว่งไว้ที่หัวข้อประสิทธิภาพ ในแท็บกล้อง/ไมค์",
   "Starts together with the camera.": "จะเริ่มทำงานเมื่อเปิดกล้อง",
   "Getting arm tracking ready… The picture may freeze for a few seconds, only this once.": "กำลังเตรียมการจับแขน… ภาพอาจค้างไม่กี่วินาที เฉพาะครั้งแรกนี้",
   "Couldn't load arm tracking. Your face still works; switch this off and on to try again.": "โหลดการจับแขนไม่ได้ · การจับหน้ายังใช้ได้ตามปกติ ปิดแล้วเปิดใหม่เพื่อลองอีกครั้ง",
   "Following your arms": "กำลังขยับตามแขนของคุณ",
   "No hands in view: arms at rest": "ไม่เห็นมือในกล้อง: แขนอยู่ในท่าพัก",
   "Eyes and brows": "ตาและคิ้ว",
-  "Needs the camera and a CubeCast .bbmodel (3D model tab).": "ต้องเปิดกล้อง และใช้โมเดล CubeCast .bbmodel (แท็บโมเดล 3D)",
   "Pupils follow your eyes": "ตาดำมองตามตาจริง",
   "Eye movement": "ระยะการกลอกตา",
   "Brows follow yours": "คิ้วขยับตามคิ้วจริง",
@@ -757,7 +951,6 @@ const TH = {
   ". Uses the script's values; “Swing when moving” scales the force (1 = same as in-game).": " — ใช้ค่าตามสคริปต์ “แรงเหวี่ยงตอนขยับ” = คูณแรง (1 = เท่าในเกม)",
   "3D model": "โมเดล 3D",
   "3D voxels": "วอกเซล 3D",
-  "= clear · Expression hotkeys are set in the 😊 Expressions tab.": "= ล้าง · ปุ่มลัดอารมณ์ตั้งได้ในแท็บ 😊 อารมณ์",
   "Add the Figura avatar's .lua files (e.g. script.lua + swinging_physics.lua) with Choose files/folder to make hair swing just like in-game.": "ใส่ไฟล์ .lua ของอวาตาร์ Figura (เช่น script.lua + swinging_physics.lua) ด้วยปุ่มเลือกไฟล์/โฟลเดอร์ เพื่อให้ผมแกว่งแบบเดียวกับในเกม",
   "After (seconds)": "หลังจาก (วินาที)",
   "Already drew a skin with closed eyes or an open mouth? Add it here and it's used instead of the painted map above.": "มีสกินที่วาดตาหลับ / ปากอ้าไว้แล้ว? ใส่ตรงนี้ แอปจะสลับไปใช้แทนการระบายสีด้านบน",
@@ -795,7 +988,6 @@ const TH = {
   "Wai": "ไหว้",
   "Cheer": "ชูมือดีใจ",
   "Dance": "เต้น",
-  "Works without a camera. Dance goes on until you press it again. Keys are in the Hotkeys tab.": "ไม่ต้องใช้กล้อง ท่าเต้นเล่นวนจนกว่าจะกดซ้ำ ตั้งปุ่มได้ในแท็บปุ่มลัด",
   "My gestures": "ท่าของฉัน",
   "+ Add Emotecraft files (.json)…": "+ เพิ่มไฟล์ท่า Emotecraft (.json)…",
   "They stay on this computer and are not saved in the avatar file.": "ท่าเหล่านี้เก็บไว้ในเครื่องนี้ ไม่ติดไปกับไฟล์ตัวละคร",
@@ -942,8 +1134,6 @@ const TH = {
   "Save this view": "บันทึกมุมนี้",
   "Turn around the avatar once": "หมุนรอบตัวละคร 1 รอบ",
   "Glide time (seconds, 0 = cut)": "เวลาเลื่อนกล้อง (วินาที, 0 = ตัดทันที)",
-  "Keys for these are in the Hotkeys tab. The same key again goes back to the view before.": "ตั้งปุ่มได้ในแท็บปุ่มลัด กดปุ่มเดิมซ้ำเพื่อกลับไปมุมก่อนหน้า",
-  "My shot {0} is empty. Set the view, then press “Save this view” in the Scene/OBS tab.": "มุมของฉัน {0} ยังว่าง จัดมุมแล้วกด “บันทึกมุมนี้” ในแท็บฉาก/OBS",
   "Saved as my shot {0}": "บันทึกเป็นมุมของฉัน {0} แล้ว",
   "View: face": "มุมกล้อง: ใกล้หน้า",
   "View: half body": "มุมกล้อง: ครึ่งตัว",
@@ -1203,7 +1393,6 @@ const TH = {
   "Use the sample skin": "ใช้สกินตัวอย่าง",
   "Use with the skin": "ใช้ร่วมกับสกิน",
   "Using the script's physics ({0} parts)": "ใช้ฟิสิกส์จากสคริปต์แล้ว ({0} ชิ้น)",
-  "White line = threshold. Sound louder than it moves the mouth.": "เส้นขาว = เกณฑ์ เสียงดังเกินเส้นนี้ปากจะขยับ",
   "Whole model": "ทั้งโมเดล",
   "Whole skin": "ทั้งสกิน",
   "Wink left": "หลิ่วตาซ้าย",
@@ -1229,10 +1418,6 @@ const TH = {
   "① Set the background to green ② OBS → “Window Capture” this window ③ Add a Chroma Key filter": "① ตั้งพื้นหลังเป็นสีเขียว ② OBS → “Window Capture” จับหน้าต่างนี้ ③ ใส่ฟิลเตอร์ Chroma Key",
   "▶ Test blink": "▶ ทดสอบกะพริบ",
   "▶ Test talk": "▶ ทดสอบพูด",
-  "⛶ Stage mode": "⛶ โหมดเวที",
-  "⤒ Hop": "⤒ กระโดด",
-  "📷 Camera": "📷 กล้อง",
-  "🧊 3D model": "🧊 โมเดล 3D",
 };
 if (state.lang !== 'th' && state.lang !== 'en') state.lang = /^th\b/i.test(navigator.language || '') ? 'th' : 'en';
 function t(en, ...args) { const s = state.lang === 'th' && en in TH ? TH[en] : en; return s.replace(/\{(\d)\}/g, (_, i) => args[i]); }
@@ -1244,7 +1429,7 @@ function translatePage() {
     const k = n.nodeValue.replace(/\s+/g, ' ').trim(); if (!k || !(k in TH)) continue;
     const [, lead, , trail] = n.nodeValue.match(/^(\s*)([\s\S]*?)(\s*)$/); n.nodeValue = lead + TH[k] + trail;
   }
-  for (const el of document.querySelectorAll('[title]')) { const k = el.title.trim(); if (k in TH) el.title = TH[k]; }
+  for (const a of ['title', 'aria-label', 'placeholder']) for (const el of document.querySelectorAll(`[${a}]`)) { const k = el.getAttribute(a).trim(); if (k in TH) el.setAttribute(a, TH[k]); }
 }
 translatePage();
 // built-in expressions keep their English name in the settings; show it translated unless the user renamed it
@@ -1311,7 +1496,7 @@ function startGlide(to, ms) {
   glide = { from, to, since: performance.now(), ms };
 }
 function goShot(id, toggle) { // toggle: the same shot again goes back to the view before it
-  if (!viewById(id)) { toast(t('My shot {0} is empty. Set the view, then press “Save this view” in the Scene/OBS tab.', id.slice(4))); return; }
+  if (!viewById(id)) { toast(t('My shot {0} is empty. Set the view, then press “Save this view” in Scene → Camera framing.', id.slice(4))); return; }
   if (!shotNow.id && !glide) shotNow.view = viewNow();
   if (toggle && shotNow.id === id && shotBefore) [shotNow, shotBefore] = [shotBefore, shotNow];
   else if (shotNow.id !== id) { shotBefore = shotNow; shotNow = { id, view: viewById(id) }; }
@@ -1366,14 +1551,14 @@ const LIGHTS = {
   night: { sky: 0x6f84d6, ground: 0x10142a, h: 0.9, dir: 0x9fb6ff, d: 1.3, elev: 50 },
   flat: { sky: 0xffffff, ground: 0xffffff, h: 3.0, dir: 0xffffff, d: 0, elev: 40 },
 };
-function applyLight() {
-  const L = LIGHTS[state.light] || LIGHTS.studio, k = state.lightStrength;
+function setLight(L, k, angle) {
   hemi.color.setHex(L.sky); hemi.groundColor.setHex(L.ground); hemi.intensity = L.h * k;
   sun.color.setHex(L.dir); sun.intensity = L.d * k;
-  const a = THREE.MathUtils.degToRad(state.lightAngle + (L.side || 0)), e = THREE.MathUtils.degToRad(L.elev);
+  const a = THREE.MathUtils.degToRad(angle + (L.side || 0)), e = THREE.MathUtils.degToRad(L.elev);
   sun.position.set(Math.sin(a) * Math.cos(e) * 60, 20 + Math.sin(e) * 60, Math.cos(a) * Math.cos(e) * 60);
-  sun.target.position.set(0, 18, 0); updateShadows();
+  sun.target.position.set(0, 18, 0);
 }
+function applyLight() { setLight(LIGHTS[state.light] || LIGHTS.studio, state.lightStrength, state.lightAngle); updateShadows(); }
 function applyBackground() {
   document.body.classList.toggle('bg-transparent', state.bgMode === 'transparent');
   stageEl.style.backgroundImage = ''; stageEl.style.backgroundColor = ''; stageEl.style.backgroundSize = '';
@@ -1434,7 +1619,7 @@ async function fitToSkin(dataURL) {
   x.imageSmoothingEnabled = false; x.drawImage(d.canvas, 0, 0, c.width, c.height); return c;
 }
 async function refreshTalkSkins() {
-  talkCanvas = await fitToSkin(state.talkSkin); blinkCanvas = await fitToSkin(state.blinkSkin); lastFaceKey = '';
+  talkCanvas = await fitToSkin(state.talkSkin); blinkCanvas = await fitToSkin(state.blinkSkin); lastFaceKey = ''; avatarTurn++;
   for (const [id, cv, nameId] of [['talkThumb', talkCanvas, 'talkName'], ['blinkThumb', blinkCanvas, 'blinkName']]) {
     const el = $('#' + id), x = el.getContext('2d'); x.clearRect(0, 0, 48, 48); x.imageSmoothingEnabled = false;
     if (cv) { const s = cv.width / 64; x.drawImage(cv, 8 * s, 8 * s, 8 * s, 8 * s, 0, 0, 48, 48); x.drawImage(cv, 40 * s, 8 * s, 8 * s, 8 * s, 0, 0, 48, 48); }
@@ -1554,7 +1739,7 @@ function getShadowTex() {
 }
 
 function buildAvatar() {
-  if (!skinCanvas) return;
+  if (!skinCanvas) return; avatarTurn++;
   if (avatar) { for (const g of Object.values(avatar.anchors)) g.clear(); figura?.root.removeFromParent(); scene.remove(avatar.root); disposeTree(avatar.root); }
   const slim = state.model === 'slim' || (state.model === 'auto' && detectedSlim);
   const aw = slim ? 3 : 4;
@@ -1667,7 +1852,7 @@ const accHidden = { ears: false, tail: false }; // hidden with the hotkey: stays
 function showAcc(which, on) { accHidden[which] = !on; if (avatar) avatar[which === 'ears' ? 'earsGroup' : 'tailPivot'].visible = on; }
 function accColors() { return { main: state.accMatchHair ? hairColor() : state.accColor, inner: state.accInner, tip: state.accTip }; }
 function buildEars() {
-  if (!avatar) return; const g = avatar.earsGroup; disposeTree(g); g.clear(); avatar.ears = [];
+  if (!avatar) return; avatarTurn++; const g = avatar.earsGroup; disposeTree(g); g.clear(); avatar.ears = [];
   const spec = EARS[state.ears]; if (!spec) return;
   const C = accColors(), mats = {}; const mat = k => mats[k] ||= new THREE.MeshLambertMaterial({ color: C[k] });
   for (const side of [-1, 1]) {
@@ -1678,7 +1863,7 @@ function buildEars() {
   }
 }
 function buildTail() {
-  if (!avatar) return; const g = avatar.tailPivot; disposeTree(g); g.clear(); avatar.tailSegs = [];
+  if (!avatar) return; avatarTurn++; const g = avatar.tailPivot; disposeTree(g); g.clear(); avatar.tailSegs = [];
   const spec = TAILS[state.tail]; if (!spec) return;
   const C = accColors(); const main = new THREE.MeshLambertMaterial({ color: C.main }), tip = new THREE.MeshLambertMaterial({ color: C.tip });
   g.scale.setScalar(state.tailLen);
@@ -1843,8 +2028,8 @@ async function startCameraOnce() {
       if (camStream !== opened) return;
       stopCamera(); const m = t('The camera was disconnected. Plug it in and press “Start camera”.'); setCamStatus(m, 'bad'); toast(m, 6000);
     });
-    camRunning = true; restPos = neckAt = null; lastFaceSeen = performance.now(); btn.textContent = t('Stop camera'); btn.classList.remove('primary');
-    setCamStatus(t('Camera on. Look straight ahead and press “Recenter”.'), 'ok');
+    camRunning = true; restPos = neckAt = null; recallCentre(); lastFaceSeen = performance.now(); btn.textContent = t('Stop camera'); btn.classList.remove('primary');
+    setCamStatus(t(calibrated ? 'Camera on. “Recenter” if you sit differently today.' : 'Camera on. Look straight ahead and press “Recenter”.'), 'ok');
     listDevices();
     if (state.trackMode !== 'camera') stopCamera(); // switched to Demo or Still while it was starting
   } catch (e) {
@@ -2003,6 +2188,11 @@ function calibrate() {
   if (!camRunning || !faceVisible) { toast(t(camRunning ? 'No face seen' : 'Camera: not started')); return; } // nothing to recenter on: keep the old centre
   if (neckAt) restPos = { ...neckAt, until: 0 };
   calib = { ...rawHead }; restFace = { ...rawFace }; calibrated = true; toast(t('Recentered: this pose is now straight ahead'));
+  state.centre = { cam: state.camId, head: calib, face: restFace, sits: restPos && { x: restPos.x, dist: restPos.dist } }; save();
+}
+function recallCentre() { // from the last time this camera was used
+  const c = state.centre; if (!c?.head || c.cam !== state.camId) return;
+  calib = { ...c.head }; restFace = { ...FACE_NEUTRAL, ...c.face }; if (c.sits) restPos = { ...c.sits, until: 0 }; calibrated = true;
 }
 
 /* ---------- arms ----------
@@ -2137,9 +2327,10 @@ function autoBlinkAmt(now) {
 let micAnalyser = null, micBuf = null, micLevel = 0, micStream = null, micCtx = null, lastLoud = 0, wasLoud = false;
 let micOpenId = ''; // the choice the open microphone was started with
 let micStarting = null; // one start at a time: a second one would open a second microphone
+function micLook(on) { $('#micChip').setAttribute('aria-pressed', on); $('#micWord').textContent = t(on ? 'Mic' : 'Mic off'); $('#micLevel').hidden = !on; }
 function stopMic() {
   micStream?.getTracks().forEach(t => t.stop()); micStream = null; micAnalyser = null; micCtx?.close(); micCtx = null;
-  $('#btnMic').textContent = t('Turn on microphone'); $('#micChip').style.display = 'none';
+  $('#btnMic').textContent = t('Turn on microphone'); micLook(false);
 }
 function startMic() { return micStream ? Promise.resolve() : micStarting ||= startMicOnce().finally(() => { micStarting = null; }); }
 async function startMicOnce() {
@@ -2150,7 +2341,7 @@ async function startMicOnce() {
     micCtx = new AudioContext(); const src = micCtx.createMediaStreamSource(micStream);
     if (micCtx.state === 'suspended') addEventListener('pointerdown', () => micCtx?.resume(), { once: true }); // a browser lets it listen only after a click
     micAnalyser = micCtx.createAnalyser(); micAnalyser.fftSize = 1024; micBuf = new Float32Array(micAnalyser.fftSize); src.connect(micAnalyser);
-    $('#btnMic').textContent = t('Turn off microphone'); $('#micChip').style.display = '';
+    $('#btnMic').textContent = t('Turn off microphone'); micLook(true);
     const opened = micStream; for (const track of opened.getTracks()) track.addEventListener('ended', () => { if (micStream === opened) stopMic(); }); // unplugged
     listDevices();
   } catch (e) { stopMic(); toast(t('Couldn\'t turn on the microphone: {0}', e.name === 'NotAllowedError' ? t('permission denied') : e.message || e), 5000); }
@@ -2213,26 +2404,28 @@ function triggerExpr(id, phase) {
   else { if (phase !== 'down') return; activeEx.delete(id); activeEx.set(id, now + 1500); }
   refreshExprUI();
 }
+function addExpr(F, ex) { // what an expression does to the face F
+  if (ex.eyeA !== 'track') F.eyeA = ex.eyeA === 'open' ? 1 : 0;
+  if (ex.eyeB !== 'track') F.eyeB = ex.eyeB === 'open' ? 1 : 0;
+  if (ex.mouth !== 'track') { F.mouth = ex.mouth === 'open' ? .6 : 0; F.mouthForced = true; }
+  if (ex.face && ex.face !== 'none') F.face = ex.face; // the newest one wins
+  for (const k of ['blush', 'tears', 'sweat', 'anger']) if (ex[k]) F.fx[k] = true;
+  F.pitch += ex.pitch; F.roll += ex.roll; if (ex.pitch > .15) F.fx.earsDown = true;
+}
 function composeFace(now) {
-  let eyeA = S.eyeA, eyeB = S.eyeB, mouth = S.mouth, pitch = 0, roll = 0, face = 'none', auto = false, mouthForced = false; // mouthForced: set by an expression, away or Test talk, not by the real mouth
-  const fx = { blush: false, tears: false, sweat: false, anger: false, earsDown: false };
+  const F = { eyeA: S.eyeA, eyeB: S.eyeB, mouth: S.mouth, mouthForced: false, pitch: 0, roll: 0, face: 'none', auto: false, fx: { blush: false, tears: false, sweat: false, anger: false, earsDown: false } }; // mouthForced: set by an expression, away or Test talk, not by the real mouth
   let changed = false;
   for (const [id, exp] of activeEx) {
     if (exp < now) { activeEx.delete(id); changed = true; continue; }
     const ex = exprById(id); if (!ex) { activeEx.delete(id); continue; }
-    if (ex.eyeA !== 'track') eyeA = ex.eyeA === 'open' ? 1 : 0;
-    if (ex.eyeB !== 'track') eyeB = ex.eyeB === 'open' ? 1 : 0;
-    if (ex.mouth !== 'track') { mouth = ex.mouth === 'open' ? .6 : 0; mouthForced = true; }
-    if (ex.face && ex.face !== 'none') face = ex.face; // the newest one wins
-    for (const k of ['blush', 'tears', 'sweat', 'anger']) if (ex[k]) fx[k] = true;
-    pitch += ex.pitch; roll += ex.roll; if (ex.pitch > .15) fx.earsDown = true;
+    addExpr(F, ex);
   }
   if (changed) refreshExprUI();
-  if (!activeEx.size && !isAway && autoFace !== 'none') { face = autoFace; auto = true; } // any expression the user turned on wins
-  if (isAway) { eyeA = eyeB = 0; mouth = 0; mouthForced = true; pitch += .38; roll += .1; fx.earsDown = true; }
-  if (now < testBlinkUntil) { const p = (testBlinkUntil - now) % 450; if (p < 200) eyeA = eyeB = 0; }
-  if (now < testTalkUntil) { mouth = .5 + Math.sin(now / 70) * .5; mouthForced = true; }
-  return { eyeA, eyeB, mouth, mouthForced, pitch, roll, face, auto, fx };
+  if (!activeEx.size && !isAway && autoFace !== 'none') { F.face = autoFace; F.auto = true; } // any expression the user turned on wins
+  if (isAway) { F.eyeA = F.eyeB = 0; F.mouth = 0; F.mouthForced = true; F.pitch += .38; F.roll += .1; F.fx.earsDown = true; }
+  if (now < testBlinkUntil) { const p = (testBlinkUntil - now) % 450; if (p < 200) F.eyeA = F.eyeB = 0; }
+  if (now < testTalkUntil) { F.mouth = .5 + Math.sin(now / 70) * .5; F.mouthForced = true; }
+  return F;
 }
 
 /* ---- gestures: six presets, and the user's own Emotecraft files ----
@@ -2525,10 +2718,21 @@ const SPRING_STEP = 1 / 120, DRIFT_BACK = 2.9, MIC_FALL = 41, VIEW_GLIDE = 18.4,
 let remoteLooked = 0, isAway = false, tPrev = performance.now(), uiTick = 0, fpsFrames = 0, fpsSince = performance.now();
 const drawPace = makePacer();
 function frame(now) { requestAnimationFrame(frame); lastFrameAt = performance.now(); drawFrame(now); }
+function showFace(A, F, t, dt) { // dt null: only the pose, without a step of the swinging hair
+  const appFx = appEffects(F.fx); // a CubeCast model's own Blush/Tears/Sweat/Anger groups replace the built-in ones
+  A.stickers.sweat.visible = appFx.sweat; A.stickers.anger.visible = appFx.anger;
+  placeCcFaceStickers(A, appFx);
+  if (appFx.sweat) A.stickers.sweat.position.y = 6.6 - ((t * 1.3) % 1) * 1.4;
+  if (appFx.anger) A.stickers.anger.scale.setScalar(1 + Math.max(0, Math.sin(t * 8)) * .18);
+  const mouthState = F.mouth > .2 ? 1 : 0;
+  renderFace(F.eyeA >= .5 ? 1 : 0, F.eyeB >= .5 ? 1 : 0, mouthState, appEffects(F.fx));
+  driveFigura(A, F, mouthState, dt);
+}
 function drawFrame(now, minimised = false) {
   if (!minimised && !drawPace(now, state.fpsCap)) return;
   const dt = Math.min(.05, (now - tPrev) / 1000); tPrev = now; const t = now / 1000;
   const steps = Math.max(1, Math.ceil(dt / SPRING_STEP - 1e-6)), h = dt / steps, hopSpeed = []; // hopSpeed: R.vy in each step
+  if (!minimised) stepTiles(now);
   readMic(now, dt);
   let srcMouth = 0, blinkA = 1, blinkB = 1;
   const auto = state.autoBlink ? autoBlinkAmt(now) : 1;
@@ -2596,21 +2800,13 @@ function drawFrame(now, minimised = false) {
       for (const vy of hopSpeed) { u.v += ((swayT - u.a) * 70 - u.v * 8 - vy * TAIL_KICK * phys) * h; u.a += u.v * h; }
       p.rotation.y = u.a; p.rotation.x = u.rest + (i === 0 ? clamp(R.vy * .006 * phys, -.3, .3) : 0);
     });
-    // stickers
-    const appFx = appEffects(F.fx); // a CubeCast model's own Blush/Tears/Sweat/Anger groups replace the built-in ones
-    A.stickers.sweat.visible = appFx.sweat; A.stickers.anger.visible = appFx.anger;
-    placeCcFaceStickers(A, appFx);
-    if (appFx.sweat) A.stickers.sweat.position.y = 6.6 - ((t * 1.3) % 1) * 1.4;
-    if (appFx.anger) A.stickers.anger.scale.setScalar(1 + Math.max(0, Math.sin(t * 8)) * .18);
-    const mouthState = F.mouth > .2 ? 1 : 0;
-    renderFace(F.eyeA >= .5 ? 1 : 0, F.eyeB >= .5 ? 1 : 0, mouthState, appEffects(F.fx));
-    driveFigura(A, F, mouthState, dt); moveHandAnchors(A);
+    showFace(A, F, t, dt); moveHandAnchors(A);
   }
   moveView(now, dt); moveCut(camera); stepEffects(now);
   renderer.render(scene, camera);
   stepVcam(now, minimised);
   if (++uiTick % 6 === 0) updateStatusUI();
-  if (now - remoteLooked > 250) { remoteLooked = now; pushRemote(); }
+  if (now - remoteLooked > 250) { remoteLooked = now; pushRemote(); refreshLive(); }
   fpsFrames++; if (now - fpsSince >= 1000) { $('#perfFps').textContent = Math.round(fpsFrames * 1000 / (now - fpsSince)) + ' fps'; fpsFrames = 0; fpsSince = now; }
 }
 
@@ -2629,6 +2825,10 @@ function updateStatusUI() {
   const next = done.indexOf(false);
   ['#qsSkin', '#qsCam', '#qsCalib', '#qsStage'].forEach((id, i) => { const el = $(id); el.classList.toggle('done', done[i]); el.classList.toggle('next', i === next); });
   $('#qsCalib button').disabled = !camRunning;
+  if (!state.guideDone && done.every(Boolean)) { state.guideDone = true; save(); }
+  $('#quickStart').hidden = state.guideDone;
+  $('#camChip').setAttribute('aria-pressed', state.trackMode === 'camera' && camRunning);
+  $('#micChipBar').style.width = clamp(micLevel / .2) * 100 + '%'; $('#vcamChip').hidden = !vcam; $('#remoteChip').hidden = !remoteLive;
   $('#micBar').style.width = clamp(micLevel / .2) * 100 + '%';
   $('#micThr').style.left = clamp(state.micThreshold / .2) * 100 + '%';
 }
@@ -2886,6 +3086,7 @@ const figRole = p => state.figuraRoles?.[p.path] ?? p.auto;
 // the Item… groups that are not inside another item: those are the ones shown/hidden (a group inside an item follows it)
 const ccTopItems = () => { const all = figura?.cc?.items || []; return all.filter(p => { for (let q = p.parentPart; q; q = q.parentPart) if (all.includes(q)) return false; return true; }); };
 function attachFigura() {
+  avatarTurn++;
   if (!avatar) return;
   const mode = figura ? state.figuraMode : 'off', hide = state.figuraHideSkin || {};
   avatar.root.traverse(o => {
@@ -3493,7 +3694,7 @@ function driveFigura(A, F, mouthState, dt) {
   }
   applyCubeCastFace(figura.cc, F, mouthState);
   applyFaceMotion(figura.cc);
-  stepFiguraPhysics(dt);
+  if (dt !== null) stepFiguraPhysics(dt);
 }
 function renderModelItems() { // the Item… groups of a CubeCast model
   const items = [...new Map(ccTopItems().map(p => [normName(p.name), p.name])).entries()]; // one box per item name
@@ -3554,15 +3755,182 @@ function fillFigOffset() {
 $('#figOffWhole').onclick = () => selectFigOffset('*', 'Whole model');
 $('#figOffReset').onclick = () => { if (!figOffSel) return; const o = { ...(state.figuraOffsets || {}) }; delete o[figOffSel]; state.figuraOffsets = o; save(); attachFigura(); renderFiguraUI(); };
 
-/* ============================ UI BINDINGS ============================ */
+/* ============================ PANEL ============================ */
+// The right side is either the live buttons or the settings (five groups of pages).
+const icon = n => `<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const lastTab = {}; // group -> the page it was left on
+function setPage(page) {
+  document.body.dataset.page = page; $$('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.go === page));
+  if (page === 'live') refreshLive();
+}
 function showTab(name) {
-  $$('.tabs button').forEach(o => o.classList.toggle('on', o.dataset.tab === name));
-  $$('.tab').forEach(t => t.classList.toggle('on', t.id === 'tab-' + name));
+  const at = $(`.tabs [data-tab="${name}"]`), group = at.dataset.in; lastTab[group] = name; setPage('setup');
+  $$('.groups button').forEach(b => b.classList.toggle('on', b.dataset.group === group));
+  $$('.tabs button').forEach(b => { b.classList.toggle('on', b === at); b.classList.toggle('here', b.dataset.in === group); });
+  $$('.tab').forEach(x => x.classList.toggle('on', x.id === 'tab-' + name));
   $('.panes').scrollTop = 0;
   if (name === 'face') drawFaceEditor();
 }
+$$('[data-go]').forEach(b => b.onclick = () => setPage(b.dataset.go));
+$$('.groups button').forEach(b => b.onclick = () => showTab(lastTab[b.dataset.group] || $(`.tabs [data-in="${b.dataset.group}"]`).dataset.tab));
 $$('.tabs button').forEach(b => b.onclick = () => showTab(b.dataset.tab));
 $$('[data-goto]').forEach(a => a.onclick = e => { e.preventDefault(); showTab(a.dataset.goto); });
+// a click on the line that is open closes its editor (seen before the line's own handler draws the list again)
+$$('.pick').forEach(p => p.addEventListener('click', e => { const b = e.target.closest('.name'); if (b) p.classList.toggle('shut', b.classList.contains('on') && !p.classList.contains('shut')); }, true));
+const openEditor = id => $(id).closest('.pick').classList.remove('shut');
+function placeEditor(list, editor, i) { [...$(list).children].forEach((el, n) => { el.style.order = 2 * n; }); $(editor).style.order = 2 * i + 1; } // by order only: moving the editor would take the cursor out of its fields
+
+/* ---- look: bright, dark or as Windows is set (the page's head does the same before the first paint) ---- */
+const darkWindows = matchMedia('(prefers-color-scheme: dark)');
+function applyTheme() {
+  const dark = state.theme === 'dark' || state.theme !== 'light' && darkWindows.matches;
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light'; $('#btnTheme').innerHTML = icon(dark ? 'sun' : 'moon');
+  $$('#lookSeg button').forEach(b => b.classList.toggle('on', b.dataset.look === state.theme));
+}
+darkWindows.addEventListener('change', applyTheme);
+$$('#lookSeg button').forEach(b => b.onclick = () => { state.theme = b.dataset.look; applyTheme(); save(); });
+$('#btnTheme').onclick = () => { state.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; applyTheme(); save(); };
+applyTheme();
+
+/* ---- find a setting by its name ---- */
+function findSettings(text) {
+  const q = text.trim().toLowerCase(), got = new Map();
+  for (const el of $$('.tab h3,.tab label,.tab button,.tab summary')) {
+    if (el.closest('.exlist,table,#figParts,#figItems,[style*="display: none"],[style*="display:none"]')) continue;
+    const name = el.textContent.replace(/\s+/g, ' ').trim(), page = el.closest('.tab').id.slice(4), at = name.toLowerCase().indexOf(q);
+    if (at >= 0 && name.length < 90 && !got.has(page + name)) got.set(page + name, { el, name, page, at });
+  }
+  return [...got.values()].sort((a, b) => (a.at > 0) - (b.at > 0) || a.name.length - b.name.length).slice(0, 8);
+}
+function showSetting({ el, page }) {
+  $('#find').value = ''; $('#findList').hidden = true; showTab(page);
+  el.closest('.pick')?.classList.remove('shut'); for (let d = el.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
+  let at = el.closest('.row') || el; while (!at.getClientRects().length) at = at.parentElement; // it needs a switch to be on first: show that one
+  at.scrollIntoView({ block: 'center' }); at.classList.remove('flash'); void at.offsetWidth; at.classList.add('flash'); setTimeout(() => at.classList.remove('flash'), 1700);
+}
+$('#find').oninput = e => {
+  const list = $('#findList'), q = e.target.value.trim(); list.hidden = !q; if (!q) return;
+  const hits = findSettings(q); list.innerHTML = hits.length ? '' : `<p>${esc(t('Nothing by that name'))}</p>`;
+  for (const h of hits) { const b = document.createElement('button'), at = $(`.tabs [data-tab="${h.page}"]`); b.textContent = h.name; b.insertAdjacentHTML('beforeend', `<small>${esc($(`.groups [data-group="${at.dataset.in}"]`).textContent.trim())} → ${esc(at.textContent.trim())}</small>`); b.onclick = () => showSetting(h); list.append(b); }
+};
+$('#find').onkeydown = e => { if (e.key === 'Enter') $('#findList button')?.click(); if (e.key === 'Escape') { e.target.value = ''; e.target.oninput(e); } };
+document.addEventListener('pointerdown', e => { if (!e.target.closest('.find')) $('#findList').hidden = true; });
+
+/* ---- live buttons: the same ones the phone remote has ---- */
+const EDIT_TAB = { expr: 'expr', react: 'keys', gest: 'gest', fx: 'fx', items: 'items', outfits: 'items', shots: 'shots' };
+const hasPicture = id => !/^(a:(?!g[A-Z]|view|shot)|c:)/.test(id); // hop, nod, the model's own items …: a word says it better
+const pressKey = id => { const n = id.slice(2); return id[0] === 'a' ? state.hotkeys[n] : id[0] === 'c' ? state.ccKeys.find(k => k.name === n)?.key : { x: state.expressions, g: state.gestures, f: state.effects, i: state.items, o: state.outfits }[id[0]].find(x => x.id === n)?.key; };
+const liveOpen = () => document.body.dataset.page === 'live' && !document.body.classList.contains('stage-mode') && !document.hidden;
+let liveShape = '';
+function refreshLive() { // several times a second and after each press; the buttons are only made again when one was added, renamed …
+  if (!liveOpen()) return;
+  const groups = remoteGroups(); if (!groups.some(g => g.key === 'outfits')) groups.splice(-1, 0, { key: 'outfits', name: t('Outfits'), buttons: [] });
+  const all = groups.flatMap(g => g.buttons), shape = JSON.stringify(groups.map(g => [g.key, g.buttons.map(b => [b.id, b.name, pressKey(b.id), !!b.hold])]));
+  if (shape !== liveShape) { liveShape = shape; drawLive(groups); }
+  const el = new Map($$('[data-press]').map(b => [b.dataset.press, b]));
+  for (const b of all) { const x = el.get(b.id); x.classList.toggle('on', b.on); x.setAttribute('aria-pressed', !!b.on); }
+}
+function drawLive(groups) {
+  const button = (b, cls) => { const key = pressKey(b.id), k = key ? keyLabel(key) : ''; return `<button class="${cls}" data-press="${esc(b.id)}"${b.hold ? ' data-hold="1"' : ''} title="${esc(b.name + (k ? ' · ' + k : ''))}">`; };
+  const small = b => { const key = pressKey(b.id); return key ? `<span class="k">${esc(keyLabel(key).replace('Shift+', '⇧'))}</span>` : ''; }; // short, or it covers the picture
+  $('#liveJump').innerHTML = groups.map(g => `<button data-jump="${g.key}">${esc(g.name)}</button>`).join('');
+  $('#liveGroups').innerHTML = groups.map(g => {
+    const pics = g.buttons.filter(b => hasPicture(b.id)), words = g.buttons.filter(b => !hasPicture(b.id));
+    return `<section class="lgroup" data-group-at="${g.key}"><header><h2>${esc(g.name)}</h2><button data-edit="${EDIT_TAB[g.key]}">${esc(t(g.key === 'react' ? 'Hotkeys' : 'Edit'))}</button></header>`
+      + (pics.length || g.key === 'outfits' ? `<div class="tiles">${pics.map(b => `${button(b, 'tile')}<span class="pic">${icon('box')}</span><span class="cap">${esc(b.name)}</span>${small(b)}</button>`).join('')}${g.key === 'outfits' ? `<button class="tile add" id="btnLiveOutfit"><span class="pic">${icon('plus')}</span><span class="cap">${esc(t('Keep what I wear now'))}</span></button>` : ''}</div>` : '')
+      + (words.length ? `<div class="pills">${words.map(b => button(b, '') + esc(b.name) + small(b) + '</button>').join('')}</div>` : '') + '</section>';
+  }).join('');
+  for (const [id, p] of tilePics) hangPicture(id, p.canvas);
+}
+let heldTile = null, heldAt = 0;
+const letGo = () => { if (heldTile) { remotePress(heldTile, 'up'); heldTile = null; heldAt = performance.now(); refreshLive(); } };
+$('#live').addEventListener('pointerdown', e => { const b = e.target.closest('[data-hold]'); if (b && !e.button) { heldTile = b.dataset.press; remotePress(heldTile, 'down'); refreshLive(); } });
+for (const type of ['pointerup', 'pointercancel', 'blur']) addEventListener(type, letGo);
+$('#live').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return; const { press, hold, edit, jump } = b.dataset;
+  if (edit) showTab(edit);
+  else if (jump) $(`[data-group-at="${jump}"]`).scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  else if (b.id === 'btnLiveOutfit') { b.disabled = true; try { await saveOutfit(); } finally { b.disabled = false; } }
+  else if (press && !hold) remotePress(press, 'down');
+  else if (press && performance.now() - heldAt > 300) remotePress(press, 'tap'); // from the keyboard: there is no letting go
+  refreshLive();
+});
+
+/* ---- pictures on the live buttons ----
+   Drawn from the user's own avatar in a corner of the stage's canvas right before a frame, which then draws over it: nothing
+   flickers and no second renderer is needed. One at a time, only for buttons whose picture is missing or no longer true. */
+const TILE = 176, TILE_GAP = 90; // pixels; ms between two
+const tilePics = new Map(), tileLooks = new Map(); // id -> { of, canvas }; id -> what an item, effect or outfit looks like ('wait' = loading, null = can't be shown)
+const TILE_TICK = { gWave: 14, gClap: 10, gPhoto: 12, gWai: 19, gCheer: 8, gDance: 14 }; // the moment of a gesture that shows it best
+const tileCam = new THREE.PerspectiveCamera(30, 1, .5, 600), tileScene = new THREE.Scene(), tileSize = new THREE.Vector2();
+{ const sky = new THREE.HemisphereLight(0xffffff, 0x4a4d5e, 1.7), s = new THREE.DirectionalLight(0xffffff, 1.8); s.position.set(30, 50, 45); tileScene.add(sky, s); }
+let avatarTurn = 0, tileNext = 0, tilesDrawn = 0; // avatarTurn: goes up whenever the avatar is put together anew
+const avatarNow = () => JSON.stringify([avatarTurn, state.faceMap, state.mouthColor, state.lidAuto, state.lidColor, state.talkScope, state.figuraOffsets, accHidden]);
+function pictureOf(id, avatarIs) { // everything the picture depends on
+  const n = id.slice(2);
+  if (id[0] === 'x') { const { name, key, mode, ...looks } = exprById(n); return avatarIs + JSON.stringify(looks); }
+  if (id[0] === 'g' || id[0] === 'a') return avatarIs + (/^(view|shot)/.test(n) ? JSON.stringify(viewById(n)) : '');
+  return id;
+}
+function staleTiles() { const is = avatarNow(); return $$('.tile[data-press]').map(b => b.dataset.press).filter(id => tilePics.get(id)?.of !== pictureOf(id, is)); }
+function hangPicture(id, canvas) { const at = $(`.tile[data-press="${CSS.escape(id)}"] .pic`); if (at && canvas) at.replaceChildren(canvas); }
+function stepTiles(now) {
+  if (!avatar || now < tileNext || !liveOpen()) return;
+  tileNext = now + TILE_GAP; const g = renderer.domElement; if (g.width < TILE || g.height < TILE) return;
+  const id = staleTiles().find(x => tileLooks.get(x) !== 'wait'); if (!id) { tileNext = now + 300; return; }
+  const kind = id[0], n = id.slice(2);
+  if ('ifo'.includes(kind) && !tileLooks.has(id)) { tileLooks.set(id, 'wait'); tileLook(kind, n).catch(() => null).then(look => tileLooks.set(id, look)); return; }
+  const c = document.createElement('canvas'); c.width = c.height = TILE; const x = c.getContext('2d'); let ok = true;
+  try {
+    if (kind === 'o') { const img = tileLooks.get(id); ok = !!img; if (img) { x.imageSmoothingEnabled = img.width > 60; x.drawImage(img, 0, 0, TILE, TILE); } }
+    else if (kind === 'i' || kind === 'f') { ok = !!tileLooks.get(id); if (ok) shootThing(tileLooks.get(id), x); }
+    else shootAvatar(kind, n, x);
+  } catch (e) { ok = false; console.warn('no picture for', id, e); }
+  tilesDrawn++; tilePics.set(id, { of: pictureOf(id, avatarNow()), canvas: ok ? c : null }); hangPicture(id, ok ? c : null);
+  for (const old of tilePics.keys()) if (tilePics.size > 200 && !$(`.tile[data-press="${CSS.escape(old)}"]`)) { tilePics.delete(old); tileLooks.delete(old); }
+}
+function shoot(what, x) {
+  const k = renderer.getPixelRatio(), side = (TILE + .01) / k, g = renderer.domElement; renderer.getSize(tileSize);
+  renderer.setScissorTest(true); renderer.setScissor(0, 0, side, side); renderer.setViewport(0, 0, side, side);
+  try { renderer.render(what, tileCam); x.drawImage(g, 0, g.height - TILE, TILE, TILE, 0, 0, TILE, TILE); }
+  finally { renderer.setScissorTest(false); renderer.setScissor(0, 0, tileSize.x, tileSize.y); renderer.setViewport(0, 0, tileSize.x, tileSize.y); }
+}
+function aim(pos, target, fov = 30) { tileCam.fov = fov; tileCam.updateProjectionMatrix(); tileCam.position.set(...pos); tileCam.lookAt(...target); tileCam.updateMatrixWorld(); }
+function shootAvatar(kind, n, x) { // poses the avatar, takes the picture, and puts everything the next frame builds on back
+  const A = avatar, pose = takePose(A), { turn } = A, face = { ...S }, move = { ...R }, scales = [A.hop, A.torso].map(o => [o, o.scale.clone()]);
+  const hidden = [stageSet, fxRoot, A.shadow, ...Object.values(A.anchors)].filter(o => o?.visible); hidden.forEach(o => { o.visible = false; });
+  try {
+    Object.assign(S, { gazeX: 0, gazeY: 0, browA: 0, browB: 0 }); Object.assign(R, { y: 0, tilt: 0, nod: 0 }); A.turn = { yaw: 0, pitch: 0, roll: 0 };
+    for (const o of poseNodes(A)) { o.position.copy(o.userData.home || _gu.set(0, 0, 0)); o.rotation.set(0, 0, 0); } for (const [o] of scales) o.scale.set(1, 1, 1);
+    A.rArm.rotation.z = -.07; A.lArm.rotation.z = .07; for (const [, limb] of EMOTE_LIMBS) setBend(limb, 0);
+    const F = { eyeA: 1, eyeB: 1, mouth: 0, mouthForced: true, face: 'none', auto: false, vowel: null, pitch: 0, roll: 0, fx: { blush: false, tears: false, sweat: false, anger: false, earsDown: false } };
+    if (kind === 'x') { addExpr(F, exprById(n)); A.head.rotation.set(clamp(F.pitch, -.7, .8), 0, clamp(F.roll, -.6, .6)); aim([0, 27, 23.5], [0, 26.9, 0]); }
+    else if (/^(view|shot)/.test(n)) { const v = viewById(n); aim(v.pos, v.target, camera.fov); }
+    else { const E = gestures[n]; if (!E) throw new Error('file missing'); emotePose(A, E, TILE_TICK[n] ?? E.end / 2); aim([0, 25, 62], [0, n === 'gCheer' ? 25.5 : 23, 0]); }
+    setLight(LIGHTS.studio, 1, 35); showFace(A, F, 0, null); shoot(scene, x);
+  } finally {
+    Object.assign(S, face); Object.assign(R, move); A.turn = turn; putPose(A, pose); for (const [o, s] of scales) o.scale.copy(s);
+    hidden.forEach(o => { o.visible = true; }); applyLight();
+  }
+}
+async function tileLook(kind, n) {
+  if (kind === 'o') return assets[n]?.thumb ? loadImage(assets[n].thumb) : null;
+  const from = kind === 'i' ? n : 'fx:' + n; if (!looks.has(from)) looks.set(from, kind === 'i' ? itemLook(state.items.find(i => i.id === n)) : fxLook(n));
+  const look = await looks.get(from), hand = kind === 'i' && /Hand$/.test(state.items.find(i => i.id === n)?.slot);
+  if (kind === 'i') { const o = look.object.clone(); o.rotation.y = look.picture ? 0 : hand ? -1.1 : -.45; if (hand && !look.picture) o.rotation.x = .3; return o; }
+  const o = new THREE.Group(), add = (geometry, material, at, size, turn = 0) => { const m = new THREE.Mesh(geometry, material); m.position.set(...at); m.scale.setScalar(size); m.rotation.z = turn; o.add(m); return m; };
+  if (n === 'rain') add(cloudLook ||= blockGeometry(FX_CLOUD), BLOCK_MAT, [0, 0, 0], 1);
+  if (look.paper) CONFETTI.concat(CONFETTI).forEach((c, i) => { const m = new THREE.InstancedMesh(look.parts[0].geometry, look.parts[0].material, 1); m.setMatrixAt(0, _fm.identity()); m.setColorAt(0, _fc.set(c)); m.position.set((cellNoise(i, 1, 2) - .5) * 9, (cellNoise(3, i, 4) - .5) * 8, 0); m.rotation.set(i, i * 2, i * 3); m.scale.setScalar(1.3); o.add(m); });
+  else for (const [at, size, turn] of n === 'rain' ? [-4.5, -1.6, 1.4, 4.2].map((v, i) => [[v, -2 - (i * 7 % 3) * 1.5, 0], 1, 0]) : n === 'alert' ? [[[0, 0, 0], 1, 0]] : [[[-.6, -.6, 0], 1, .12], [[2.5, 1.7, 0], .6, -.25], [[-2.7, 1.9, 0], .45, .3]]) for (const p of look.parts) add(p.geometry, p.material, at, size, turn);
+  return o;
+}
+const _tb = new THREE.Box3(), _tc = new THREE.Vector3(), _ts = new THREE.Vector3();
+function shootThing(object, x) {
+  tileScene.add(object);
+  try { _tb.setFromObject(object, true); _tb.getCenter(_tc); _tb.getSize(_ts); const far = Math.max(_ts.x, _ts.y, _ts.z * .8, 1) * 2.35 + _ts.z / 2; aim([_tc.x, _tc.y + far * .12, _tc.z + far], _tc.toArray()); shoot(tileScene, x); }
+  finally { object.removeFromParent(); }
+}
+/* ============================ UI BINDINGS ============================ */
 // getting-started card
 $$('[data-qs]').forEach(b => b.onclick = () => {
   const s = b.dataset.qs;
@@ -3658,12 +4026,13 @@ $$('[data-saveshot]').forEach(b => b.onclick = () => { saveShot(+b.dataset.saves
 $('#btnTurn').onclick = turnAround; bind('glideTime', 'glideTime'); refreshShots();
 $('#btnCam').onclick = () => { state.camWanted = !camRunning; save(); camRunning ? stopCamera() : startCamera(); };
 $('#btnCalib').onclick = calibrate;
+$('#camChip').onclick = () => state.trackMode === 'camera' ? $('#btnCam').click() : $('[data-qs="cam"]').click(); $('#micChip').onclick = () => $('#btnMic').click();
+$('#btnGuideHide').onclick = () => { state.guideDone = true; save(); updateStatusUI(); }; $('#btnGuideShow').onclick = () => { state.guideDone = false; save(); updateStatusUI(); setPage('live'); $('#liveScroll').scrollTop = 0; };
 $('#camSelect').onchange = async e => { state.camId = e.target.value; save(); await camStarting; /* a start under way still has the old choice */ if (camRunning) { stopCamera(); startCamera(); } };
 $('#btnMic').onclick = () => { if (micStarting) return; state.micWanted = !micStream; save(); micStream ? stopMic() : startMic(); };
 $('#micSelect').onchange = e => changeMic(e.target.value); bind('autoDevices', 'autoDevices');
 $('#btnBgImage').onclick = () => $('#bgFile').click();
 $('#bgFile').onchange = async e => { const f = e.target.files[0]; if (!f) return; state.bgImage = await fileToDataURL(f); state.bgMode = 'image'; syncSeg(); applyBackground(); save(); e.target.value = ''; };
-$$('#quick [data-act]').forEach(b => b.onclick = () => doAction(b.dataset.act));
 
 // skin files
 function fileToDataURL(f) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); }); }
@@ -3766,7 +4135,7 @@ let selEx = state.expressions[0]?.id;
 const keyLabel = k => k ? k.replace(/Key|Digit/g, '').replace('Arrow', '') : '—';
 function renderExprList() {
   $('#exList').innerHTML = state.expressions.map(e => `<div class="exitem"><button class="name ${e.id === selEx ? 'on' : ''}" data-sel="${e.id}">${esc(exName(e))}</button><span class="key">${e.key ? `<kbd>${esc(keyLabel(e.key))}</kbd>${globalBadge(e.key)}` : ''}</span><button class="trig" data-ex="${e.id}">${t({ toggle: 'Toggle', hold: 'Hold', once: 'Once' }[e.mode])}</button></div>`).join('');
-  $('#quickEx').innerHTML = state.expressions.slice(0, 8).map(e => `<button data-ex="${e.id}">${esc(exName(e))}</button>`).join('');
+  placeEditor('#exList', '#exEditor', state.expressions.findIndex(e => e.id === selEx));
   $$('[data-sel]').forEach(b => b.onclick = () => { selEx = b.dataset.sel; renderExprList(); fillExEditor(); });
   $$('[data-ex]').forEach(b => {
     b.onpointerdown = () => triggerExpr(b.dataset.ex, 'down');
@@ -3816,7 +4185,7 @@ for (const [id, k] of Object.entries(EXF)) {
     if (k === 'name' || k === 'mode') renderExprList(); save();
   });
 }
-$('#btnAddExpr').onclick = () => { const e = { ...EXPR_BASE, id: 'x' + Date.now().toString(36), name: t('New expression') }; state.expressions.push(e); selEx = e.id; renderExprList(); fillExEditor(); save(); };
+$('#btnAddExpr').onclick = () => { const e = { ...EXPR_BASE, id: 'x' + Date.now().toString(36), name: t('New expression') }; state.expressions.push(e); selEx = e.id; openEditor('#exEditor'); renderExprList(); fillExEditor(); save(); };
 $('#btnDelExpr').onclick = () => { state.expressions = state.expressions.filter(e => e.id !== selEx); activeEx.delete(selEx); selEx = state.expressions[0]?.id; renderExprList(); fillExEditor(); save(); syncGlobalHotkeys(); };
 $('#btnClearExpr').onclick = () => doAction('clearExpr');
 $('#exKey').onclick = () => startRecording(combo => { const ex = exprById(selEx); if (ex) { ex.key = combo; fillExEditor(); renderExprList(); save(); } }, $('#exKey'));
@@ -3839,7 +4208,9 @@ addEventListener('keydown', e => {
   if (recording) {
     if (['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) return;
     e.preventDefault(); const r = recording; recording = null; r.btn.classList.remove('on');
-    r.cb(e.code === 'Backspace' || e.code === 'Escape' ? '' : comboOf(e)); syncGlobalHotkeys(); return;
+    const combo = e.code === 'Backspace' || e.code === 'Escape' ? '' : comboOf(e), all = (r.cb(combo), keyUsers(combo));
+    if (all.length > 1) toast(t('{0} is used {1} times: {2}. Only the first one works.', keyLabel(combo), all.length, all.join(', ')), 6000);
+    renderHotkeys(); renderExprList(); renderOwnLists(); syncGlobalHotkeys(); return;
   }
   if (e.code === 'Escape' && document.body.classList.contains('stage-mode')) { setStageMode(false); return; }
   if (e.target?.closest?.('input[type=text],input[type=number],textarea,select,[contenteditable]')) return;
@@ -3875,7 +4246,13 @@ const isGlobalCombo = c => /(^|\+)(Ctrl|Alt)\+/.test(c || '') && !SYSTEM_SHORTCU
 let desktopApi = null;
 const globalStatus = new Map(); // combo -> claimed from Windows?
 let syncSeq = 0; // answers can come back out of order: only the latest request's answer counts
+const ownName = o => state.items.includes(o) ? itemName(o) : state.effects.includes(o) ? fxName(o) : o.name;
+const keyUsers = c => !c ? [] : [...Object.entries(state.hotkeys).filter(([, k]) => k === c).map(([a]) => t(ACTION_NAMES[a])), ...state.expressions.filter(e => e.key === c).map(exName), ...ownKeys().filter(([o]) => o.key === c).map(([o]) => ownName(o))]; // in the order comboTarget looks
+function twiceBadge(c) { const all = keyUsers(c); return all.length < 2 ? '' : ` <span class="twice" title="${esc(t('Used {0} times: {1}. Only the first one works.', all.length, all.join(', ')))}">×${all.length}</span>`; }
 function globalBadge(c) {
+  return twiceBadge(c) + gameBadge(c);
+}
+function gameBadge(c) {
   if (!desktopApi || !globalStatus.has(c)) return '';
   return globalStatus.get(c) ? ` <span title="${esc(t('Works while you\'re in a game'))}">🌐</span>` : ` <span title="${esc(t('Another app already uses this combo'))}">⚠</span>`;
 }
@@ -4163,7 +4540,7 @@ let selItem = 'headphones';
 function renderItems() {
   if (!state.items.some(i => i.id === selItem)) selItem = state.items[0]?.id;
   $('#itemList').innerHTML = state.items.map((i, n) => `<div class="exitem"><button class="name${i.id === selItem ? ' on' : ''}" data-itemsel="${esc(i.id)}">${esc(itemName(i))}</button>${keyButton('items', n, i.key)}<button class="trig${i.on ? ' on' : ''}" data-itemon="${esc(i.id)}">${t(i.on ? 'On' : 'Off')}</button></div>`).join('');
-  wireKeys($('#itemList')); $$('[data-itemsel]').forEach(b => b.onclick = () => { selItem = b.dataset.itemsel; renderItems(); }); $$('[data-itemon]').forEach(b => b.onclick = () => toggleItem(b.dataset.itemon));
+  placeEditor('#itemList', '#itemEditor', state.items.findIndex(i => i.id === selItem)); wireKeys($('#itemList')); $$('[data-itemsel]').forEach(b => b.onclick = () => { selItem = b.dataset.itemsel; renderItems(); }); $$('[data-itemon]').forEach(b => b.onclick = () => toggleItem(b.dataset.itemon));
   const i = state.items.find(x => x.id === selItem); if (!i) return;
   $('#itName').value = itemName(i); $('#itSlot').value = i.slot; $('#btnItemDel').style.display = ITEM_BOXES[i.id] ? 'none' : '';
   for (const [id, get] of ITEM_SLIDERS) { const el = $('#' + id); el.value = get(i); el.nextElementSibling.textContent = (+get(i)).toFixed(id === 'itSize' ? 2 : id[2] === 'R' ? 0 : 1); }
@@ -4176,14 +4553,14 @@ $('#itSlot').onchange = e => { const i = curItem(); if (!i) return; i.slot = e.t
 $('#btnItemReset').onclick = () => { const i = curItem(); if (!i) return; const d = DEFAULT_ITEMS().find(x => x.id === i.id); Object.assign(i, d ? { pos: d.pos, rot: d.rot, size: 1, slot: d.slot } : { pos: [0, 0, 0], rot: [0, 0, 0], size: 1 }); save(); renderItems(); placeItems(); };
 $('#btnItemDel').onclick = async () => { const i = curItem(); if (!i || ITEM_BOXES[i.id]) return; state.items = state.items.filter(x => x !== i); state.outfits.forEach(o => { o.items = o.items.filter(x => x !== i.id); }); save(); renderItems(); placeItems(); syncGlobalHotkeys(); await dropAsset(i.id); };
 $('#btnAddItem').onclick = () => $('#itemFiles').click();
-fileList('#itemFiles', async fs => { await addOwnLooks(fs, (id, name, r) => { state.items = [...state.items, { ...newItem(id, name, r.slot || (r.a.type === 'png' ? 'rHand' : 'head')), on: true }]; selItem = id; }); save(); renderItems(); await placeItems(); });
+fileList('#itemFiles', async fs => { await addOwnLooks(fs, (id, name, r) => { state.items = [...state.items, { ...newItem(id, name, r.slot || (r.a.type === 'png' ? 'rHand' : 'head')), on: true }]; selItem = id; openEditor('#itemEditor'); }); save(); renderItems(); await placeItems(); });
 
 /* ============================ OUTFITS ============================ */
 const OUTFIT_KEYS = ['model', 'layerMode', 'faceMap', 'mouthColor', 'lidAuto', 'lidColor', 'talkScope', 'figuraMode', 'figuraHideSkin', 'figuraFlip', 'figuraRoles', 'figuraPhys', 'figuraOffsets', 'ccItems', 'figPhysOn', 'figPhysCollide', 'figPhysSoft', 'figPhysTip', 'figPhysIdle', 'figPhysStiff', 'figPhysInertia', 'figPhysGravity', 'figPhysEngine',
   'ears', 'tail', 'accMatchHair', 'accColor', 'accInner', 'accTip', 'earSize', 'earSpread', 'tailLen'];
 async function saveOutfit() {
   const id = newId(), set = structuredClone(Object.fromEntries(OUTFIT_KEYS.map(k => [k, state[k]]))); if (state.figuraModeBeforeCC !== undefined) set.figuraModeBeforeCC = state.figuraModeBeforeCC;
-  const thumb = canvasTo(snapshot(96, 96, 'head'), 48);
+  const thumb = canvasTo(snapshot(288, 288, 'head'), 144);
   await storeAsset(id, { type: 'outfit', skin: state.skin, talkSkin: state.talkSkin, blinkSkin: state.blinkSkin, files: figura?.files || null, thumb });
   state.outfits = [...state.outfits, { id, name: t('Outfit {0}', state.outfits.length + 1), key: '', set, items: state.items.filter(i => i.on).map(i => i.id) }];
   save(); renderOutfits();
@@ -4397,7 +4774,7 @@ const FX_SLIDERS = [['fxCount', 'count', 0], ['fxSpeed', 'speed', 2], ['fxSize',
 function renderEffects() {
   if (!curFx()) selFx = state.effects[0]?.id;
   $('#fxList').innerHTML = state.effects.map((e, n) => `<div class="exitem"><button class="name${e.id === selFx ? ' on' : ''}" data-fxsel="${esc(e.id)}">${esc(fxName(e))}</button>${keyButton('effects', n, e.key)}<button data-fxplay="${esc(e.id)}" title="${esc(t('Play'))}">▶</button></div>`).join('');
-  wireKeys($('#fxList')); $$('[data-fxsel]').forEach(b => b.onclick = () => { selFx = b.dataset.fxsel; renderEffects(); }); $$('[data-fxplay]').forEach(b => b.onclick = () => playEffect(b.dataset.fxplay));
+  placeEditor('#fxList', '#fxEditor', state.effects.findIndex(e => e.id === selFx)); wireKeys($('#fxList')); $$('[data-fxsel]').forEach(b => b.onclick = () => { selFx = b.dataset.fxsel; renderEffects(); }); $$('[data-fxplay]').forEach(b => b.onclick = () => playEffect(b.dataset.fxplay));
   const e = curFx(); if (!e) return;
   $('#fxName').value = fxName(e); $('#fxMotion').value = e.motion; $('#fxSound').value = e.sound; $('#fxSoundName').textContent = e.sound === 'own' ? assets[e.soundFile]?.name || '' : '';
   $('#fxExpr').innerHTML = `<option value="">${t('No expression')}</option>` + state.expressions.map(x => `<option value="${esc(x.id)}">${esc(exName(x))}</option>`).join(''); $('#fxExpr').value = state.expressions.some(x => x.id === e.expr) ? e.expr : '';
@@ -4418,24 +4795,24 @@ fileList('#fxSoundFile', async ([f]) => {
 $('#btnFxReset').onclick = () => { const e = curFx(), d = FX_MADE[e?.id]; if (!d) return; const { id, name, key, ...rest } = structuredClone(d); const old = e.soundFile; Object.assign(e, rest); if (old) dropAsset(old); save(); renderEffects(); };
 $('#btnFxDel').onclick = async () => { const e = curFx(); if (!e || FX_MADE[e.id]) return; fxRuns.filter(r => r.id === e.id).forEach(endRun); tied.delete(e.id); state.effects = state.effects.filter(x => x !== e); looks.delete('fx:' + e.id); save(); renderEffects(); syncGlobalHotkeys(); await dropAsset(e.id); if (e.soundFile) await dropAsset(e.soundFile); };
 $('#btnAddFx').onclick = () => $('#fxFiles').click();
-fileList('#fxFiles', async fs => { await addOwnLooks(fs, (id, name) => { state.effects = [...state.effects, { ...structuredClone(FX_MADE.hearts), id, name, key: '', expr: '' }]; selFx = id; }); save(); renderEffects(); });
+fileList('#fxFiles', async fs => { await addOwnLooks(fs, (id, name) => { state.effects = [...state.effects, { ...structuredClone(FX_MADE.hearts), id, name, key: '', expr: '' }]; selFx = id; openEditor('#fxEditor'); }); save(); renderEffects(); });
 bind('fxVolume', 'fxVolume'); bind('fxMute', 'fxMute');
 
 /* ============================ REMOTE CONTROL ============================ */
 // The Windows app runs a small server (desktop/remote.py) for a phone and a Stream Deck. The page tells it which buttons there
 // are and gets the presses back; only what is in this list can be pressed.
 const SHORT_NAMES = { gWave: 'Wave', gClap: 'Clap', gPhoto: 'Photo pose', gWai: 'Wai', gCheer: 'Cheer', gDance: 'Dance', viewFace: 'Face', viewBust: 'Half body', viewFull: 'Full body', shot1: 'My shot 1', shot2: 'My shot 2', shot3: 'My shot 3' };
-function remoteGroups() { // [{ name, buttons: [{ id, name, on, hold, run(phase) }] }]
+function remoteGroups() { // [{ key, name, buttons: [{ id, name, on, hold, run(phase) }] }]
   const act = (a, on) => ({ id: 'a:' + a, name: t(SHORT_NAMES[a] || ACTION_NAMES[a]), on: !!on, run: () => doAction(a) }), own = (id, name, on, run) => ({ id, name, on: !!on, run }), plays = id => !!playing && !playing.idle && playing.id === id;
   const items = [...new Map(ccTopItems().map(p => [normName(p.name), p.name])).entries()];
   return [
-    { name: t('Expressions'), buttons: [...state.expressions.map(e => ({ id: 'x:' + e.id, name: exName(e), on: activeEx.has(e.id), hold: e.mode === 'hold', run: phase => triggerExpr(e.id, phase) })), act('clearExpr')] },
-    { name: t('Reactions'), buttons: ['hop', 'bighop', 'tiltL', 'tiltR', 'nod', 'squash', 'calibrate'].map(a => act(a)) },
-    { name: t('Gestures'), buttons: [...['gWave', 'gClap', 'gPhoto', 'gWai', 'gCheer', 'gDance'].map(a => act(a, plays(a))), ...state.gestures.map(g => own('g:' + g.id, g.name, plays(g.id), () => playGesture(g.id)))] },
-    { name: t('Effects'), buttons: [...state.effects.map(e => own('f:' + e.id, fxName(e), fxRuns.some(r => r.id === e.id), () => playEffect(e.id))), act('toggleFxMute', !state.fxMute)] },
-    { name: t('Items'), buttons: [...state.items.map(i => own('i:' + i.id, itemName(i), i.on, () => toggleItem(i.id))), ...items.map(([n, label]) => own('c:' + n, label, state.ccItems?.[n], () => toggleModelItem(n)))] },
-    { name: t('Outfits'), buttons: state.outfits.map(o => own('o:' + o.id, o.name, false, () => wear(o.id))) },
-    { name: t('Camera framing'), buttons: [...['viewFace', 'viewBust', 'viewFull'].map(a => act(a, shotNow.id === a)), ...[0, 1, 2].filter(i => state.shots[i]).map(i => act('shot' + (i + 1), shotNow.id === 'shot' + (i + 1))), act('turnAround', turnSince), ...(stageSet ? [act('toggleScene', state.scene.on)] : [])] },
+    { key: 'expr', name: t('Expressions'), buttons: [...state.expressions.map(e => ({ id: 'x:' + e.id, name: exName(e), on: activeEx.has(e.id), hold: e.mode === 'hold', run: phase => triggerExpr(e.id, phase) })), act('clearExpr')] },
+    { key: 'react', name: t('Reactions'), buttons: ['hop', 'bighop', 'tiltL', 'tiltR', 'nod', 'squash', 'calibrate'].map(a => act(a)) },
+    { key: 'gest', name: t('Gestures'), buttons: [...['gWave', 'gClap', 'gPhoto', 'gWai', 'gCheer', 'gDance'].map(a => act(a, plays(a))), ...state.gestures.map(g => own('g:' + g.id, g.name, plays(g.id), () => playGesture(g.id)))] },
+    { key: 'fx', name: t('Effects'), buttons: [...state.effects.map(e => own('f:' + e.id, fxName(e), fxRuns.some(r => r.id === e.id), () => playEffect(e.id))), act('toggleFxMute', !state.fxMute)] },
+    { key: 'items', name: t('Items'), buttons: [...state.items.map(i => own('i:' + i.id, itemName(i), i.on, () => toggleItem(i.id))), ...items.map(([n, label]) => own('c:' + n, label, state.ccItems?.[n], () => toggleModelItem(n)))] },
+    { key: 'outfits', name: t('Outfits'), buttons: state.outfits.map(o => own('o:' + o.id, o.name, false, () => wear(o.id))) },
+    { key: 'shots', name: t('Camera framing'), buttons: [...['viewFace', 'viewBust', 'viewFull'].map(a => act(a, shotNow.id === a)), ...[0, 1, 2].filter(i => state.shots[i]).map(i => act('shot' + (i + 1), shotNow.id === 'shot' + (i + 1))), act('turnAround', turnSince), ...(stageSet ? [act('toggleScene', state.scene.on)] : [])] },
   ].filter(g => g.buttons.length);
 }
 function remotePress(id, phase) { // phase: 'down', 'up' or 'tap' (Stream Deck: only one signal)
@@ -4584,11 +4961,12 @@ if (faceHistIdx < 0 && state.faceMap) { faceHistory = [state.faceMap.slice()]; f
 try { const f = await idb.get('scene'); if (f?.length) await setStage(f, false); else refreshStageUI(); } catch (e) { console.warn('scene not restored', e); }
 try { const ff = await idb.get('figura'); if (ff?.length) await setFigura(ff, false); } catch (e) { console.warn('figura restore failed', e); }
 if (params.has('stage')) { setStageMode(true); if (state.trackMode === 'camera') startCamera(); }
+showTab('skin'); setPage('live');
 listDevices();
 requestAnimationFrame(frame);
 connectDesktop();
 startDevices();
-window.__cubecast = { state, doAction, remotePress, playGesture, setBend, triggerExpr, composeFace, applyCubeCastFace, appEffects, globalKey, syncGlobalHotkeys, get avatar() { return avatar; }, get figura() { return figura; }, _dbg: { get vowel() { return vowelMem.vowel; }, collisionBoxes, boxDepth, THREE, DEFAULTS, TH, readAvatarData, readSettings, makePacer, renderer, camera, controls, readEmote, emoteAt, avatarData, startDevices, stopDevices() { if (camRunning) stopCamera(); if (micStream) stopMic(); }, qrMatrix, idleGap, pickIdle, playEffect, stopEffects, fxRuns: () => fxRuns, fxPlace: (run, i, age) => { fxPlace(run, i, age, 99); return _fp.clone(); }, SOUNDS, synth, soundLog, snapshot, stageSet: () => stageSet, storedScene: () => idb.get('scene'), itemNode, toggleItem, placeItems, setSkin, wear, saveNow, storedAsset: id => idb.get('asset:' + id), gesture: () => playing, storedGestures: () => idb.get('gestures'),
+window.__cubecast = { state, showTab, setPage, doAction, remotePress, playGesture, setBend, triggerExpr, composeFace, applyCubeCastFace, appEffects, globalKey, syncGlobalHotkeys, get avatar() { return avatar; }, get figura() { return figura; }, _dbg: { staleTiles: () => staleTiles().length, freshTiles() { avatarTurn++; }, tileCount: () => tilesDrawn, turn: () => T, recallCentre, forgetCentre() { calib = { yaw: 0, pitch: 0, roll: 0 }; restFace = { ...FACE_NEUTRAL }; restPos = null; calibrated = false; }, get vowel() { return vowelMem.vowel; }, collisionBoxes, boxDepth, THREE, DEFAULTS, TH, readAvatarData, readSettings, makePacer, renderer, camera, controls, readEmote, emoteAt, avatarData, startDevices, stopDevices() { if (camRunning) stopCamera(); if (micStream) stopMic(); }, qrMatrix, idleGap, pickIdle, playEffect, stopEffects, fxRuns: () => fxRuns, fxPlace: (run, i, age) => { fxPlace(run, i, age, 99); return _fp.clone(); }, SOUNDS, synth, soundLog, snapshot, stageSet: () => stageSet, storedScene: () => idb.get('scene'), itemNode, toggleItem, placeItems, setSkin, wear, saveNow, storedAsset: id => idb.get('asset:' + id), gesture: () => playing, storedGestures: () => idb.get('gestures'),
   tryEmote(data) { gestures.try = readEmote(data); playGesture('try'); return 'try'; },
   // checks only: stand-ins for the tracker and the camera, so made-up results run through the real code; null = camera off again
   useTracker(fake) {

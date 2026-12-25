@@ -6,9 +6,11 @@ Turn a Minecraft skin into a 3D VTuber avatar that follows your face through a w
 
 - **Skins:** 64×64, 64×32 (legacy) and HD 128–2048 · classic or slim arms · outer layer as flat panels or 3D voxels
 - **Face tracking** with MediaPipe: turn, look up/down, tilt, blink, open your mouth. Everything is processed on your computer; no video leaves it.
-- **Arms follow your hands** (Camera/mic tab, off by default): raise a hand into the picture and the avatar raises its arm; a hand the camera can't see rests at its side. Uses more of your graphics card.
-- **Body lean** (Camera/mic tab): move closer and the avatar comes closer, move sideways and it leans along with its feet in place. Set the strength or switch it off; Recenter (`C`) also remembers where you sit.
-- **Performance** (Camera/mic tab): Smoothest, Balanced or Light, or set the frame cap, tracking rates, sharpness and swinging yourself. Tracking your face is what costs most; when a game keeps the graphics card full, let the processor do it.
+- **Live buttons**: every expression, gesture, effect, item, outfit and camera shot on one page, with pictures of your own avatar. Everything else is under **Dress and set up**, with a search field.
+- **Bright and dark look**: follows Windows, or choose one (Settings → Look).
+- **Arms follow your hands** (Movement → What follows you, off by default): raise a hand into the picture and the avatar raises its arm; a hand the camera can't see rests at its side. Uses more of your graphics card.
+- **Body lean** (Movement → What follows you): move closer and the avatar comes closer, move sideways and it leans along with its feet in place. Set the strength or switch it off; Recenter (`C`) also remembers where you sit, and is kept for the next time the app opens.
+- **Smoothness** (Settings → Smoothness): Smoothest, Balanced or Light, or set the frame cap, tracking rates, sharpness and swinging yourself. Tracking your face is what costs most; when a game keeps the graphics card full, let the processor do it.
 - **Microphone:** mouth moves with your voice, optional hop when you start talking
 - **Eyes and mouth:** paint them on the 8×8 face, or add separate eyes-closed / mouth-open skins
 - **Expressions:** blush, tears, sweat drop, 💢, each on a hotkey you choose
@@ -17,14 +19,14 @@ Turn a Minecraft skin into a 3D VTuber avatar that follows your face through a w
   - Hair, braid and tail physics: reads Figura's Swinging Physics script (`swingBody` / `swingOnHead`) from the avatar's `.lua` files so they swing like in-game, or uses the built-in "soft chain" that stays out of the body
 - **OBS:** stage mode hides the menus; green, transparent or image background, or a Browser Source with `?stage=1`. OBS keeps its own settings, so open your skin or avatar file once inside the source: right-click it → **Interact**, then press `Esc`
 - **Export:** Twitch-size emotes, full-body renders, 1920×1080 thumbnails
-- **Gestures** (Expressions tab): wave, clap, photo pose, wai, cheer and dance on hotkeys (`Shift+W` / `C` / `V` / `G` / `H` / `D`), no camera needed. Add your own Emotecraft `.json` files and give each a hotkey; they stay on your computer.
-- **Idle moves** (Expressions tab): stay still and silent for a while and the avatar stretches, looks around, rests a leg and so on, until you move or talk. Choose which, add your own gestures, set the time or switch it off.
-- **Items and outfits** (Items/outfits tab): headphones, glasses, cap, crown, mug and sword, or your own `.png` (becomes a pixel-thick block picture) and `.bbmodel`. Move, turn and size them, switch them by hotkey, and save whole outfits (skin, model, face, ears, tail and items) to change into by hotkey.
-- **Effects** (Effects tab): hearts, sparkles, confetti, a rain cloud, music notes, an exclamation mark, or your own picture or model, by hotkey or while an expression is on. Each can have a sound: one of six the app makes itself, or your own MP3 / WAV / OGG.
-- **Virtual camera** (Windows app, Scene/OBS tab): your avatar as a webcam in Discord, Zoom and other apps. OBS has to be installed (its camera driver is used) but not open.
-- **Remote control** (Windows app, Hotkeys tab): press expressions, gestures, effects, items, outfits and views from your phone (scan the QR code, same Wi-Fi) or a Stream Deck. Off until you switch it on; use it on your home network only.
-- **3D scene** (Scene/OBS tab): the avatar stands in a room or house you built in Blockbench (`.bbmodel`), with its real shadow. `Shift+B` switches it.
-- **Camera shots** (Scene/OBS tab): `Shift+1` / `2` / `3` glide to the face, half body or full body, `Shift+4` / `5` / `6` to views you saved, and `Shift+R` goes once around the avatar. The same key again goes back.
+- **Gestures** (Movement → Gestures): wave, clap, photo pose, wai, cheer and dance on hotkeys (`Shift+W` / `C` / `V` / `G` / `H` / `D`), no camera needed. Add your own Emotecraft `.json` files and give each a hotkey; they stay on your computer.
+- **Idle moves** (Movement → Gestures): stay still and silent for a while and the avatar stretches, looks around, rests a leg and so on, until you move or talk. Choose which, add your own gestures, set the time or switch it off.
+- **Items and outfits** (Character → Items/outfits): headphones, glasses, cap, crown, mug and sword, or your own `.png` (becomes a pixel-thick block picture) and `.bbmodel`. Move, turn and size them, switch them by hotkey, and save whole outfits (skin, model, face, ears, tail and items) to change into by hotkey.
+- **Effects** (Scene → Effects): hearts, sparkles, confetti, a rain cloud, music notes, an exclamation mark, or your own picture or model, by hotkey or while an expression is on. Each can have a sound: one of six the app makes itself, or your own MP3 / WAV / OGG.
+- **Virtual camera** (Windows app, Stream → OBS and calls): your avatar as a webcam in Discord, Zoom and other apps. OBS has to be installed (its camera driver is used) but not open.
+- **Remote control** (Windows app, Stream → Remote control): press expressions, gestures, effects, items, outfits and views from your phone (scan the QR code, same Wi-Fi) or a Stream Deck. Off until you switch it on; use it on your home network only.
+- **3D scene** (Scene → Background): the avatar stands in a room or house you built in Blockbench (`.bbmodel`), with its real shadow. `Shift+B` switches it.
+- **Camera shots** (Scene → Camera framing): `Shift+1` / `2` / `3` glide to the face, half body or full body, `Shift+4` / `5` / `6` to views you saved, and `Shift+R` goes once around the avatar. The same key again goes back.
 - **Hotkeys while gaming** (Windows app): hotkeys with Ctrl or Alt work even when a game has focus, and the game doesn't receive them; "Use gaming hotkeys" turns the whole set into Ctrl+Alt+… in one click
 - **Language:** English or Thai (TH / EN switch at the top of the side panel)
 
@@ -35,7 +37,7 @@ A Blockbench `.bbmodel` built to the CubeCast naming standard is recognised on l
 - **Required groups:** `Head`, `Body`, `RightArm`, `LeftArm`, `RightLeg`, `LeftLeg`; inside `Head`, `EyeRight` and `EyeLeft` (each with `EyeBack`, `Pupil`, `EyeClosed`) and `Mouth` (with `MouthClosed`, `MouthOpen`). Names ignore case, spaces, `_` and `-`.
 - **Follows your face:** with the camera on, `Pupil` slides over `EyeBack` to where you look (anything past `EyeBack`'s edge is cut off), brows move with yours, a real smile or surprised face shows by itself, and while you talk the mouth takes the shape of your vowel (`MouthA` / `I` / `U` / `E` / `O`). Set it up in the **Camera/mic** and **Expressions** tabs; press **Recenter** while looking at your screen with a relaxed face.
 - **Nicer eyes (optional):** put the upper lashes and eyelid in `EyeLash`, in front of `Pupil`, so the pupil slides *under* them. `EyeLashHalf` and `EyeLashSad` are the same for a half-closed and a sad eye: the pupil stays visible and keeps moving.
-- **Optional:** `EyeHalf`, `EyeHappy`, `EyeSad`, brows, more mouth shapes, `Blush`/`Tears`/`Sweat`/`Anger`, and `Item…` groups (hidden at start; tick them under **Items** in the 3D model tab). Put an item inside the bone it belongs to so it moves with it.
+- **Optional:** `EyeHalf`, `EyeHappy`, `EyeSad`, brows, more mouth shapes, `Blush`/`Tears`/`Sweat`/`Anger`, and `Item…` groups (hidden at start; tick them under **Items** on the 3D model page). Put an item inside the bone it belongs to so it moves with it.
 - **Limbs bend by themselves:** keep each arm and leg as one cube (plus its outer layer); there is no need to split them. Everything inside a limb, items included, bends with it. Optional `RightElbow`, `LeftElbow`, `RightKnee`, `LeftKnee` locators inside a limb move the bend point (default: the middle of the limb).
 - **Any texture size works** (64 up to 2048 and beyond).
 - **Head layers:** face parts sit just in front of the head (z −4.05), so the head's outer "hat" layer (inflated, its front at −4.5) must stay transparent over the face, or it will cover the eyes and mouth.
@@ -59,7 +61,7 @@ Then open <http://localhost:5173>. three.js and MediaPipe load from a CDN, so th
 
 ### Get started in 4 steps
 1. Choose your skin PNG (or drop it on the window)
-2. In the 📷 Camera/mic tab, press **Start camera**. Next time the app opens, the camera and the microphone come back on by themselves if they were on (a tick there switches that off)
+2. Under **Dress and set up → Movement → Camera/mic**, press **Start camera**, or click the camera button at the top left of the stage. Next time the app opens, the camera and the microphone come back on by themselves if they were on (a tick there switches that off)
 3. Look straight ahead and press **Recenter** (hotkey `C`)
 4. Enter stage mode (hotkey `F`) and capture the window in OBS
 

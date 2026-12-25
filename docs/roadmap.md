@@ -17,9 +17,9 @@ Sizes: S = small, M = medium, L = large.
 | Hotkeys while gaming | Ctrl/Alt combos claimed with `RegisterHotKey` in the Windows app; spec + plan in `docs/superpowers/` |
 | CubeCast model standard (.bbmodel) | Blockbench avatar with drawn face layers, limbs that bend with no seam, items; template `examples/cubecast-template.bbmodel`; guide in README; spec + plan in `docs/superpowers/` |
 | 1. Face follows the real face | Pupils, brows, automatic Smile / Surprised (Angry / Sad optional) on a CubeCast model; `checks/face_follow.js`. Gains not yet tuned on a real camera |
-| 2. Vowel mouth shapes | From the camera: `MouthA` / `I` / `U` / `E` / `O` while talking, switch + sensitivity in the Camera/mic tab; `checks/vowel_mouths.js`. Tuned on made-up scores, not yet on a real camera |
+| 2. Vowel mouth shapes | From the camera: `MouthA` / `I` / `U` / `E` / `O` while talking, switch + sensitivity under Movement → What follows you; `checks/vowel_mouths.js`. Tuned on made-up scores, not yet on a real camera |
 | 3. Performance mode | Smoothest / Balanced (default) / Light, or your own mix: frame cap, face and arm tracking rate, sharpness, swinging, tracking on the graphics card or the processor. Movement is now the same at every frame rate; `checks/performance.js`. On the built `.exe` (mid-range gaming PC, fake camera without a face): graphics card 20% → 6% → 3.5%. Not yet measured with a real face or next to a game |
-| 3.1 Body leans with you | Closer: a step in with a small bend; sideways: the body leans, the feet stay; the face keeps the direction of the real head. Switch + strength in the Camera/mic tab, Recenter also sets where you sit; `checks/body_lean.js`. Fixed with it: in Mirror mode the head turned and tilted the opposite way from the eyes and arms. The neck position is an estimate, not yet tried with a real person |
+| 3.1 Body leans with you | Closer: a step in with a small bend; sideways: the body leans, the feet stay; the face keeps the direction of the real head. Switch + strength under Movement → What follows you, Recenter also sets where you sit; `checks/body_lean.js`. Fixed with it: in Mirror mode the head turned and tilted the opposite way from the eyes and arms. The neck position is an estimate, not yet tried with a real person |
 | 3.2 Camera shots on hotkeys | Face / half body / full body, three shots of your own and one turn around the avatar. Glides around the avatar in a set time (0 = cut), the same key goes back, the mouse takes over; `checks/camera_shots.js` |
 | 4. Arms follow your hands | MediaPipe Pose, elbow bend, 15 / 30 per second, off by default; `checks/arms_follow.js`. Smoothing not yet tuned on a real camera |
 | 5. Gestures | Wave, clap, photo pose, wai, cheer and dance on hotkeys, without a camera, plus your own Emotecraft `.json` files; `checks/gestures.js`. No fingers or other added shapes, by design: hands stay plain blocks. Not supported: `.emotecraft` files, held items |
@@ -29,10 +29,14 @@ Sizes: S = small, M = medium, L = large.
 | 7. Effects with sound | Hearts, sparkles, confetti, rain cloud, music notes, exclamation mark, or your own `.png` / `.bbmodel`; six motions; by hotkey or with an expression. Six synthesized sounds or your own files, silent until chosen; `checks/effects.js` |
 | 8. Remote control | Windows app: a page with buttons for a phone on the same Wi-Fi (QR code), and an address per button for a Stream Deck. Off until switched on, behind a key; `desktop/test_remote.py`, `checks/remote_camera.js`. Not yet tried with a real phone or Stream Deck |
 | 9. Virtual camera | Windows app: the avatar as a webcam through the camera driver OBS installs, without OBS running; 720p or 1080p, 30 a second (about 23 while minimised); `desktop/test_virtualcam.py`. Read back with ffmpeg, not yet tried in Discord or Zoom |
+| 10. New interface | A live page with pictures of your own avatar and a settings page in five groups, bright and dark look, search, camera and microphone buttons on the stage; Recenter is remembered, a hotkey used twice is marked; `checks/interface.js` |
 
 ## Next, in order
 
-Nothing: every item of the plan is built. What is left is trying it all with a real camera, a real phone and a real game (below).
+1. **OBS connection** (obs-websocket): a scene change in OBS changes outfit, shot or expression, and the other way round.
+2. **Transparent picture for OBS** (Spout2 plugin): no green screen.
+
+Everything built so far still has to be tried with a real camera, a real phone and a real game (below).
 
 ## Later / only if the camera allows
 
@@ -47,5 +51,3 @@ Nothing: every item of the plan is built. What is left is trying it all with a r
 
 - Deferred minor findings from the two code reviews (first review: 5; global hotkeys: 4).
 - Build the full `.exe` and try global hotkeys in a real game (including one running as admin or with anti-cheat).
-- Warn when two actions get the same hotkey.
-- Remember the recentered pose between launches.
