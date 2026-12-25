@@ -37,9 +37,26 @@ Sizes: S = small, M = medium, L = large.
 
 1. **OBS connection** (obs-websocket): a scene change in OBS changes outfit, shot or expression, and the other way round.
 2. **Transparent picture for OBS** (Spout2 plugin): no green screen.
-3. **Donation reactions** (EasyDonate, Windows app, size M): on hold until asked for; the design so far is below.
+3. **Scenes from other files** (size M): `.glb` / `.gltf`, `.obj`, `.fbx`, and `.blend` through Blender; the design so far is below.
+4. **Donation reactions** (EasyDonate, Windows app, size M): on hold until asked for; the design so far is below.
 
 Everything built so far still has to be tried with a real camera, a real phone and a real game (below).
+
+### Scenes from other files: design so far
+
+The 3D scene takes more than `.bbmodel`. Position, turning, size, the avatar's shadow and cutting away what blocks the camera stay as
+they are.
+
+- **`.glb` / `.gltf`** first: what Blender exports itself and what three.js reads best. Then **`.obj`** (with `.mtl` and pictures) and
+  **`.fbx`**. Their readers are part of three.js; loaded only when such a file is opened, and bundled into the `.exe`.
+- **`.blend`**: a page can't read it. The Windows app has the user's own Blender convert it to `.glb` in the background, with scripts
+  inside the file switched off (`-Y`). Tried with Blender 5.2: a small file takes about 4 seconds; modifiers, plain colours and
+  pictures arrive. In the browser, or without Blender: say so and explain the export to `.glb`.
+- **What doesn't arrive:** materials made up by nodes (noise, gradients) come out white until baked into a picture; lights, cameras,
+  particles and smoke are left out. The app names the materials that lost their look.
+- **Size:** one metre is one block (16 units), as in Blender. A model far from that is offered a size that fits the avatar.
+- **Large files:** show how many triangles and how much memory for pictures, and warn before a scene slows the game down.
+- **Not in this step:** animated scenes, the same file types for characters and items, Minecraft worlds and schematics.
 
 ### Donation reactions: design so far
 
