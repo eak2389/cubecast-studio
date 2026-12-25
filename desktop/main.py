@@ -87,6 +87,9 @@ def main():
         return
     data_dir = os.path.join(os.environ.get('APPDATA', os.path.expanduser('~')), 'CubeCastStudio')
     os.makedirs(data_dir, exist_ok=True)
+    # a hotkey pressed in a game may play an effect's sound before the window was ever clicked
+    browser_args = os.environ.get('WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS', '')
+    os.environ['WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS'] = f'{browser_args} --autoplay-policy=no-user-gesture-required'.strip()
     webview.settings['ALLOW_DOWNLOADS'] = True  # "save .json", screenshots, emotes
     webview.settings['OPEN_DEVTOOLS_IN_DEBUG'] = False
     # hotkeys with Ctrl/Alt work while a game has focus: presses are passed on to the page

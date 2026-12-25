@@ -19,6 +19,9 @@ Turn a Minecraft skin into a 3D VTuber avatar that follows your face through a w
 - **Export:** Twitch-size emotes, full-body renders, 1920×1080 thumbnails
 - **Gestures** (Expressions tab): wave, clap, photo pose, wai, cheer and dance on hotkeys (`Shift+W` / `C` / `V` / `G` / `H` / `D`), no camera needed. Add your own Emotecraft `.json` files and give each a hotkey; they stay on your computer.
 - **Idle moves** (Expressions tab): stay still and silent for a while and the avatar stretches, looks around, rests a leg and so on, until you move or talk. Choose which, add your own gestures, set the time or switch it off.
+- **Items and outfits** (Items/outfits tab): headphones, glasses, cap, crown, mug and sword, or your own `.png` (becomes a pixel-thick block picture) and `.bbmodel`. Move, turn and size them, switch them by hotkey, and save whole outfits (skin, model, face, ears, tail and items) to change into by hotkey.
+- **Effects** (Effects tab): hearts, sparkles, confetti, a rain cloud, music notes, an exclamation mark, or your own picture or model, by hotkey or while an expression is on. Each can have a sound: one of six the app makes itself, or your own MP3 / WAV / OGG.
+- **3D scene** (Scene/OBS tab): the avatar stands in a room or house you built in Blockbench (`.bbmodel`), with its real shadow. `Shift+B` switches it.
 - **Camera shots** (Scene/OBS tab): `Shift+1` / `2` / `3` glide to the face, half body or full body, `Shift+4` / `5` / `6` to views you saved, and `Shift+R` goes once around the avatar. The same key again goes back.
 - **Hotkeys while gaming** (Windows app): hotkeys with Ctrl or Alt work even when a game has focus, and the game doesn't receive them; "Use gaming hotkeys" turns the whole set into Ctrl+Alt+… in one click
 - **Language:** English or Thai (TH / EN switch at the top of the side panel)

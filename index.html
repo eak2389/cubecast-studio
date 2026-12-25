@@ -163,6 +163,7 @@ body.stage-mode main{cursor:none}
     <button data-tab="expr"><span class="ic">😊</span>Expressions</button>
     <button data-tab="acc"><span class="ic">🦊</span>Ears/tail</button>
     <button data-tab="items"><span class="ic">🎩</span>Items/outfits</button>
+    <button data-tab="fx"><span class="ic">✨</span>Effects</button>
     <button data-tab="stage"><span class="ic">🎬</span>Scene/OBS</button>
     <button data-tab="keys"><span class="ic">⌨️</span>Hotkeys</button>
     <button data-tab="export"><span class="ic">💾</span>Save</button>
@@ -448,6 +449,33 @@ body.stage-mode main{cursor:none}
     </div>
   </section>
 
+  <!-- EFFECTS -->
+  <section class="tab" id="tab-fx">
+    <h3>Effects around the avatar</h3>
+    <div class="exlist" id="fxList"></div>
+    <div class="row"><button id="btnAddFx" style="flex:1">+ Add my own (.png / .bbmodel)…</button></div>
+    <input type="file" id="fxFiles" accept=".png,.bbmodel" multiple hidden>
+    <div class="card" id="fxEditor">
+      <div class="row"><label>Name</label><input type="text" id="fxName" maxlength="60" style="width:170px"></div>
+      <div class="row"><label>Shows with the expression</label><select id="fxExpr"></select></div>
+      <div class="row"><label>Motion</label><select id="fxMotion"><option value="rise">Floats up</option><option value="burst">Bursts out</option><option value="fall">Falls down</option><option value="circle">Circles the head</option><option value="stay">Stays above the head</option><option value="cloud">Rains from a cloud</option></select></div>
+      <div class="row"><label>How many</label><input type="range" id="fxCount" min="1" max="60" step="1"><output></output></div>
+      <div class="row"><label>Speed</label><input type="range" id="fxSpeed" min="0.3" max="3" step="0.1"><output></output></div>
+      <div class="row"><label>Size</label><input type="range" id="fxSize" min="0.3" max="3" step="0.1"><output></output></div>
+      <div class="row"><label>Time (seconds)</label><input type="range" id="fxTime" min="0.5" max="10" step="0.5"><output></output></div>
+      <div class="row"><label>Sound</label><select id="fxSound"><option value="">None</option><option value="pop">Pop</option><option value="chime">Chime</option><option value="rain">Rain</option><option value="party">Party</option><option value="tune">Little tune</option><option value="alert">Beep</option><option value="own">My own file…</option></select></div>
+      <div class="row"><span class="lbl hint" id="fxSoundName" style="margin:0"></span><button id="btnFxSound">Choose a sound file…</button></div>
+      <input type="file" id="fxSoundFile" accept=".mp3,.wav,.ogg,audio/*" hidden>
+      <div class="row"><label>Volume</label><input type="range" id="fxVol" min="0" max="1" step="0.05"><output></output></div>
+      <div class="row"><button id="btnFxReset" style="flex:1">Back to the start settings</button><button id="btnFxDel" class="danger" style="flex:1">Delete this effect</button></div>
+    </div>
+    <h3>Sound of all effects</h3>
+    <div class="row"><label>Volume</label><input type="range" id="fxVolume" min="0" max="1" step="0.05"><output></output></div>
+    <div class="row"><label><input type="checkbox" id="fxMute"> No sound at all</label></div>
+    <p class="hint">Use headphones: from loudspeakers the microphone hears these sounds too and moves the mouth. OBS records them with the desktop sound.</p>
+    <p class="hint">Only use pictures and sounds you made or may use on stream.</p>
+  </section>
+
   <!-- STAGE -->
   <section class="tab" id="tab-stage">
     <h3>Background</h3>
@@ -560,11 +588,11 @@ const params = new URLSearchParams(location.search);
 const LS_KEY = 'cubecast.v1';
 const DEFAULT_HOTKEYS = { hop: 'KeyH', bighop: 'KeyJ', tiltL: 'KeyQ', tiltR: 'KeyE', nod: 'KeyN', squash: 'KeyS',
   calibrate: 'KeyC', clearExpr: 'Digit0', toggleEars: 'Shift+KeyE', toggleTail: 'Shift+KeyT', stage: 'KeyF',
-  viewFace: 'Shift+Digit1', viewBust: 'Shift+Digit2', viewFull: 'Shift+Digit3', shot1: 'Shift+Digit4', shot2: 'Shift+Digit5', shot3: 'Shift+Digit6', turnAround: 'Shift+KeyR', toggleScene: 'Shift+KeyB',
+  viewFace: 'Shift+Digit1', viewBust: 'Shift+Digit2', viewFull: 'Shift+Digit3', shot1: 'Shift+Digit4', shot2: 'Shift+Digit5', shot3: 'Shift+Digit6', turnAround: 'Shift+KeyR', toggleScene: 'Shift+KeyB', toggleFxMute: 'Shift+KeyN',
   gWave: 'Shift+KeyW', gClap: 'Shift+KeyC', gPhoto: 'Shift+KeyV', gWai: 'Shift+KeyG', gCheer: 'Shift+KeyH', gDance: 'Shift+KeyD' };
 const ACTION_NAMES = { hop: 'Hop', bighop: 'Big hop', tiltL: 'Tilt left', tiltR: 'Tilt right', nod: 'Nod', squash: 'Squash',
   calibrate: 'Recenter camera', clearExpr: 'Clear expressions', toggleEars: 'Ears on/off', toggleTail: 'Tail on/off', stage: 'Stage mode',
-  viewFace: 'View: face', viewBust: 'View: half body', viewFull: 'View: full body', shot1: 'View: my shot 1', shot2: 'View: my shot 2', shot3: 'View: my shot 3', turnAround: 'Turn around the avatar once', toggleScene: '3D scene on/off',
+  viewFace: 'View: face', viewBust: 'View: half body', viewFull: 'View: full body', shot1: 'View: my shot 1', shot2: 'View: my shot 2', shot3: 'View: my shot 3', turnAround: 'Turn around the avatar once', toggleScene: '3D scene on/off', toggleFxMute: 'Effect sounds on/off',
   gWave: 'Gesture: wave', gClap: 'Gesture: clap', gPhoto: 'Gesture: photo pose', gWai: 'Gesture: wai', gCheer: 'Gesture: cheer', gDance: 'Gesture: dance' };
 // a saved set of hotkeys from before some actions existed: those get their default key, unless the user already uses it
 function fillHotkeys(saved, others) { // others: whatever else has a .key
@@ -587,6 +615,9 @@ const withFace = e => ({ ...EXPR_BASE, face: DEFAULT_EXPRS().find(d => d.id === 
 // Performance presets: drawn frames, face and arm tracking per second (0 = no limit) and the picture's sharpness
 const DEFAULT_ITEMS = () => [['headphones', 'Headphones', 'head'], ['glasses', 'Glasses', 'face'], ['cap', 'Cap', 'head'], ['crown', 'Crown', 'head'], ['mug', 'Mug', 'rHand'], ['sword', 'Sword', 'rHand']]
   .map(([id, name, slot]) => ({ id, name, key: '', on: false, slot, pos: [0, 0, 0], rot: [id === 'sword' ? -25 : 0, 0, 0], size: 1 }));
+// expr: the expression that shows it; time: seconds; sound: '' = silent
+const DEFAULT_EFFECTS = () => [['hearts', 'Hearts', 'Shift+KeyL', 'e4', 'rise', 12, 2], ['sparkles', 'Sparkles', 'Shift+KeyS', '', 'burst', 24, 1], ['confetti', 'Confetti', 'Shift+KeyP', '', 'fall', 50, 3], ['rain', 'Rain cloud', 'Shift+KeyU', 'e8', 'cloud', 45, 4], ['notes', 'Music notes', 'Shift+KeyM', '', 'circle', 6, 4], ['alert', 'Exclamation mark', 'Shift+KeyX', '', 'stay', 1, 1.5]]
+  .map(([id, name, key, expr, motion, count, time]) => ({ id, name, key, expr, motion, count, time, speed: 1, size: 1, sound: '', soundFile: null, vol: 1 }));
 const PERF = {
   smooth: { fpsCap: 0, faceRate: 0, armsRate: 30, renderScale: 1 },
   balanced: { fpsCap: 60, faceRate: 20, armsRate: 15, renderScale: 1 },
@@ -604,7 +635,7 @@ const DEFAULTS = {
   ears: 'none', tail: 'none', accMatchHair: false, accColor: '#e0823d', accInner: '#f7d4c2', accTip: '#ffffff',
   earSize: 1, earSpread: 1, tailLen: 1, physics: 1,
   bgMode: 'transparent', bgColor: '#00b140', bgImage: null, light: 'studio', lightStrength: 1, lightAngle: 35, shadow: true,
-  view: null, shots: [null, null, null], glideTime: .8, gestures: [], items: DEFAULT_ITEMS(), outfits: [], effects: [], ccKeys: [], scene: { on: true, pos: [0, 0, 0], turn: 0, size: 1, cut: true }, idleOn: true, idleAfter: 15, idleOff: [], hotkeys: { ...DEFAULT_HOTKEYS }, expressions: DEFAULT_EXPRS(), lang: null,
+  view: null, shots: [null, null, null], glideTime: .8, gestures: [], items: DEFAULT_ITEMS(), outfits: [], effects: DEFAULT_EFFECTS(), fxVolume: .6, fxMute: false, ccKeys: [], scene: { on: true, pos: [0, 0, 0], turn: 0, size: 1, cut: true }, idleOn: true, idleAfter: 15, idleOff: [], hotkeys: { ...DEFAULT_HOTKEYS }, expressions: DEFAULT_EXPRS(), lang: null,
 };
 function loadState() {
   try { return readSettings(JSON.parse(localStorage.getItem(LS_KEY) || '{}')); } catch { return structuredClone(DEFAULTS); }
@@ -614,6 +645,7 @@ function readSettings(s) {
   if (s.fpsCap === undefined) Object.assign(st, PERF.balanced); // saved before performance mode: its arm rate alone would look like the user's own mix
   if (s.leanOn === undefined) st.invertYaw = false; // saved while the head still turned the wrong way in mirror mode: the tick was there to repair that
   st.expressions = (s.expressions || DEFAULT_EXPRS()).map(withFace);
+  if (!s.effects) { const used = new Set([...Object.values(s.hotkeys || {}), ...[...st.expressions, ...st.gestures, ...st.items, ...st.outfits].map(x => x.key)]); for (const e of st.effects) if (used.has(e.key)) e.key = ''; } // from before effects existed
   st.scene = { ...structuredClone(DEFAULTS.scene), ...s.scene };
   st.hotkeys = fillHotkeys(s.hotkeys || {}, [...st.expressions, ...st.gestures, ...st.items, ...st.outfits, ...st.effects, ...st.ccKeys]);
   if (s.figuraMode === undefined && s.useFigura !== undefined) st.figuraMode = s.useFigura ? 'replace' : 'off';
@@ -798,6 +830,47 @@ const TH = {
   "Cut away what blocks the camera": "ตัดส่วนที่บังกล้องออก",
   "Remove the scene": "เอาฉากออก",
   "Same scale as the avatar: 16 units are one block, the avatar is about two blocks tall. The middle of the model goes under its feet. Stays on this computer.": "ใช้สเกลเดียวกับตัวละคร: 16 หน่วยเท่ากับ 1 บล็อก ตัวละครสูงราว 2 บล็อก จุดกลางของโมเดลจะอยู่ใต้เท้า เก็บไว้ในเครื่องนี้เท่านั้น",
+  "Effects": "เอฟเฟกต์",
+  "Effects around the avatar": "เอฟเฟกต์รอบตัวละคร",
+  "Hearts": "หัวใจ",
+  "Sparkles": "ประกายดาว",
+  "Confetti": "กระดาษสี",
+  "Rain cloud": "เมฆฝน",
+  "Music notes": "ตัวโน้ต",
+  "Exclamation mark": "เครื่องหมายตกใจ",
+  "Shows with the expression": "ขึ้นพร้อมอารมณ์",
+  "No expression": "ไม่ผูกกับอารมณ์",
+  "Motion": "การเคลื่อนที่",
+  "Floats up": "ลอยขึ้น",
+  "Bursts out": "กระจายออก",
+  "Falls down": "ร่วงลงมา",
+  "Circles the head": "วนรอบหัว",
+  "Stays above the head": "ลอยเหนือหัว",
+  "Rains from a cloud": "ตกจากก้อนเมฆ",
+  "How many": "จำนวน",
+  "Speed": "ความเร็ว",
+  "Time (seconds)": "นานเท่าไร (วินาที)",
+  "Sound": "เสียง",
+  "Pop": "ป๊อป",
+  "Chime": "กรุ๊งกริ๊ง",
+  "Rain": "ฝนตก",
+  "Party": "ปาร์ตี้",
+  "Little tune": "ทำนองสั้น ๆ",
+  "Beep": "ปี๊บ",
+  "My own file…": "ไฟล์ของฉันเอง…",
+  "Choose a sound file…": "เลือกไฟล์เสียง…",
+  "Volume": "ความดัง",
+  "Back to the start settings": "กลับค่าเริ่มต้น",
+  "Delete this effect": "ลบเอฟเฟกต์นี้",
+  "Sound of all effects": "เสียงของเอฟเฟกต์ทั้งหมด",
+  "No sound at all": "ปิดเสียงทั้งหมด",
+  "Play": "เล่น",
+  "Use headphones: from loudspeakers the microphone hears these sounds too and moves the mouth. OBS records them with the desktop sound.": "แนะนำให้ใส่หูฟัง ถ้าเปิดออกลำโพง ไมค์จะได้ยินเสียงพวกนี้ด้วยแล้วปากจะขยับ ส่วน OBS จะอัดเสียงนี้รวมกับเสียงเดสก์ท็อป",
+  "Only use pictures and sounds you made or may use on stream.": "ใช้เฉพาะรูปและเสียงที่คุณทำเองหรือมีสิทธิ์ใช้บนสตรีม",
+  "That sound file is too large (5 MB at most)": "ไฟล์เสียงใหญ่เกินไป (ไม่เกิน 5 MB)",
+  "Effect sounds on/off": "เปิด/ปิดเสียงเอฟเฟกต์",
+  "Effect sounds off": "ปิดเสียงเอฟเฟกต์แล้ว",
+  "Effect sounds on": "เปิดเสียงเอฟเฟกต์แล้ว",
   "Camera framing": "มุมกล้อง",
   "My shot 1": "มุมของฉัน 1",
   "My shot 2": "มุมของฉัน 2",
@@ -2032,6 +2105,7 @@ function doAction(a, power = 1) {
     case 'toggleTail': showAcc('tail', accHidden.tail); break;
     case 'viewFace': case 'viewBust': case 'viewFull': case 'shot1': case 'shot2': case 'shot3': goShot(a, true); break;
     case 'turnAround': turnAround(); break;
+    case 'toggleFxMute': state.fxMute = !state.fxMute; save(); $('#fxMute').checked = state.fxMute; toast(t(state.fxMute ? 'Effect sounds off' : 'Effect sounds on')); break;
     case 'toggleScene': state.scene.on = !state.scene.on; save(); poseStage(); refreshStageUI(); break;
     case 'gWave': case 'gClap': case 'gPhoto': case 'gWai': case 'gCheer': case 'gDance': playGesture(a); break;
     case 'stage': setStageMode(!document.body.classList.contains('stage-mode')); break;
@@ -2450,7 +2524,7 @@ function frame(now) {
     renderFace(F.eyeA >= .5 ? 1 : 0, F.eyeB >= .5 ? 1 : 0, mouthState, appEffects(F.fx));
     driveFigura(A, F, mouthState, dt); moveHandAnchors(A);
   }
-  moveView(now, dt); moveCut(camera);
+  moveView(now, dt); moveCut(camera); stepEffects(now);
   renderer.render(scene, camera);
   if (++uiTick % 6 === 0) updateStatusUI();
   fpsFrames++; if (now - fpsSince >= 1000) { $('#perfFps').textContent = Math.round(fpsFrames * 1000 / (now - fpsSince)) + ' fps'; fpsFrames = 0; fpsSince = now; }
@@ -3549,7 +3623,7 @@ function readAvatarData(data) {
   return dropWideMouth(next);
 }
 // The user's own lists in an avatar file: whatever isn't as expected falls back to the default or is left out.
-const OWN_LISTS = ['items', 'outfits', 'ccKeys'];
+const OWN_LISTS = ['items', 'outfits', 'effects', 'ccKeys'];
 const plain = v => !!v && typeof v === 'object' && !Array.isArray(v), str = (v, d = '') => typeof v === 'string' ? v.slice(0, 200) : d, num = (v, d, lo = -1e3, hi = 1e3) => Number.isFinite(v) ? clamp(v, lo, hi) : d;
 const cleanKey = v => typeof v === 'string' && /^[\w+]*$/.test(v) ? v : '', ownId = v => typeof v === 'string' && /^u\w{1,40}$/.test(v), three = v => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite) ? v.slice() : [0, 0, 0];
 const CLEAN = {
@@ -3559,6 +3633,10 @@ const CLEAN = {
   },
   outfits: list => list.filter(o => plain(o) && ownId(o.id) && typeof o.name === 'string' && plain(o.set)).map(o => ({ id: o.id, name: str(o.name), key: cleanKey(o.key), items: Array.isArray(o.items) ? o.items.filter(x => typeof x === 'string') : [],
     set: { ...Object.fromEntries(OUTFIT_KEYS.map(k => [k, o.set[k] === null || typeof o.set[k] === typeof (DEFAULTS[k] ?? '') || k === 'faceMap' && Array.isArray(o.set[k]) ? o.set[k] : structuredClone(DEFAULTS[k])])), ...(typeof o.set.figuraModeBeforeCC === 'string' ? { figuraModeBeforeCC: o.set.figuraModeBeforeCC } : {}) } })),
+  effects: list => {
+    const got = list.filter(e => plain(e) && (FX_MADE[e.id] || ownId(e.id))).map(e => { const d = FX_MADE[e.id] || FX_MADE.hearts; return { id: e.id, name: str(e.name, FX_MADE[e.id]?.name || 'Effect'), key: cleanKey(e.key), expr: str(e.expr), motion: FX_MOTIONS.includes(e.motion) ? e.motion : d.motion, count: Math.round(num(e.count, d.count, 1, 60)), time: num(e.time, d.time, .5, 10), speed: num(e.speed, 1, .3, 3), size: num(e.size, 1, .3, 3), sound: SOUNDS.includes(e.sound) || e.sound === 'own' && ownId(e.soundFile) ? e.sound : '', soundFile: ownId(e.soundFile) ? e.soundFile : null, vol: num(e.vol, 1, 0, 1) }; });
+    return [...DEFAULT_EFFECTS().map(d => got.find(e => e.id === d.id) || d), ...got.filter(e => ownId(e.id))];
+  },
   ccKeys: list => list.filter(k => plain(k) && typeof k.name === 'string').map(k => ({ name: str(k.name), key: cleanKey(k.key) })),
 };
 function cleanAssets(all) {
@@ -3801,7 +3879,7 @@ async function storeAsset(id, a) {
   assets[id] = a;
   try { await idb.set('asset:' + id, a); await idb.set('assetIds', Object.keys(assets)); } catch { toast(t('Couldn\'t store that file: you\'ll need to add it again next time')); }
 }
-async function dropAsset(id) { if (!assets[id]) return; delete assets[id]; looks.delete(id); try { await idb.del('asset:' + id); await idb.set('assetIds', Object.keys(assets)); } catch {} }
+async function dropAsset(id) { if (!assets[id]) return; delete assets[id]; looks.delete(id); looks.delete('fx:' + id); soundBuffers.delete(id); try { await idb.del('asset:' + id); await idb.set('assetIds', Object.keys(assets)); } catch {} }
 async function loadAssets() {
   for (const id of await idb.get('assetIds') || []) { const a = await idb.get('asset:' + id); if (a) assets[id] = a; }
   const used = new Set(assetIds()); for (const id of Object.keys(assets)) if (!used.has(id)) await dropAsset(id);
@@ -4100,11 +4178,159 @@ fileList('#sceneFiles', async fs => {
   const pngs = await Promise.all(fs.filter(x => /\.png$/i.test(x.name)).map(async x => ({ name: x.name, dataURL: await fileToDataURL(x) })));
   await setStage([{ name: f.name, data: await f.text(), pngs }], true);
 });
-/* @effects */
-const fxRoot = null;
-function playEffect() {}
-function renderEffects() {}
-/* @end */
+/* ============================ EFFECTS ============================ */
+// Small blocky things around the avatar, by hotkey or while an expression is on. Where each one is follows from its age
+// alone, so it looks the same at every frame rate.
+const fxRoot = new THREE.Group(); scene.add(fxRoot);
+const FX_LOOKS = { // pixel pictures; a letter is a colour
+  hearts: [['.mm.mm.', 'mhhmmmm', 'mhmmmmd', 'mmmmmdd', '.mmmdd.', '..mdd..', '...d...'], { h: '#ffc2cf', m: '#f04a6e', d: '#b52a50' }],
+  sparkles: [['...h...', '...m...', '..mhm..', 'hmhhhmh', '..mhm..', '...m...', '...h...'], { h: '#fffbe0', m: '#ffd34d' }],
+  notes: [['..mmmmm', '..mhhhm', '..m...m', '..m...m', '.dm..dm', 'ddm.ddm', 'dd..dd.'], { h: '#a9b8ff', m: '#6f7df0', d: '#4550b8' }],
+  alert: [['mmm', 'mhm', 'mhm', 'mhm', '.m.', '...', 'mhm', 'mmd'], { h: '#ffe08a', m: '#ff9a2e', d: '#d96a12' }],
+  rain: [['.h.', 'hmm', 'mmd', '.d.'], { h: '#c8ecff', m: '#5fb4f0', d: '#3580c8' }],
+};
+const FX_CLOUD = [[-5, 0, -2.5, 10, 2.5, 5, '#8d95a8'], [-6.5, .8, -1.8, 13, 2, 3.8, '#a2aabb'], [-3.5, 2.5, -2, 4, 1.8, 4, '#b4bbc9'], [0, 2.5, -1.6, 4, 1, 3.4, '#a9b1c1']];
+const CONFETTI = ['#f25f7a', '#ffc845', '#4fc3f7', '#7bd66b', '#b286f0', '#ff9a4d'];
+const FX_MOTIONS = ['rise', 'burst', 'fall', 'circle', 'stay', 'cloud'], FX_MADE = Object.fromEntries(DEFAULT_EFFECTS().map(e => [e.id, e])), FX_SIZE = 3.2;
+const fxName = e => FX_MADE[e.id] && e.name === FX_MADE[e.id].name ? t(e.name) : e.name;
+// -> [{ geometry, material }], about FX_SIZE units big; model: turns by itself instead of facing the camera
+async function fxLook(id) {
+  if (id === 'confetti') return { parts: [{ geometry: blockGeometry([[-.55, -.4, -.12, 1.1, .8, .24, '#ffffff']]), material: BLOCK_MAT }], paper: true };
+  if (FX_LOOKS[id]) { const [rows, pal] = FX_LOOKS[id], rgb = Object.fromEntries(Object.entries(pal).map(([k, v]) => [k, [1, 3, 5].map(i => parseInt(v.slice(i, i + 2), 16))])); return { parts: [{ geometry: pictureGeometry(rows[0].length, rows.length, (x, y) => rgb[rows[y]?.[x]] || null, id === 'rain' ? 2 : id === 'alert' ? 5.5 : FX_SIZE), material: BLOCK_MAT }] }; }
+  const a = assets[id];
+  if (a.type === 'png') {
+    const img = await loadImage(a.data);
+    if (Math.max(img.width, img.height) <= 32) { const { w, h, px } = await picturePixels(a.data); return { parts: [{ geometry: pictureGeometry(w, h, px, FX_SIZE), material: BLOCK_MAT }] }; }
+    const map = new THREE.Texture(img); map.needsUpdate = true; map.colorSpace = THREE.SRGBColorSpace; map.magFilter = THREE.NearestFilter; const k = FX_SIZE / Math.max(img.width, img.height); // many pixels: a flat picture
+    return { parts: [{ geometry: new THREE.PlaneGeometry(img.width * k, img.height * k), material: new THREE.MeshLambertMaterial({ map, alphaTest: .4, side: THREE.DoubleSide }) }] };
+  }
+  const { object } = await modelObject(a.data, a.pngs), b = boundsOf(object), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()), k = FX_SIZE / Math.max(s.x, s.y, s.z, .01);
+  return { model: true, parts: object.children.map(m => ({ geometry: m.geometry.translate(-c.x, -c.y, -c.z).scale(k, k, k), material: m.material })) };
+}
+let cloudLook = null;
+const fxRuns = []; // { id, e, seed, since, until, held, meshes, look }
+const FX_MAX = 8, FX_LIFE = { rise: 2.2, burst: 1.6, fall: 3.2, cloud: 1.1, circle: 0, stay: 0 }; // seconds one of them lives at speed 1; 0 = as long as the effect
+const fxLife = e => FX_LIFE[e.motion] / e.speed;
+function playEffect(id, { held = false, seed = Math.random() * 1000 } = {}) {
+  const e = state.effects.find(x => x.id === id); if (!e) return null;
+  if (!FX_MADE[id] && !assets[id]) { missingFile(e.name); return null; }
+  const now = performance.now(), steady = !FX_LIFE[e.motion] || e.motion === 'cloud', same = steady && fxRuns.find(r => r.id === id && r.until > now);
+  playSound(e);
+  if (same) { if (!held) { if (!same.held) same.until = now + e.time * 1000; return same; } endRun(same); } // still there: it just stays longer
+  while (fxRuns.length >= FX_MAX) endRun(fxRuns[0]);
+  const r = { id, e: { ...e }, seed, since: now, until: held ? Infinity : now + e.time * 1000, held, meshes: [], cloud: null, look: null }; fxRuns.push(r);
+  if (!looks.has('fx:' + id)) looks.set('fx:' + id, fxLook(id));
+  looks.get('fx:' + id).then(look => {
+    if (!fxRuns.includes(r)) return; r.look = look;
+    r.meshes = look.parts.map(p => { const m = new THREE.InstancedMesh(p.geometry, p.material, r.e.count); m.frustumCulled = false; if (look.paper) for (let i = 0; i < r.e.count; i++) m.setColorAt(i, _fc.set(CONFETTI[i % CONFETTI.length])); m.instanceMatrix.array.fill(0); fxRoot.add(m); return m; });
+    if (r.e.motion === 'cloud') { r.cloud = new THREE.Mesh(cloudLook ||= blockGeometry(FX_CLOUD), BLOCK_MAT); r.cloud.scale.setScalar(0); fxRoot.add(r.cloud); }
+  }).catch(err => { console.warn('effect not shown', e.name, err); endRun(r); });
+  return r;
+}
+function endRun(r) { const i = fxRuns.indexOf(r); if (i >= 0) fxRuns.splice(i, 1); for (const m of r.meshes) { m.removeFromParent(); m.dispose(); } r.cloud?.removeFromParent(); }
+function stopEffects() { for (const r of [...fxRuns]) endRun(r); tied.clear(); }
+const _fc = new THREE.Color(), _fp = new THREE.Vector3(), _fh = new THREE.Vector3(), _fq = new THREE.Quaternion(), _fe = new THREE.Euler(), _fs = new THREE.Vector3(), _fm = new THREE.Matrix4(), _fz = new THREE.Vector3(0, 0, 1);
+// Where number i is, `age` seconds after the start: sets _fp and returns its size (0 = not there). left: seconds until the effect ends.
+function fxPlace(r, i, age, left) {
+  const { e, seed } = r, life = fxLife(e), h = avatar.head.getWorldPosition(_fh), n = e.count;
+  if (!life) { // there from beginning to end
+    const grow = Math.min(1, age / .18), size = (grow < 1 ? grow * (1.25 - .25 * grow) : 1) * clamp((left + .3) / .3);
+    if (e.motion === 'circle') { const a = i / n * 2 * Math.PI + age * 1.8 * e.speed; _fp.set(h.x + Math.sin(a) * 9.5, h.y + 5 + Math.sin(age * 2.2 + i * 2) * 1.2, h.z + Math.cos(a) * 9.5); }
+    else _fp.set(h.x + (i - (n - 1) / 2) * 3.8 * e.size, h.y + 11.5 + 1.6 * e.size + Math.sin(age * 2.4 * e.speed + i * .7) * .6, h.z);
+    return size;
+  }
+  const wait = e.motion === 'burst' ? 0 : i / n * life, turn = Math.floor((age - wait) / life), born = wait + turn * life;
+  if (turn < 0 || e.motion === 'burst' && turn > 0 || born > age + left) return 0; // not born yet, or after the end
+  const f = (age - born) / life, a = cellNoise(seed, i, turn), b = cellNoise(i, seed, turn + 9), c = cellNoise(turn, i + 3, seed);
+  if (e.motion === 'rise') _fp.set(((i + turn) % 2 ? 1 : -1) * (5.5 + a * 8) + Math.sin(f * 6 + a * 9) * 1.2, 10 + b * 12 + f * 15, -2 + c * 8);
+  else if (e.motion === 'burst') { const s = f * 1.6, dir = a * 2 * Math.PI, v = 9 + c * 12; _fp.set(h.x + Math.sin(dir) * (4 + v * s), h.y + 6 + (10 + b * 22) * s - 16 * s * s, h.z + 3 + Math.cos(dir) * (2 + v * .5 * s)); }
+  else if (e.motion === 'fall') _fp.set((a - .5) * 38 + Math.sin(f * 9 + b * 6) * 1.5, 50 * (1 - f), -9 + c * 19);
+  else { const x = (a - .5) * 15, z = (c - .5) * 15, y = 13 - f * 38; if (h.y + y < 0 || y < 8.6 && Math.abs(x) < 4.8 && Math.abs(z) < 4.8) return 0; _fp.set(h.x + x, h.y + y, h.z + z); } // rain stops on the head or the floor
+  return Math.min(1, f / .1) * (e.motion === 'cloud' ? 1 : Math.min(1, (1 - f) / .25));
+}
+const tied = new Map(); // effect id -> run, while its expression is on
+function stepEffects(now) {
+  if (!avatar) return;
+  for (const e of state.effects) {
+    const on = !!e.expr && activeEx.has(e.expr), r = tied.get(e.id);
+    if (on && !tied.has(e.id)) tied.set(e.id, playEffect(e.id, { held: true }));
+    else if (!on && tied.has(e.id)) { tied.delete(e.id); if (r) { r.until = now; r.held = false; } }
+  }
+  for (const r of [...fxRuns]) {
+    const { e } = r, age = (now - r.since) / 1000, left = (r.until - now) / 1000;
+    if (left < -Math.max(.3, fxLife(e)) || e.motion === 'burst' && age > fxLife(e) && !r.held) { endRun(r); continue; }
+    if (!r.look) continue;
+    for (let i = 0; i < e.count; i++) {
+      const s = fxPlace(r, i, age, left) * e.size;
+      if (r.look.paper) _fq.setFromEuler(_fe.set(age * 3 + i, age * 2 + i * 2, i)); else if (r.look.model) _fq.setFromEuler(_fe.set(0, age * 1.6 + i, 0));
+      else { _fq.copy(camera.quaternion); if (e.motion !== 'cloud') _fq.multiply(_q2.setFromAxisAngle(_fz, Math.sin(age * 2 + i * 1.7) * .22)); }
+      _fm.compose(_fp, _fq, _fs.setScalar(s)); for (const m of r.meshes) m.setMatrixAt(i, _fm);
+    }
+    for (const m of r.meshes) m.instanceMatrix.needsUpdate = true;
+    if (r.cloud) { const h = avatar.head.getWorldPosition(_fh); r.cloud.position.set(h.x, h.y + 13.5 + Math.sin(age * 1.5) * .4, h.z); r.cloud.scale.setScalar(Math.max(1e-4, Math.min(1, age / .25) * clamp((left + .3) / .3))); }
+  }
+}
+const _q2 = new THREE.Quaternion();
+
+/* ---------- sound ---------- */
+const SOUNDS = ['pop', 'chime', 'rain', 'party', 'tune', 'alert'], SOUND_MAX = 15; // seconds of a file of the user's own
+const soundLog = []; // the last ones started: { name, vol }
+let actx = null; const soundBuffers = new Map(), soundsOn = new Map();
+const audio = () => { actx ||= new AudioContext(); if (actx.state === 'suspended') actx.resume().catch(() => {}); return actx; };
+// all made here from plain waves and noise
+function synth(name, ctx, dest, at = ctx.currentTime) {
+  const tone = (type, from, to, t0, len, vol) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(from, at + t0); o.frequency.exponentialRampToValueAtTime(to, at + t0 + len); g.gain.setValueAtTime(0, at + t0); g.gain.linearRampToValueAtTime(vol, at + t0 + .008); g.gain.exponentialRampToValueAtTime(.0008, at + t0 + len); o.connect(g).connect(dest); o.start(at + t0); o.stop(at + t0 + len + .02); };
+  const noise = (kind, from, to, t0, len, vol, rise) => { const n = Math.ceil(ctx.sampleRate * len), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = buf; f.type = kind; f.Q.value = .8; f.frequency.setValueAtTime(from, at + t0); f.frequency.exponentialRampToValueAtTime(to, at + t0 + len); g.gain.setValueAtTime(.0008, at + t0); g.gain.exponentialRampToValueAtTime(vol, at + t0 + rise); g.gain.exponentialRampToValueAtTime(.0008, at + t0 + len); s.connect(f).connect(g).connect(dest); s.start(at + t0); };
+  if (name === 'pop') { tone('sine', 320, 980, 0, .1, .5); tone('sine', 620, 1500, .09, .09, .3); }
+  else if (name === 'chime') [1319, 1760, 2217, 2637].forEach((f, i) => tone('sine', f, f * .995, i * .07, .7, .22));
+  else if (name === 'rain') { noise('bandpass', 2600, 1900, 0, 2, .32, .3); for (let i = 0; i < 9; i++) tone('sine', 1300 + i * 137 % 700, 700, .2 + i * .17, .05, .1); }
+  else if (name === 'party') { noise('bandpass', 900, 5200, 0, .22, .6, .02); [523, 659, 784, 1047].forEach((f, i) => tone('square', f, f, .1 + i * .07, .22, .1)); noise('highpass', 5000, 8000, .25, .7, .12, .05); }
+  else if (name === 'tune') [523, 659, 784, 659, 1047].forEach((f, i) => tone('triangle', f, f, i * .13, .24, .32));
+  else if (name === 'alert') { tone('square', 880, 880, 0, .09, .16); tone('square', 1320, 1320, .11, .22, .16); }
+}
+async function playSound(e) {
+  const vol = state.fxVolume * e.vol; if (!e.sound || state.fxMute || vol <= 0) return;
+  const file = e.sound === 'own' ? assets[e.soundFile] : null; if (e.sound === 'own' && !file) return;
+  soundLog.push({ name: file ? file.name : e.sound, vol }); if (soundLog.length > 200) soundLog.shift();
+  try {
+    const ctx = audio(), g = ctx.createGain(); g.gain.value = vol; g.connect(ctx.destination); soundsOn.get(e.id)?.disconnect(); soundsOn.set(e.id, g); // the same effect again cuts off its last sound
+    if (!file) { synth(e.sound, ctx, g); return; }
+    if (!soundBuffers.has(e.soundFile)) soundBuffers.set(e.soundFile, readSound(file.data));
+    const s = ctx.createBufferSource(); s.buffer = await soundBuffers.get(e.soundFile); s.connect(g); s.start(0, 0, SOUND_MAX);
+  } catch (err) { console.warn('sound not played', err); }
+}
+const readSound = async dataURL => audio().decodeAudioData(await (await fetch(dataURL)).arrayBuffer());
+
+/* ---------- the panel ---------- */
+let selFx = 'hearts';
+const curFx = () => state.effects.find(e => e.id === selFx);
+const FX_SLIDERS = [['fxCount', 'count', 0], ['fxSpeed', 'speed', 2], ['fxSize', 'size', 2], ['fxTime', 'time', 1], ['fxVol', 'vol', 2]];
+function renderEffects() {
+  if (!curFx()) selFx = state.effects[0]?.id;
+  $('#fxList').innerHTML = state.effects.map((e, n) => `<div class="exitem"><button class="name${e.id === selFx ? ' on' : ''}" data-fxsel="${esc(e.id)}">${esc(fxName(e))}</button>${keyButton('effects', n, e.key)}<button data-fxplay="${esc(e.id)}" title="${esc(t('Play'))}">▶</button></div>`).join('');
+  wireKeys($('#fxList')); $$('[data-fxsel]').forEach(b => b.onclick = () => { selFx = b.dataset.fxsel; renderEffects(); }); $$('[data-fxplay]').forEach(b => b.onclick = () => playEffect(b.dataset.fxplay));
+  const e = curFx(); if (!e) return;
+  $('#fxName').value = fxName(e); $('#fxMotion').value = e.motion; $('#fxSound').value = e.sound; $('#fxSoundName').textContent = e.sound === 'own' ? assets[e.soundFile]?.name || '' : '';
+  $('#fxExpr').innerHTML = `<option value="">${t('No expression')}</option>` + state.expressions.map(x => `<option value="${esc(x.id)}">${esc(exName(x))}</option>`).join(''); $('#fxExpr').value = state.expressions.some(x => x.id === e.expr) ? e.expr : '';
+  for (const [id, k, d] of FX_SLIDERS) { const el = $('#' + id); el.value = e[k]; el.nextElementSibling.textContent = e[k].toFixed(d); }
+  $('#btnFxDel').style.display = FX_MADE[e.id] ? 'none' : ''; $('#btnFxReset').style.display = FX_MADE[e.id] ? '' : 'none';
+}
+for (const [id, k, d] of FX_SLIDERS) $('#' + id).oninput = ev => { const e = curFx(); if (!e) return; e[k] = +ev.target.value; ev.target.nextElementSibling.textContent = e[k].toFixed(d); save(); };
+$('#fxName').onchange = ev => { const e = curFx(), v = ev.target.value.trim(); if (e && v && v !== fxName(e)) e.name = v.slice(0, 60); save(); renderEffects(); };
+$('#fxMotion').onchange = ev => { const e = curFx(); if (e) e.motion = ev.target.value; save(); }; $('#fxExpr').onchange = ev => { const e = curFx(); if (e) e.expr = ev.target.value; save(); };
+$('#fxSound').onchange = ev => { const e = curFx(); if (!e) return; if (ev.target.value === 'own' && !assets[e.soundFile]) { ev.target.value = e.sound; $('#fxSoundFile').click(); return; } e.sound = ev.target.value; save(); renderEffects(); if (e.sound) playSound(e); };
+$('#btnFxSound').onclick = () => $('#fxSoundFile').click();
+fileList('#fxSoundFile', async ([f]) => {
+  const e = curFx(); if (!e) return;
+  if (f.size > 5e6) { toast(t('That sound file is too large (5 MB at most)')); return; }
+  const data = await fileToDataURL(f); try { await readSound(data); } catch { toast(t('Couldn\'t read {0}', f.name), 5000); return; }
+  const id = newId(), old = e.soundFile; await storeAsset(id, { type: 'sound', data, name: f.name }); Object.assign(e, { sound: 'own', soundFile: id }); if (old) await dropAsset(old); save(); renderEffects(); playSound(e);
+});
+$('#btnFxReset').onclick = () => { const e = curFx(), d = FX_MADE[e?.id]; if (!d) return; const { id, name, key, ...rest } = structuredClone(d); const old = e.soundFile; Object.assign(e, rest); if (old) dropAsset(old); save(); renderEffects(); };
+$('#btnFxDel').onclick = async () => { const e = curFx(); if (!e || FX_MADE[e.id]) return; fxRuns.filter(r => r.id === e.id).forEach(endRun); tied.delete(e.id); state.effects = state.effects.filter(x => x !== e); looks.delete('fx:' + e.id); save(); renderEffects(); syncGlobalHotkeys(); await dropAsset(e.id); if (e.soundFile) await dropAsset(e.soundFile); };
+$('#btnAddFx').onclick = () => $('#fxFiles').click();
+fileList('#fxFiles', async fs => { await addOwnLooks(fs, (id, name) => { state.effects = [...state.effects, { ...structuredClone(FX_MADE.hearts), id, name, key: '', expr: '' }]; selFx = id; }); save(); renderEffects(); });
+bind('fxVolume', 'fxVolume'); bind('fxMute', 'fxMute');
 
 /* ============================ BOOT ============================ */
 // skins and background live in IndexedDB; settings saved before that still carry them in localStorage
@@ -4124,7 +4350,7 @@ try { const ff = await idb.get('figura'); if (ff?.length) await setFigura(ff, fa
 if (params.has('stage')) { setStageMode(true); if (state.trackMode === 'camera') startCamera(); }
 requestAnimationFrame(frame);
 connectDesktop();
-window.__cubecast = { state, doAction, playGesture, setBend, triggerExpr, composeFace, applyCubeCastFace, appEffects, globalKey, syncGlobalHotkeys, get avatar() { return avatar; }, get figura() { return figura; }, _dbg: { get vowel() { return vowelMem.vowel; }, collisionBoxes, boxDepth, THREE, DEFAULTS, TH, readAvatarData, readSettings, makePacer, renderer, camera, controls, readEmote, emoteAt, avatarData, idleGap, pickIdle, snapshot, stageSet: () => stageSet, storedScene: () => idb.get('scene'), itemNode, toggleItem, placeItems, setSkin, wear, saveNow, storedAsset: id => idb.get('asset:' + id), gesture: () => playing, storedGestures: () => idb.get('gestures'),
+window.__cubecast = { state, doAction, playGesture, setBend, triggerExpr, composeFace, applyCubeCastFace, appEffects, globalKey, syncGlobalHotkeys, get avatar() { return avatar; }, get figura() { return figura; }, _dbg: { get vowel() { return vowelMem.vowel; }, collisionBoxes, boxDepth, THREE, DEFAULTS, TH, readAvatarData, readSettings, makePacer, renderer, camera, controls, readEmote, emoteAt, avatarData, idleGap, pickIdle, playEffect, stopEffects, fxRuns: () => fxRuns, fxPlace: (run, i, age) => { fxPlace(run, i, age, 99); return _fp.clone(); }, SOUNDS, synth, soundLog, snapshot, stageSet: () => stageSet, storedScene: () => idb.get('scene'), itemNode, toggleItem, placeItems, setSkin, wear, saveNow, storedAsset: id => idb.get('asset:' + id), gesture: () => playing, storedGestures: () => idb.get('gestures'),
   tryEmote(data) { gestures.try = readEmote(data); playGesture('try'); return 'try'; },
   // checks only: stand-ins for the tracker and the camera, so made-up results run through the real code; null = camera off again
   useTracker(fake) {
