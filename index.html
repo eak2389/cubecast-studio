@@ -408,6 +408,12 @@ body.stage-mode main{cursor:none}
     <h3>Camera framing</h3>
     <div class="grid3"><button data-frame="face">Face</button><button data-frame="bust">Half body</button><button data-frame="full">Full body</button></div>
     <p class="hint">Drag on the scene to orbit · right-drag to pan · scroll to zoom (the view is remembered)</p>
+    <div class="row"><label>My shot 1</label><button data-goshot="0">Go</button><button data-saveshot="0">Save this view</button></div>
+    <div class="row"><label>My shot 2</label><button data-goshot="1">Go</button><button data-saveshot="1">Save this view</button></div>
+    <div class="row"><label>My shot 3</label><button data-goshot="2">Go</button><button data-saveshot="2">Save this view</button></div>
+    <div class="row"><button id="btnTurn" style="flex:1">Turn around the avatar once</button></div>
+    <div class="row"><label>Glide time (seconds, 0 = cut)</label><input type="range" id="glideTime" min="0" max="3" step="0.1"><output></output></div>
+    <p class="hint">Keys for these are in the Hotkeys tab. The same key again goes back to the view before.</p>
     <h3>Lighting</h3>
     <div class="seg" id="lightSeg"><button data-light="studio">Studio</button><button data-light="dramatic">Dramatic</button><button data-light="cozy">Cozy</button><button data-light="night">Night</button><button data-light="flat">Flat</button></div>
     <div class="row"><label>Light strength</label><input type="range" id="lightStrength" min="0.3" max="2" step="0.05"><output></output></div>
@@ -489,9 +495,16 @@ const params = new URLSearchParams(location.search);
 /* ============================ STATE ============================ */
 const LS_KEY = 'cubecast.v1';
 const DEFAULT_HOTKEYS = { hop: 'KeyH', bighop: 'KeyJ', tiltL: 'KeyQ', tiltR: 'KeyE', nod: 'KeyN', squash: 'KeyS',
-  calibrate: 'KeyC', clearExpr: 'Digit0', toggleEars: 'Shift+KeyE', toggleTail: 'Shift+KeyT', stage: 'KeyF' };
+  calibrate: 'KeyC', clearExpr: 'Digit0', toggleEars: 'Shift+KeyE', toggleTail: 'Shift+KeyT', stage: 'KeyF',
+  viewFace: 'Shift+Digit1', viewBust: 'Shift+Digit2', viewFull: 'Shift+Digit3', shot1: 'Shift+Digit4', shot2: 'Shift+Digit5', shot3: 'Shift+Digit6', turnAround: 'Shift+KeyR' };
 const ACTION_NAMES = { hop: 'Hop', bighop: 'Big hop', tiltL: 'Tilt left', tiltR: 'Tilt right', nod: 'Nod', squash: 'Squash',
-  calibrate: 'Recenter camera', clearExpr: 'Clear expressions', toggleEars: 'Ears on/off', toggleTail: 'Tail on/off', stage: 'Stage mode' };
+  calibrate: 'Recenter camera', clearExpr: 'Clear expressions', toggleEars: 'Ears on/off', toggleTail: 'Tail on/off', stage: 'Stage mode',
+  viewFace: 'View: face', viewBust: 'View: half body', viewFull: 'View: full body', shot1: 'View: my shot 1', shot2: 'View: my shot 2', shot3: 'View: my shot 3', turnAround: 'Turn around the avatar once' };
+// a saved set of hotkeys from before some actions existed: those get their default key, unless the user already uses it
+function fillHotkeys(saved, expressions) {
+  const used = new Set([...Object.values(saved), ...expressions.map(e => e.key)]);
+  return Object.fromEntries(Object.entries(DEFAULT_HOTKEYS).map(([a, k]) => [a, Object.hasOwn(saved, a) ? saved[a] : used.has(k) ? '' : k]));
+}
 const EXPR_BASE = { eyeA: 'track', eyeB: 'track', mouth: 'track', face: 'none', blush: false, tears: false, sweat: false, anger: false, pitch: 0, roll: 0, mode: 'toggle', key: '' };
 const DEFAULT_EXPRS = () => [
   { id: 'e1', name: 'Wink left', eyeA: 'closed', roll: 0.08, mode: 'hold', key: 'Digit1' },
@@ -523,7 +536,7 @@ const DEFAULTS = {
   ears: 'none', tail: 'none', accMatchHair: false, accColor: '#e0823d', accInner: '#f7d4c2', accTip: '#ffffff',
   earSize: 1, earSpread: 1, tailLen: 1, physics: 1,
   bgMode: 'transparent', bgColor: '#00b140', bgImage: null, light: 'studio', lightStrength: 1, lightAngle: 35, shadow: true,
-  view: null, hotkeys: { ...DEFAULT_HOTKEYS }, expressions: DEFAULT_EXPRS(), lang: null,
+  view: null, shots: [null, null, null], glideTime: .8, hotkeys: { ...DEFAULT_HOTKEYS }, expressions: DEFAULT_EXPRS(), lang: null,
 };
 function loadState() {
   try { return readSettings(JSON.parse(localStorage.getItem(LS_KEY) || '{}')); } catch { return structuredClone(DEFAULTS); }
@@ -532,8 +545,8 @@ function readSettings(s) {
   const st = { ...structuredClone(DEFAULTS), ...s };
   if (s.fpsCap === undefined) Object.assign(st, PERF.balanced); // saved before performance mode: its arm rate alone would look like the user's own mix
   if (s.leanOn === undefined) st.invertYaw = false; // saved while the head still turned the wrong way in mirror mode: the tick was there to repair that
-  st.hotkeys = { ...DEFAULT_HOTKEYS, ...(s.hotkeys || {}) };
   st.expressions = (s.expressions || DEFAULT_EXPRS()).map(withFace);
+  st.hotkeys = fillHotkeys(s.hotkeys || {}, st.expressions);
   if (s.figuraMode === undefined && s.useFigura !== undefined) st.figuraMode = s.useFigura ? 'replace' : 'off';
   delete st.useFigura;
   return dropWideMouth(st);
@@ -643,6 +656,22 @@ const TH = {
   "Bunny": "กระต่าย",
   "Camera": "กล้อง",
   "Camera framing": "มุมกล้อง",
+  "My shot 1": "มุมของฉัน 1",
+  "My shot 2": "มุมของฉัน 2",
+  "My shot 3": "มุมของฉัน 3",
+  "Go": "ไป",
+  "Save this view": "บันทึกมุมนี้",
+  "Turn around the avatar once": "หมุนรอบตัวละคร 1 รอบ",
+  "Glide time (seconds, 0 = cut)": "เวลาเลื่อนกล้อง (วินาที, 0 = ตัดทันที)",
+  "Keys for these are in the Hotkeys tab. The same key again goes back to the view before.": "ตั้งปุ่มได้ในแท็บปุ่มลัด กดปุ่มเดิมซ้ำเพื่อกลับไปมุมก่อนหน้า",
+  "My shot {0} is empty. Set the view, then press “Save this view” in the Scene/OBS tab.": "มุมของฉัน {0} ยังว่าง จัดมุมแล้วกด “บันทึกมุมนี้” ในแท็บฉาก/OBS",
+  "Saved as my shot {0}": "บันทึกเป็นมุมของฉัน {0} แล้ว",
+  "View: face": "มุมกล้อง: ใกล้หน้า",
+  "View: half body": "มุมกล้อง: ครึ่งตัว",
+  "View: full body": "มุมกล้อง: เต็มตัว",
+  "View: my shot 1": "มุมกล้อง: มุมของฉัน 1",
+  "View: my shot 2": "มุมกล้อง: มุมของฉัน 2",
+  "View: my shot 3": "มุมกล้อง: มุมของฉัน 3",
   "Camera on. Look straight ahead and press “Recenter”.": "กล้องทำงาน — มองตรงแล้วกด “ปรับศูนย์” ได้",
   "The camera was disconnected. Plug it in and press “Start camera”.": "กล้องหลุดการเชื่อมต่อ เสียบกล้องใหม่แล้วกด “เริ่มกล้อง”",
   "Camera stopped": "หยุดกล้องแล้ว",
@@ -987,10 +1016,62 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(32, 1, 0.5, 600);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.minDistance = 12; controls.maxDistance = 220;
-controls.addEventListener('end', () => { state.view = { pos: camera.position.toArray(), target: controls.target.toArray() }; save(); });
 const FRAMES = { face: { pos: [0, 29, 26], target: [0, 28.5, 0] }, bust: { pos: [0, 26, 52], target: [0, 23.5, 0] }, full: { pos: [0, 19, 78], target: [0, 17, 0] } };
 function setView(v) { camera.position.fromArray(v.pos); controls.target.fromArray(v.target); controls.update(); }
 setView(state.view || FRAMES.bust);
+/* ---- camera shots: glide to a view, or once around the avatar ---- */
+const TURN_TIME = 4000; // ms for once around
+const viewNow = () => ({ pos: camera.position.toArray(), target: controls.target.toArray() });
+let glide = null, turnSince = 0; // glide: { from, to, since, ms }; turnSince: when the turn began, 0 = not turning
+let shotNow = { id: null, view: null }, shotBefore = null; // id: null = a view set with the mouse
+const viewById = id => ({ viewFace: FRAMES.face, viewBust: FRAMES.bust, viewFull: FRAMES.full })[id] || state.shots[+id.slice(4) - 1];
+function placeCamera(v) { camera.position.fromArray(v.pos); controls.target.fromArray(v.target); camera.lookAt(controls.target); }
+function startGlide(to, ms) {
+  const from = viewNow();
+  controls.enableDamping = false; controls.update(); controls.enableDamping = true; placeCamera(from); // drops what is left of the last drag
+  glide = { from, to, since: performance.now(), ms };
+}
+function goShot(id, toggle) { // toggle: the same shot again goes back to the view before it
+  if (!viewById(id)) { toast(t('My shot {0} is empty. Set the view, then press “Save this view” in the Scene/OBS tab.', id.slice(4))); return; }
+  if (!shotNow.id && !glide) shotNow.view = viewNow();
+  if (toggle && shotNow.id === id && shotBefore) [shotNow, shotBefore] = [shotBefore, shotNow];
+  else if (shotNow.id !== id) { shotBefore = shotNow; shotNow = { id, view: viewById(id) }; }
+  else shotNow.view = viewById(id);
+  turnSince = 0; startGlide(shotNow.view, state.glideTime * 1000); state.view = shotNow.view; save();
+}
+function turnAround() {
+  if (turnSince) return;
+  if (!glide) startGlide(viewNow(), 0);
+  turnSince = performance.now();
+}
+function saveShot(i) {
+  const view = viewNow(); state.shots = state.shots.map((s, k) => k === i ? view : s);
+  if (!glide) shotNow = { id: 'shot' + (i + 1), view };
+  save();
+}
+// Places the camera while something moves it. It goes around the avatar (which stands at x = z = 0): direction, distance
+// and height each go from one view to the other, so it never comes nearer than the nearer of the two.
+const easeInOut = u => u * u * (3 - 2 * u), UP = new THREE.Vector3(0, 1, 0);
+function moveView(now, dt) {
+  if (!glide) { controls.dampingFactor = 1 - Math.exp(-VIEW_GLIDE * dt); controls.update(); return; }
+  const { from, to, since, ms } = glide, u = ms ? clamp((now - since) / ms) : 1, k = easeInOut(u);
+  if (u < 1) {
+    const [a, b] = [from, to].map(v => ({ dir: Math.atan2(v.pos[0], v.pos[2]), r: Math.hypot(v.pos[0], v.pos[2]) }));
+    let d = b.dir - a.dir; d -= 2 * Math.PI * Math.round(d / (2 * Math.PI)); // the short way round
+    const dir = a.dir + d * k, r = lerp(a.r, b.r, k);
+    placeCamera({ pos: [Math.sin(dir) * r, lerp(from.pos[1], to.pos[1], k), Math.cos(dir) * r], target: from.target.map((v, i) => lerp(v, to.target[i], k)) });
+  } else placeCamera(to);
+  const turn = turnSince ? clamp((now - turnSince) / TURN_TIME) : 1;
+  if (turn < 1) { const a = easeInOut(turn) * 2 * Math.PI; camera.position.applyAxisAngle(UP, a); controls.target.applyAxisAngle(UP, a); camera.lookAt(controls.target); } else turnSince = 0;
+  if (u === 1 && turn === 1) glide = null;
+}
+// the mouse takes over from any movement
+let grabbed = null;
+controls.addEventListener('start', () => { grabbed = glide ? null : viewNow(); glide = null; turnSince = 0; });
+controls.addEventListener('end', () => {
+  const v = viewNow(); if (grabbed && JSON.stringify(v) === JSON.stringify(grabbed)) return; // only a click
+  shotNow = { id: null, view: v }; state.view = v; save();
+});
 new ResizeObserver(() => {
   const r = stageEl.getBoundingClientRect(); if (!r.width || !r.height) return;
   renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
@@ -1801,6 +1882,8 @@ function doAction(a, power = 1) {
     case 'clearExpr': activeEx.clear(); refreshExprUI(); break;
     case 'toggleEars': showAcc('ears', accHidden.ears); break;
     case 'toggleTail': showAcc('tail', accHidden.tail); break;
+    case 'viewFace': case 'viewBust': case 'viewFull': case 'shot1': case 'shot2': case 'shot3': goShot(a, true); break;
+    case 'turnAround': turnAround(); break;
     case 'stage': setStageMode(!document.body.classList.contains('stage-mode')); break;
   }
 }
@@ -1948,7 +2031,7 @@ function frame(now) {
     renderFace(F.eyeA >= .5 ? 1 : 0, F.eyeB >= .5 ? 1 : 0, mouthState, appEffects(F.fx));
     driveFigura(A, F, mouthState, dt);
   }
-  controls.dampingFactor = 1 - Math.exp(-VIEW_GLIDE * dt); controls.update();
+  moveView(now, dt);
   renderer.render(scene, camera);
   if (++uiTick % 6 === 0) updateStatusUI();
   fpsFrames++; if (now - fpsSince >= 1000) { $('#perfFps').textContent = Math.round(fpsFrames * 1000 / (now - fpsSince)) + ' fps'; fpsFrames = 0; fpsSince = now; }
@@ -2983,7 +3066,12 @@ $$('#trackSeg button').forEach(b => b.onclick = () => { state.trackMode = b.data
 $$('#bgSeg button').forEach(b => b.onclick = () => { if (b.dataset.bg === 'image' && !state.bgImage) { $('#bgFile').click(); return; } state.bgMode = b.dataset.bg; syncSeg(); applyBackground(); save(); });
 $$('#lightSeg button').forEach(b => b.onclick = () => { state.light = b.dataset.light; syncSeg(); applyLight(); save(); });
 $$('#langSeg button').forEach(b => b.onclick = async () => { if (b.dataset.lang === state.lang) return; state.lang = b.dataset.lang; await saveNow(); location.reload(); });
-$$('[data-frame]').forEach(b => b.onclick = () => { setView(FRAMES[b.dataset.frame]); state.view = FRAMES[b.dataset.frame]; save(); });
+const FRAME_SHOTS = { face: 'viewFace', bust: 'viewBust', full: 'viewFull' };
+$$('[data-frame]').forEach(b => b.onclick = () => goShot(FRAME_SHOTS[b.dataset.frame]));
+const refreshShots = () => $$('[data-goshot]').forEach(b => { b.disabled = !state.shots[b.dataset.goshot]; });
+$$('[data-goshot]').forEach(b => b.onclick = () => goShot('shot' + (+b.dataset.goshot + 1)));
+$$('[data-saveshot]').forEach(b => b.onclick = () => { saveShot(+b.dataset.saveshot); refreshShots(); toast(t('Saved as my shot {0}', +b.dataset.saveshot + 1)); });
+$('#btnTurn').onclick = turnAround; bind('glideTime', 'glideTime'); refreshShots();
 $('#btnCam').onclick = () => camRunning ? stopCamera() : startCamera();
 $('#btnCalib').onclick = calibrate;
 $('#camSelect').onchange = async e => { state.camId = e.target.value; save(); await camStarting; /* a start under way still has the old choice */ if (camRunning) { stopCamera(); startCamera(); } };
@@ -3008,6 +3096,7 @@ function readAvatarData(data) {
   if (!isObj(data) || !(Array.isArray(data.expressions) || typeof data.skin === 'string')) return null;
   const combo = v => typeof v === 'string' && /^[\w+]*$/.test(v), next = {};
   const special = {
+    shots: v => Array.isArray(v) && v.length === 3 && v.every(s => s === null || isObj(s) && [s.pos, s.target].every(p => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite))),
     faceMap: v => Array.isArray(v) && v.length === 64 && v.every(c => Number.isInteger(c) && c >= 0 && c <= 5),
     ...Object.fromEntries(BLOB_KEYS.map(k => [k, v => typeof v === 'string' && /^data:image\//.test(v)])),
   };
@@ -3018,8 +3107,6 @@ function readAvatarData(data) {
   }
   if (data.leanOn === undefined) next.invertYaw = false; // see readSettings
   if (typeof data.figuraModeBeforeCC === 'string') next.figuraModeBeforeCC = data.figuraModeBeforeCC;
-  next.hotkeys = { ...DEFAULT_HOTKEYS };
-  if (isObj(data.hotkeys)) for (const a in DEFAULT_HOTKEYS) if (combo(data.hotkeys[a])) next.hotkeys[a] = data.hotkeys[a];
   next.expressions = Array.isArray(data.expressions) ? data.expressions.filter(isObj).map((e, i) => {
     const ex = withFace({ id: /^[\w-]+$/.test(e.id) ? String(e.id) : 'x' + Date.now().toString(36) + i, name: String(e.name ?? '') });
     for (const [k, d] of Object.entries(EXPR_BASE)) if (kind(e[k]) === kind(d)) ex[k] = e[k];
@@ -3027,6 +3114,7 @@ function readAvatarData(data) {
     if (!['toggle', 'hold', 'once'].includes(ex.mode)) ex.mode = 'toggle';
     return ex;
   }) : DEFAULT_EXPRS();
+  next.hotkeys = fillHotkeys(Object.fromEntries(Object.entries(isObj(data.hotkeys) ? data.hotkeys : {}).filter(([a, k]) => Object.hasOwn(DEFAULT_HOTKEYS, a) && combo(k))), next.expressions);
   return dropWideMouth(next);
 }
 async function loadAvatarFile(f) {
@@ -3236,7 +3324,7 @@ try { const ff = await idb.get('figura'); if (ff?.length) await setFigura(ff, fa
 if (params.has('stage')) { setStageMode(true); if (state.trackMode === 'camera') startCamera(); }
 requestAnimationFrame(frame);
 connectDesktop();
-window.__cubecast = { state, doAction, setBend, triggerExpr, composeFace, applyCubeCastFace, appEffects, globalKey, syncGlobalHotkeys, get avatar() { return avatar; }, get figura() { return figura; }, _dbg: { get vowel() { return vowelMem.vowel; }, collisionBoxes, boxDepth, THREE, DEFAULTS, TH, readAvatarData, readSettings, makePacer, renderer,
+window.__cubecast = { state, doAction, setBend, triggerExpr, composeFace, applyCubeCastFace, appEffects, globalKey, syncGlobalHotkeys, get avatar() { return avatar; }, get figura() { return figura; }, _dbg: { get vowel() { return vowelMem.vowel; }, collisionBoxes, boxDepth, THREE, DEFAULTS, TH, readAvatarData, readSettings, makePacer, renderer, camera, controls,
   // checks only: stand-ins for the tracker and the camera, so made-up results run through the real code; null = camera off again
   useTracker(fake) {
     stopPose(); loadPose = fake?.loadPose || (fake?.pose ? async () => fake.pose : loadPoseReal); loadFace = fake?.loadFace || loadFaceReal;

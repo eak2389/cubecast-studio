@@ -17,6 +17,7 @@ Turn a Minecraft skin into a 3D VTuber avatar that follows your face through a w
   - Hair, braid and tail physics: reads Figura's Swinging Physics script (`swingBody` / `swingOnHead`) from the avatar's `.lua` files so they swing like in-game, or uses the built-in "soft chain" that stays out of the body
 - **OBS:** stage mode hides the menus; green, transparent or image background, or a Browser Source with `?stage=1`. OBS keeps its own settings, so open your skin or avatar file once inside the source: right-click it → **Interact**, then press `Esc`
 - **Export:** Twitch-size emotes, full-body renders, 1920×1080 thumbnails
+- **Camera shots** (Scene/OBS tab): `Shift+1` / `2` / `3` glide to the face, half body or full body, `Shift+4` / `5` / `6` to views you saved, and `Shift+R` goes once around the avatar. The same key again goes back.
 - **Hotkeys while gaming** (Windows app): hotkeys with Ctrl or Alt work even when a game has focus, and the game doesn't receive them; "Use gaming hotkeys" turns the whole set into Ctrl+Alt+… in one click
 - **Language:** English or Thai (TH / EN switch at the top of the side panel)
 
