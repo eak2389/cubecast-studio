@@ -455,6 +455,20 @@ body.stage-mode main{cursor:none}
     <div class="row"><label>Background color (green = chroma key)</label><input type="color" id="bgColor"></div>
     <div class="row"><button id="btnBgImage" style="flex:1">Choose background image…</button></div>
     <input type="file" id="bgFile" accept="image/*" hidden>
+    <h3>3D scene</h3>
+    <div class="row"><button id="btnScene" style="flex:1">Choose a room or house (.bbmodel)…</button></div>
+    <input type="file" id="sceneFiles" accept=".bbmodel,.png" multiple hidden>
+    <div class="card" id="sceneBox" style="display:none">
+      <div class="row"><label><input type="checkbox" id="scOn"> Show the scene</label></div>
+      <div class="row"><label><input type="checkbox" id="scCut"> Cut away what blocks the camera</label></div>
+      <div class="row"><label>Left / right</label><input type="range" id="scX" min="-200" max="200" step="1"><output></output></div>
+      <div class="row"><label>Down / up</label><input type="range" id="scY" min="-100" max="100" step="1"><output></output></div>
+      <div class="row"><label>Back / front</label><input type="range" id="scZ" min="-200" max="200" step="1"><output></output></div>
+      <div class="row"><label>Turn</label><input type="range" id="scTurn" min="-180" max="180" step="5"><output></output></div>
+      <div class="row"><label>Size</label><input type="range" id="scSize" min="0.1" max="4" step="0.05"><output></output></div>
+      <div class="row"><button id="btnSceneRemove" class="danger" style="flex:1">Remove the scene</button></div>
+    </div>
+    <p class="hint" id="sceneHint">Same scale as the avatar: 16 units are one block, the avatar is about two blocks tall. The middle of the model goes under its feet. Stays on this computer.</p>
     <h3>Camera framing</h3>
     <div class="grid3"><button data-frame="face">Face</button><button data-frame="bust">Half body</button><button data-frame="full">Full body</button></div>
     <p class="hint">Drag on the scene to orbit · right-drag to pan · scroll to zoom (the view is remembered)</p>
@@ -546,11 +560,11 @@ const params = new URLSearchParams(location.search);
 const LS_KEY = 'cubecast.v1';
 const DEFAULT_HOTKEYS = { hop: 'KeyH', bighop: 'KeyJ', tiltL: 'KeyQ', tiltR: 'KeyE', nod: 'KeyN', squash: 'KeyS',
   calibrate: 'KeyC', clearExpr: 'Digit0', toggleEars: 'Shift+KeyE', toggleTail: 'Shift+KeyT', stage: 'KeyF',
-  viewFace: 'Shift+Digit1', viewBust: 'Shift+Digit2', viewFull: 'Shift+Digit3', shot1: 'Shift+Digit4', shot2: 'Shift+Digit5', shot3: 'Shift+Digit6', turnAround: 'Shift+KeyR',
+  viewFace: 'Shift+Digit1', viewBust: 'Shift+Digit2', viewFull: 'Shift+Digit3', shot1: 'Shift+Digit4', shot2: 'Shift+Digit5', shot3: 'Shift+Digit6', turnAround: 'Shift+KeyR', toggleScene: 'Shift+KeyB',
   gWave: 'Shift+KeyW', gClap: 'Shift+KeyC', gPhoto: 'Shift+KeyV', gWai: 'Shift+KeyG', gCheer: 'Shift+KeyH', gDance: 'Shift+KeyD' };
 const ACTION_NAMES = { hop: 'Hop', bighop: 'Big hop', tiltL: 'Tilt left', tiltR: 'Tilt right', nod: 'Nod', squash: 'Squash',
   calibrate: 'Recenter camera', clearExpr: 'Clear expressions', toggleEars: 'Ears on/off', toggleTail: 'Tail on/off', stage: 'Stage mode',
-  viewFace: 'View: face', viewBust: 'View: half body', viewFull: 'View: full body', shot1: 'View: my shot 1', shot2: 'View: my shot 2', shot3: 'View: my shot 3', turnAround: 'Turn around the avatar once',
+  viewFace: 'View: face', viewBust: 'View: half body', viewFull: 'View: full body', shot1: 'View: my shot 1', shot2: 'View: my shot 2', shot3: 'View: my shot 3', turnAround: 'Turn around the avatar once', toggleScene: '3D scene on/off',
   gWave: 'Gesture: wave', gClap: 'Gesture: clap', gPhoto: 'Gesture: photo pose', gWai: 'Gesture: wai', gCheer: 'Gesture: cheer', gDance: 'Gesture: dance' };
 // a saved set of hotkeys from before some actions existed: those get their default key, unless the user already uses it
 function fillHotkeys(saved, others) { // others: whatever else has a .key
@@ -590,7 +604,7 @@ const DEFAULTS = {
   ears: 'none', tail: 'none', accMatchHair: false, accColor: '#e0823d', accInner: '#f7d4c2', accTip: '#ffffff',
   earSize: 1, earSpread: 1, tailLen: 1, physics: 1,
   bgMode: 'transparent', bgColor: '#00b140', bgImage: null, light: 'studio', lightStrength: 1, lightAngle: 35, shadow: true,
-  view: null, shots: [null, null, null], glideTime: .8, gestures: [], items: DEFAULT_ITEMS(), outfits: [], effects: [], ccKeys: [], idleOn: true, idleAfter: 15, idleOff: [], hotkeys: { ...DEFAULT_HOTKEYS }, expressions: DEFAULT_EXPRS(), lang: null,
+  view: null, shots: [null, null, null], glideTime: .8, gestures: [], items: DEFAULT_ITEMS(), outfits: [], effects: [], ccKeys: [], scene: { on: true, pos: [0, 0, 0], turn: 0, size: 1, cut: true }, idleOn: true, idleAfter: 15, idleOff: [], hotkeys: { ...DEFAULT_HOTKEYS }, expressions: DEFAULT_EXPRS(), lang: null,
 };
 function loadState() {
   try { return readSettings(JSON.parse(localStorage.getItem(LS_KEY) || '{}')); } catch { return structuredClone(DEFAULTS); }
@@ -600,6 +614,7 @@ function readSettings(s) {
   if (s.fpsCap === undefined) Object.assign(st, PERF.balanced); // saved before performance mode: its arm rate alone would look like the user's own mix
   if (s.leanOn === undefined) st.invertYaw = false; // saved while the head still turned the wrong way in mirror mode: the tick was there to repair that
   st.expressions = (s.expressions || DEFAULT_EXPRS()).map(withFace);
+  st.scene = { ...structuredClone(DEFAULTS.scene), ...s.scene };
   st.hotkeys = fillHotkeys(s.hotkeys || {}, [...st.expressions, ...st.gestures, ...st.items, ...st.outfits, ...st.effects, ...st.ccKeys]);
   if (s.figuraMode === undefined && s.useFigura !== undefined) st.figuraMode = s.useFigura ? 'replace' : 'off';
   delete st.useFigura;
@@ -776,6 +791,13 @@ const TH = {
   "Off": "ปิด",
   "Couldn't store that file: you'll need to add it again next time": "เก็บไฟล์นี้ไว้ในเครื่องไม่ได้ ครั้งหน้าต้องเพิ่มใหม่",
   "The file of “{0}” is no longer stored here. Delete it and add it again.": "ไม่มีไฟล์ของ “{0}” ในเครื่องแล้ว ลบออกแล้วเพิ่มใหม่อีกครั้ง",
+  "3D scene": "ฉาก 3D",
+  "3D scene on/off": "เปิด/ปิดฉาก 3D",
+  "Choose a room or house (.bbmodel)…": "เลือกห้องหรือบ้าน (.bbmodel)…",
+  "Show the scene": "แสดงฉาก",
+  "Cut away what blocks the camera": "ตัดส่วนที่บังกล้องออก",
+  "Remove the scene": "เอาฉากออก",
+  "Same scale as the avatar: 16 units are one block, the avatar is about two blocks tall. The middle of the model goes under its feet. Stays on this computer.": "ใช้สเกลเดียวกับตัวละคร: 16 หน่วยเท่ากับ 1 บล็อก ตัวละครสูงราว 2 บล็อก จุดกลางของโมเดลจะอยู่ใต้เท้า เก็บไว้ในเครื่องนี้เท่านั้น",
   "Camera framing": "มุมกล้อง",
   "My shot 1": "มุมของฉัน 1",
   "My shot 2": "มุมของฉัน 2",
@@ -1196,7 +1218,7 @@ controls.addEventListener('end', () => {
 new ResizeObserver(() => {
   const r = stageEl.getBoundingClientRect(); if (!r.width || !r.height) return;
   renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
-  renderer.render(scene, camera); // a new size empties the canvas, and the next frame may be a while away
+  moveCut(camera); renderer.render(scene, camera); // a new size empties the canvas, and the next frame may be a while away
 }).observe(stageEl);
 
 const hemi = new THREE.HemisphereLight(0xffffff, 0x444455, 1.6); scene.add(hemi);
@@ -1214,7 +1236,7 @@ function applyLight() {
   sun.color.setHex(L.dir); sun.intensity = L.d * k;
   const a = THREE.MathUtils.degToRad(state.lightAngle + (L.side || 0)), e = THREE.MathUtils.degToRad(L.elev);
   sun.position.set(Math.sin(a) * Math.cos(e) * 60, 20 + Math.sin(e) * 60, Math.cos(a) * Math.cos(e) * 60);
-  sun.target.position.set(0, 18, 0);
+  sun.target.position.set(0, 18, 0); updateShadows();
 }
 function applyBackground() {
   document.body.classList.toggle('bg-transparent', state.bgMode === 'transparent');
@@ -1444,9 +1466,9 @@ function buildAvatar() {
   for (const o of [torso, head, rArm, lArm, rLeg, lLeg]) o.userData.home = o.position.clone();
   poseBlend = null;
   scene.add(root);
-  buildEars(); buildTail(); shadow.visible = state.shadow;
+  buildEars(); buildTail(); updateShadows();
   earsGroup.visible = !accHidden.ears; tailPivot.visible = !accHidden.tail;
-  attachFigura(); placeItems();
+  attachFigura(); placeItems(); markShadows();
 }
 
 /* ---------- stickers (3D) ---------- */
@@ -2010,6 +2032,7 @@ function doAction(a, power = 1) {
     case 'toggleTail': showAcc('tail', accHidden.tail); break;
     case 'viewFace': case 'viewBust': case 'viewFull': case 'shot1': case 'shot2': case 'shot3': goShot(a, true); break;
     case 'turnAround': turnAround(); break;
+    case 'toggleScene': state.scene.on = !state.scene.on; save(); poseStage(); refreshStageUI(); break;
     case 'gWave': case 'gClap': case 'gPhoto': case 'gWai': case 'gCheer': case 'gDance': playGesture(a); break;
     case 'stage': setStageMode(!document.body.classList.contains('stage-mode')); break;
   }
@@ -2427,7 +2450,7 @@ function frame(now) {
     renderFace(F.eyeA >= .5 ? 1 : 0, F.eyeB >= .5 ? 1 : 0, mouthState, appEffects(F.fx));
     driveFigura(A, F, mouthState, dt); moveHandAnchors(A);
   }
-  moveView(now, dt);
+  moveView(now, dt); moveCut(camera);
   renderer.render(scene, camera);
   if (++uiTick % 6 === 0) updateStatusUI();
   fpsFrames++; if (now - fpsSince >= 1000) { $('#perfFps').textContent = Math.round(fpsFrames * 1000 / (now - fpsSince)) + ' fps'; fpsFrames = 0; fpsSince = now; }
@@ -2732,7 +2755,7 @@ function attachFigura() {
   }
   restBendRig();
   measureFaceMotion(figura.cc);
-  computeFiguraRest();
+  computeFiguraRest(); markShadows();
 }
 const skinPivots = A => ({ head: A.head, body: A.body, rArm: A.rArm, lArm: A.lArm, rLeg: A.rLeg, lLeg: A.lLeg });
 // Record, with both rigs in rest pose, where each following group sits relative to its skin part.
@@ -3456,7 +3479,7 @@ bind('accColor', 'accColor', reAcc); bind('accInner', 'accInner', reAcc); bind('
 bind('earSize', 'earSize', buildEars); bind('earSpread', 'earSpread', buildEars); bind('tailLen', 'tailLen', buildTail); bind('physics', 'physics');
 bind('bgColor', 'bgColor', () => { state.bgMode = 'color'; syncSeg(); applyBackground(); });
 bind('lightStrength', 'lightStrength', applyLight); bind('lightAngle', 'lightAngle', applyLight);
-bind('shadow', 'shadow', () => avatar && (avatar.shadow.visible = state.shadow));
+bind('shadow', 'shadow', updateShadows);
 
 function syncSeg() {
   $$('#trackSeg button').forEach(b => b.classList.toggle('on', b.dataset.mode === state.trackMode));
@@ -3489,8 +3512,8 @@ $('#skinDrop').onclick = () => $('#skinFile').click();
 $('#skinFile').onchange = async e => { const f = e.target.files[0]; if (f) await loadSkinFile(f); e.target.value = ''; };
 async function loadSkinFile(f) { if (await setSkin(await fileToDataURL(f), { resetFace: true })) toast(t('Skin loaded: {0}', f.name)); }
 $('#btnDefaultSkin').onclick = () => setSkin(makeDefaultSkin(), { resetFace: true });
-// left out: what belongs to this computer, and your own gestures (their files are often made by others)
-function avatarData() { const { view, gestures, ...rest } = state; for (const k of COMPUTER_KEYS) delete rest[k]; return { ...rest, assets: Object.fromEntries(assetIds().map(id => [id, assets[id]])) }; }
+// left out: what belongs to this computer, the 3D scene, and your own gestures (their files are often made by others)
+function avatarData() { const { view, gestures, scene: room, ...rest } = state; for (const k of COMPUTER_KEYS) delete rest[k]; return { ...rest, assets: Object.fromEntries(assetIds().map(id => [id, assets[id]])) }; }
 $('#btnSaveAvatar').onclick = () => download(new Blob([JSON.stringify(avatarData())], { type: 'application/json' }), 'avatar.cubecast.json');
 $('#btnLoadAvatar').onclick = () => $('#avatarFile').click();
 $('#avatarFile').onchange = async e => { const f = e.target.files[0]; if (f) await loadAvatarFile(f); e.target.value = ''; };
@@ -3507,7 +3530,7 @@ function readAvatarData(data) {
     ...Object.fromEntries(BLOB_KEYS.map(k => [k, v => typeof v === 'string' && /^data:image\//.test(v)])),
   };
   for (const [k, d] of Object.entries(DEFAULTS)) {
-    if (['hotkeys', 'expressions', 'lang', 'view', 'gestures', ...OWN_LISTS, ...COMPUTER_KEYS].includes(k) || !Object.hasOwn(data, k)) continue;
+    if (['hotkeys', 'expressions', 'lang', 'view', 'gestures', 'scene', ...OWN_LISTS, ...COMPUTER_KEYS].includes(k) || !Object.hasOwn(data, k)) continue;
     const v = data[k];
     if (special[k] ? v === null || special[k](v) : v !== null && kind(v) === kind(d)) next[k] = v;
   }
@@ -3559,7 +3582,7 @@ async function loadAvatarFile(f) {
 $('#btnReset').onclick = async () => {
   if (!confirm(t('Reset all settings, including your skin, expressions and 3D model?'))) return;
   clearTimeout(saveTimer); localStorage.removeItem(LS_KEY);
-  try { await idb.del('blobs'); await idb.del('figura'); await idb.del('gestures'); for (const id of Object.keys(assets)) await idb.del('asset:' + id); await idb.del('assetIds'); } catch (e) { console.warn('reset: IndexedDB not cleared', e); }
+  try { await idb.del('blobs'); await idb.del('figura'); await idb.del('gestures'); for (const id of Object.keys(assets)) await idb.del('asset:' + id); await idb.del('assetIds'); await idb.del('scene'); } catch (e) { console.warn('reset: IndexedDB not cleared', e); }
   location.reload();
 };
 // drag & drop anywhere
@@ -3742,7 +3765,9 @@ function snapshot(w, h, mode) {
   else if (mode === 'body') { cam.position.set(0, 17, 82); cam.lookAt(0, 17.5, 0); }
   else if (mode === 'thumb') { cam.fov = 26; cam.updateProjectionMatrix(); cam.position.set(-14, 26, 52); cam.lookAt(-6, 22, 0); }
   else { cam.copy(camera); cam.aspect = w / h; cam.updateProjectionMatrix(); }
-  snapR.render(scene, cam); avatar.shadow.visible = shadowVis;
+  const alone = mode === 'head' || mode === 'body', hidden = [stageSet, fxRoot].filter(o => alone && o?.visible); hidden.forEach(o => { o.visible = false; }); // emotes and the full body show only the avatar
+  if (mode === 'body') avatar.shadow.visible = state.shadow; moveCut(cam); snapR.shadowMap.enabled = !alone;
+  cam.updateMatrixWorld(); snapR.render(scene, cam); avatar.shadow.visible = shadowVis; hidden.forEach(o => { o.visible = true; }); moveCut(camera);
   return snapR.domElement;
 }
 function canvasTo(srcCanvas, size) { const c = document.createElement('canvas'); c.width = c.height = size; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(srcCanvas, 0, 0, size, size); return c.toDataURL('image/png'); }
@@ -4022,11 +4047,63 @@ function renderOutfits() {
   $$('[data-outfitdel]').forEach(b => b.onclick = async () => { const id = b.dataset.outfitdel; state.outfits = state.outfits.filter(o => o.id !== id); save(); renderOutfits(); syncGlobalHotkeys(); await dropAsset(id); });
 }
 $('#btnSaveOutfit').onclick = saveOutfit;
-/* @scene */
+/* ============================ 3D SCENE ============================ */
+// One .bbmodel the avatar stands in, in the same scale (16 units a block). It gets the avatar's real shadow and casts none
+// itself (a roof would leave the room dark); what stands between the camera and the avatar is cut away.
+let stageSet = null, stageLoad = 0;
+const cutPlanes = [new THREE.Plane(), new THREE.Plane(new THREE.Vector3(0, -1, 0), 1.5)]; // nearer than the avatar, and above the floor: only where both hold
+sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -.002; sun.shadow.normalBias = .25;
+Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 1, far: 260 }); sun.shadow.camera.updateProjectionMatrix();
+renderer.shadowMap.enabled = true; // costs nothing until the sun casts one
+async function setStage(files, fresh) { // files: [{ name, data, pngs }], or null to remove it
+  const mine = ++stageLoad; let object = null;
+  if (files?.length) {
+    const f = files[0];
+    try {
+      const json = JSON.parse(f.data); ({ object } = await modelObject(f.data, f.pngs, f.name));
+      const block = /^java_/.test(json.meta?.model_format || ''), b = boundsOf(object), off = b.min.x > 0 || b.max.x < 0 || b.min.z > 0 || b.max.z < 0;
+      const by = block ? [8, 8] : off ? [-(b.min.x + b.max.x) / 2, -(b.min.z + b.max.z) / 2] : [0, 0]; // a Java block's middle is at 8, 8; anything far off goes under the avatar
+      for (const m of object.children) { m.geometry.translate(by[0], 0, by[1]); m.receiveShadow = true; }
+    } catch (e) { console.warn('scene not read', f.name, e); if (fresh) toast(t('Couldn\'t read {0}', f.name)); return false; } // the one on stage stays
+  }
+  if (mine !== stageLoad) return false;
+  if (stageSet) { scene.remove(stageSet); const kept = new Set(ownSkinMats); stageSet.traverse(o => { if (o.isMesh) { o.geometry.dispose(); if (!kept.has(o.material)) { o.material.map?.dispose(); o.material.dispose(); } } }); }
+  stageSet = object; if (object) scene.add(object);
+  if (fresh) { state.scene = structuredClone(DEFAULTS.scene); save(); try { await (files ? idb.set('scene', files) : idb.del('scene')); } catch { toast(t('Couldn\'t store that file: you\'ll need to add it again next time')); } }
+  poseStage(); refreshStageUI(); return true;
+}
+function poseStage() {
+  if (stageSet) {
+    const c = state.scene; stageSet.visible = c.on; stageSet.position.fromArray(c.pos); stageSet.rotation.y = deg(c.turn); stageSet.scale.setScalar(c.size);
+    stageSet.children.forEach(m => { const planes = c.cut ? cutPlanes : null; if (m.material.clippingPlanes !== planes) { m.material.clippingPlanes = planes; m.material.clipIntersection = true; m.material.needsUpdate = true; } });
+  }
+  updateShadows();
+}
+function updateShadows() { // the real shadow on a scene, else the soft spot under the feet
+  const real = !!stageSet?.visible && state.shadow && sun.intensity > 0;
+  sun.castShadow = real; if (avatar) avatar.shadow.visible = state.shadow && !real;
+}
+function markShadows() { avatar?.root.traverse(o => { if (o.isMesh && o !== avatar.shadow) o.castShadow = true; }); }
+const _cut = new THREE.Vector3();
+function moveCut(cam) { if (stageSet?.visible && state.scene.cut) { cam.getWorldDirection(_cut); cutPlanes[0].normal.copy(_cut); cutPlanes[0].constant = 13 - _cut.y * 20; } } // through the point 13 in front of the avatar's chest (0, 20, 0)
+const STAGE_SLIDERS = [['scX', c => c.pos[0], (c, v) => c.pos[0] = v], ['scY', c => c.pos[1], (c, v) => c.pos[1] = v], ['scZ', c => c.pos[2], (c, v) => c.pos[2] = v], ['scTurn', c => c.turn, (c, v) => c.turn = v], ['scSize', c => c.size, (c, v) => c.size = v]];
+const stageText = (id, v) => (+v).toFixed(id === 'scSize' ? 2 : 0);
+function refreshStageUI() {
+  $('#sceneBox').style.display = stageSet ? '' : 'none'; $('#scOn').checked = state.scene.on; $('#scCut').checked = state.scene.cut;
+  for (const [id, get] of STAGE_SLIDERS) { const el = $('#' + id); el.value = get(state.scene); el.nextElementSibling.textContent = stageText(id, get(state.scene)); }
+}
+for (const [id, , put] of STAGE_SLIDERS) $('#' + id).oninput = e => { put(state.scene, +e.target.value); e.target.nextElementSibling.textContent = stageText(id, e.target.value); poseStage(); save(); };
+$('#scOn').onchange = e => { state.scene.on = e.target.checked; poseStage(); save(); }; $('#scCut').onchange = e => { state.scene.cut = e.target.checked; poseStage(); save(); };
+$('#btnScene').onclick = () => $('#sceneFiles').click(); $('#btnSceneRemove').onclick = () => setStage(null, true);
+fileList('#sceneFiles', async fs => {
+  const f = fs.find(x => /\.bbmodel$/i.test(x.name)); if (!f) { toast(t('No .bbmodel file found')); return; }
+  const pngs = await Promise.all(fs.filter(x => /\.png$/i.test(x.name)).map(async x => ({ name: x.name, dataURL: await fileToDataURL(x) })));
+  await setStage([{ name: f.name, data: await f.text(), pngs }], true);
+});
 /* @effects */
+const fxRoot = null;
 function playEffect() {}
 function renderEffects() {}
-function markShadows() {}
 /* @end */
 
 /* ============================ BOOT ============================ */
@@ -4042,11 +4119,12 @@ if (!(await setSkin(state.skin || makeDefaultSkin()))) {
   toast(t('Couldn\'t read the saved skin, so the sample skin is shown. Open your skin again.'), 5000);
 }
 if (faceHistIdx < 0 && state.faceMap) { faceHistory = [state.faceMap.slice()]; faceHistIdx = 0; }
+try { const f = await idb.get('scene'); if (f?.length) await setStage(f, false); else refreshStageUI(); } catch (e) { console.warn('scene not restored', e); }
 try { const ff = await idb.get('figura'); if (ff?.length) await setFigura(ff, false); } catch (e) { console.warn('figura restore failed', e); }
 if (params.has('stage')) { setStageMode(true); if (state.trackMode === 'camera') startCamera(); }
 requestAnimationFrame(frame);
 connectDesktop();
-window.__cubecast = { state, doAction, playGesture, setBend, triggerExpr, composeFace, applyCubeCastFace, appEffects, globalKey, syncGlobalHotkeys, get avatar() { return avatar; }, get figura() { return figura; }, _dbg: { get vowel() { return vowelMem.vowel; }, collisionBoxes, boxDepth, THREE, DEFAULTS, TH, readAvatarData, readSettings, makePacer, renderer, camera, controls, readEmote, emoteAt, avatarData, idleGap, pickIdle, itemNode, toggleItem, placeItems, setSkin, wear, saveNow, storedAsset: id => idb.get('asset:' + id), gesture: () => playing, storedGestures: () => idb.get('gestures'),
+window.__cubecast = { state, doAction, playGesture, setBend, triggerExpr, composeFace, applyCubeCastFace, appEffects, globalKey, syncGlobalHotkeys, get avatar() { return avatar; }, get figura() { return figura; }, _dbg: { get vowel() { return vowelMem.vowel; }, collisionBoxes, boxDepth, THREE, DEFAULTS, TH, readAvatarData, readSettings, makePacer, renderer, camera, controls, readEmote, emoteAt, avatarData, idleGap, pickIdle, snapshot, stageSet: () => stageSet, storedScene: () => idb.get('scene'), itemNode, toggleItem, placeItems, setSkin, wear, saveNow, storedAsset: id => idb.get('asset:' + id), gesture: () => playing, storedGestures: () => idb.get('gestures'),
   tryEmote(data) { gestures.try = readEmote(data); playGesture('try'); return 'try'; },
   // checks only: stand-ins for the tracker and the camera, so made-up results run through the real code; null = camera off again
   useTracker(fake) {
