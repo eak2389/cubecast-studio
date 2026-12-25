@@ -22,12 +22,12 @@ Sizes: S = small, M = medium, L = large.
 | 3.1 Body leans with you | Closer: a step in with a small bend; sideways: the body leans, the feet stay; the face keeps the direction of the real head. Switch + strength in the Camera/mic tab, Recenter also sets where you sit; `checks/body_lean.js`. Fixed with it: in Mirror mode the head turned and tilted the opposite way from the eyes and arms. The neck position is an estimate, not yet tried with a real person |
 | 3.2 Camera shots on hotkeys | Face / half body / full body, three shots of your own and one turn around the avatar. Glides around the avatar in a set time (0 = cut), the same key goes back, the mouse takes over; `checks/camera_shots.js` |
 | 4. Arms follow your hands | MediaPipe Pose, elbow bend, 15 / 30 per second, off by default; `checks/arms_follow.js`. Smoothing not yet tuned on a real camera |
+| 5. Gestures | Wave, clap, photo pose, wai, cheer and dance on hotkeys, without a camera, plus your own Emotecraft `.json` files; `checks/gestures.js`. No fingers or other added shapes, by design: hands stay plain blocks. Not supported: `.emotecraft` files, held items |
 
 ## Next, in order
 
 | # | Feature | Size | What it means | Why this position |
 |---|---|---|---|---|
-| 5 | **Preset gestures** | M | Hotkey plays a short move: wave, clap, peace sign, dance. Works without a camera. | Uses the arm rig from item 4 (done); covers moments the camera can't see. |
 | 5.1 | **Idle moves** | M | When nothing happens for a while: stretch, look around, shift weight from leg to leg. Stops the moment you move or talk; can be switched off. Today there is only breathing, a light arm sway and falling asleep. | Plays through the same system as the gestures in item 5. |
 | 6 | **Items on the avatar + outfit switch** | M | Hat, glasses, hand-held items toggled by hotkey; several skins/outfits switched by hotkey. | Both are "swap what's on the avatar" on the existing hotkey system. |
 | 6.1 | **3D scene** | M–L | The avatar stands in a room or house you built in Blockbench (`.bbmodel`) instead of in front of a flat picture. Move, turn and size the scene; the avatar's shadow falls on its floor. | Reuses the `.bbmodel` loader and the show/hide work from item 6. A large scene costs frame rate, so performance mode (item 3) comes first. |

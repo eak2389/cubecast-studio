@@ -348,6 +348,16 @@ body.stage-mode main{cursor:none}
   <section class="tab" id="tab-expr">
     <p class="hint">Click a name to edit it, click the right button to trigger it. <b>Toggle</b> stays on, <b>Hold</b> works while pressed, <b>Once</b> lasts 1.5 seconds.</p>
     <div class="exlist" id="exList"></div>
+    <div class="card" id="gestureBox">
+      <h3 style="margin-top:0">Gestures</h3>
+      <div class="grid3"><button data-gesture="gWave">Wave</button><button data-gesture="gClap">Clap</button><button data-gesture="gPhoto">Photo pose</button><button data-gesture="gWai">Wai</button><button data-gesture="gCheer">Cheer</button><button data-gesture="gDance">Dance</button></div>
+      <p class="hint">Works without a camera. Dance goes on until you press it again. Keys are in the Hotkeys tab.</p>
+      <h3>My gestures</h3>
+      <div class="exlist" id="gestureList"></div>
+      <div class="row"><button id="btnAddGesture" style="flex:1">+ Add Emotecraft files (.json)…</button></div>
+      <input type="file" id="gestureFiles" accept=".json,application/json" multiple hidden>
+      <p class="hint">They stay on this computer and are not saved in the avatar file.</p>
+    </div>
     <div class="grid2"><button id="btnAddExpr">+ New expression</button><button id="btnClearExpr">Clear active ones</button></div>
     <div class="card" id="autoFaceBox">
       <h3 style="margin-top:0">Automatic, from the camera</h3>
@@ -496,13 +506,15 @@ const params = new URLSearchParams(location.search);
 const LS_KEY = 'cubecast.v1';
 const DEFAULT_HOTKEYS = { hop: 'KeyH', bighop: 'KeyJ', tiltL: 'KeyQ', tiltR: 'KeyE', nod: 'KeyN', squash: 'KeyS',
   calibrate: 'KeyC', clearExpr: 'Digit0', toggleEars: 'Shift+KeyE', toggleTail: 'Shift+KeyT', stage: 'KeyF',
-  viewFace: 'Shift+Digit1', viewBust: 'Shift+Digit2', viewFull: 'Shift+Digit3', shot1: 'Shift+Digit4', shot2: 'Shift+Digit5', shot3: 'Shift+Digit6', turnAround: 'Shift+KeyR' };
+  viewFace: 'Shift+Digit1', viewBust: 'Shift+Digit2', viewFull: 'Shift+Digit3', shot1: 'Shift+Digit4', shot2: 'Shift+Digit5', shot3: 'Shift+Digit6', turnAround: 'Shift+KeyR',
+  gWave: 'Shift+KeyW', gClap: 'Shift+KeyC', gPhoto: 'Shift+KeyV', gWai: 'Shift+KeyG', gCheer: 'Shift+KeyH', gDance: 'Shift+KeyD' };
 const ACTION_NAMES = { hop: 'Hop', bighop: 'Big hop', tiltL: 'Tilt left', tiltR: 'Tilt right', nod: 'Nod', squash: 'Squash',
   calibrate: 'Recenter camera', clearExpr: 'Clear expressions', toggleEars: 'Ears on/off', toggleTail: 'Tail on/off', stage: 'Stage mode',
-  viewFace: 'View: face', viewBust: 'View: half body', viewFull: 'View: full body', shot1: 'View: my shot 1', shot2: 'View: my shot 2', shot3: 'View: my shot 3', turnAround: 'Turn around the avatar once' };
+  viewFace: 'View: face', viewBust: 'View: half body', viewFull: 'View: full body', shot1: 'View: my shot 1', shot2: 'View: my shot 2', shot3: 'View: my shot 3', turnAround: 'Turn around the avatar once',
+  gWave: 'Gesture: wave', gClap: 'Gesture: clap', gPhoto: 'Gesture: photo pose', gWai: 'Gesture: wai', gCheer: 'Gesture: cheer', gDance: 'Gesture: dance' };
 // a saved set of hotkeys from before some actions existed: those get their default key, unless the user already uses it
-function fillHotkeys(saved, expressions) {
-  const used = new Set([...Object.values(saved), ...expressions.map(e => e.key)]);
+function fillHotkeys(saved, others) { // others: whatever else has a .key
+  const used = new Set([...Object.values(saved), ...others.map(e => e.key)]);
   return Object.fromEntries(Object.entries(DEFAULT_HOTKEYS).map(([a, k]) => [a, Object.hasOwn(saved, a) ? saved[a] : used.has(k) ? '' : k]));
 }
 const EXPR_BASE = { eyeA: 'track', eyeB: 'track', mouth: 'track', face: 'none', blush: false, tears: false, sweat: false, anger: false, pitch: 0, roll: 0, mode: 'toggle', key: '' };
@@ -536,7 +548,7 @@ const DEFAULTS = {
   ears: 'none', tail: 'none', accMatchHair: false, accColor: '#e0823d', accInner: '#f7d4c2', accTip: '#ffffff',
   earSize: 1, earSpread: 1, tailLen: 1, physics: 1,
   bgMode: 'transparent', bgColor: '#00b140', bgImage: null, light: 'studio', lightStrength: 1, lightAngle: 35, shadow: true,
-  view: null, shots: [null, null, null], glideTime: .8, hotkeys: { ...DEFAULT_HOTKEYS }, expressions: DEFAULT_EXPRS(), lang: null,
+  view: null, shots: [null, null, null], glideTime: .8, gestures: [], hotkeys: { ...DEFAULT_HOTKEYS }, expressions: DEFAULT_EXPRS(), lang: null,
 };
 function loadState() {
   try { return readSettings(JSON.parse(localStorage.getItem(LS_KEY) || '{}')); } catch { return structuredClone(DEFAULTS); }
@@ -546,7 +558,7 @@ function readSettings(s) {
   if (s.fpsCap === undefined) Object.assign(st, PERF.balanced); // saved before performance mode: its arm rate alone would look like the user's own mix
   if (s.leanOn === undefined) st.invertYaw = false; // saved while the head still turned the wrong way in mirror mode: the tick was there to repair that
   st.expressions = (s.expressions || DEFAULT_EXPRS()).map(withFace);
-  st.hotkeys = fillHotkeys(s.hotkeys || {}, st.expressions);
+  st.hotkeys = fillHotkeys(s.hotkeys || {}, [...st.expressions, ...st.gestures]);
   if (s.figuraMode === undefined && s.useFigura !== undefined) st.figuraMode = s.useFigura ? 'replace' : 'off';
   delete st.useFigura;
   return dropWideMouth(st);
@@ -655,6 +667,28 @@ const TH = {
   "Bounciness": "ความเด้ง",
   "Bunny": "กระต่าย",
   "Camera": "กล้อง",
+  "Gestures": "ท่าทาง",
+  "Wave": "โบกมือ",
+  "Clap": "ปรบมือ",
+  "Photo pose": "โพสถ่ายรูป",
+  "Wai": "ไหว้",
+  "Cheer": "ชูมือดีใจ",
+  "Dance": "เต้น",
+  "Works without a camera. Dance goes on until you press it again. Keys are in the Hotkeys tab.": "ไม่ต้องใช้กล้อง ท่าเต้นเล่นวนจนกว่าจะกดซ้ำ ตั้งปุ่มได้ในแท็บปุ่มลัด",
+  "My gestures": "ท่าของฉัน",
+  "+ Add Emotecraft files (.json)…": "+ เพิ่มไฟล์ท่า Emotecraft (.json)…",
+  "They stay on this computer and are not saved in the avatar file.": "ท่าเหล่านี้เก็บไว้ในเครื่องนี้ ไม่ติดไปกับไฟล์ตัวละคร",
+  "Play / stop": "เล่น / หยุด",
+  "Delete": "ลบ",
+  "“{0}” is no longer stored here. Delete it and add its file again.": "ไม่มีข้อมูลท่า “{0}” ในเครื่องแล้ว ลบออกแล้วเพิ่มไฟล์ใหม่อีกครั้ง",
+  "Not an Emotecraft .json file: {0}": "ไม่ใช่ไฟล์ท่า Emotecraft (.json): {0}",
+  "Couldn't store the gestures: you'll need to add them again next time": "เก็บท่าไว้ในเครื่องไม่ได้ ครั้งหน้าต้องเพิ่มไฟล์ใหม่",
+  "Gesture: wave": "ท่า: โบกมือ",
+  "Gesture: clap": "ท่า: ปรบมือ",
+  "Gesture: photo pose": "ท่า: โพสถ่ายรูป",
+  "Gesture: wai": "ท่า: ไหว้",
+  "Gesture: cheer": "ท่า: ชูมือดีใจ",
+  "Gesture: dance": "ท่า: เต้น",
   "Camera framing": "มุมกล้อง",
   "My shot 1": "มุมของฉัน 1",
   "My shot 2": "มุมของฉัน 2",
@@ -1317,7 +1351,9 @@ function buildAvatar() {
   const stickers = buildStickers(); head.add(stickers.group);
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(22, 22), new THREE.MeshBasicMaterial({ map: getShadowTex(), transparent: true, depthWrite: false }));
   shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.05; root.add(shadow);
-  avatar = { root, hop, torso, body, head, rArm, lArm, rLeg, lLeg, earsGroup, tailPivot, stickers, shadow, ears: [], tailSegs: [], aw, turn: { yaw: 0, pitch: 0 } };
+  avatar = { root, hop, torso, body, head, rArm, lArm, rLeg, lLeg, earsGroup, tailPivot, stickers, shadow, ears: [], tailSegs: [], aw, turn: { yaw: 0, pitch: 0, roll: 0 } };
+  for (const o of [torso, head, rArm, lArm, rLeg, lLeg]) o.userData.home = o.position.clone();
+  poseBlend = null;
   scene.add(root);
   buildEars(); buildTail(); shadow.visible = state.shadow;
   earsGroup.visible = !accHidden.ears; tailPivot.visible = !accHidden.tail;
@@ -1884,6 +1920,7 @@ function doAction(a, power = 1) {
     case 'toggleTail': showAcc('tail', accHidden.tail); break;
     case 'viewFace': case 'viewBust': case 'viewFull': case 'shot1': case 'shot2': case 'shot3': goShot(a, true); break;
     case 'turnAround': turnAround(); break;
+    case 'gWave': case 'gClap': case 'gPhoto': case 'gWai': case 'gCheer': case 'gDance': playGesture(a); break;
     case 'stage': setStageMode(!document.body.classList.contains('stage-mode')); break;
   }
 }
@@ -1927,6 +1964,192 @@ function composeFace(now) {
   if (now < testBlinkUntil) { const p = (testBlinkUntil - now) % 450; if (p < 200) eyeA = eyeB = 0; }
   if (now < testTalkUntil) { mouth = .5 + Math.sin(now / 70) * .5; mouthForced = true; }
   return { eyeA, eyeB, mouth, mouthForced, pitch, roll, face, auto, fx };
+}
+
+/* ---- gestures: six presets, and the user's own Emotecraft files ----
+   Both are played in Emotecraft's terms: 20 ticks a second, one curve for each part and axis. Its angles count from the
+   front view turned upside down (+y down, +z back), so on our rig pitch keeps its sign and yaw and roll change theirs;
+   "torso" is the whole body, and its angles go the other way. Hands stay plain blocks: a gesture never adds a shape. */
+// [tick, { rA / lA / rL / lL: [pitch, yaw, roll, bend], body: [pitch, yaw, roll, bend, x, y], head: [pitch, yaw, roll] }], degrees
+const GESTURES = {
+  wave: { end: 31, stop: 37, keys: [
+    [5, { rA: [-111.4, 57.7, 12.9, -31.8], lA: [4, 0, 9, -10], body: [0, 0, 5, 0, .02, -.03], head: [0, 0, -8], rL: [-13.1, 0, -6.6, 26.2], lL: [-19.1, 0, -6.7, 38.2] }],
+    [9, { rA: [-120.9, 67.7, -5.3, -6.8], lA: [4, 0, 9, -10], body: [0, 0, 4, 0, .02, -.05], head: [0, 0, -6], rL: [-19.5, 0, -5.7, 38.9], lL: [-23.1, 0, -5.8, 46.3] }],
+    [13, { rA: [-111.4, 57.7, 12.9, -31.8], lA: [4, 0, 9, -10], body: [0, 0, 5, 0, .02, -.03], head: [0, 0, -8], rL: [-13.1, 0, -6.6, 26.2], lL: [-19.1, 0, -6.7, 38.2] }],
+    [17, { rA: [-120.9, 67.7, -5.3, -6.8], lA: [4, 0, 9, -10], body: [0, 0, 4, 0, .02, -.05], head: [0, 0, -6], rL: [-19.5, 0, -5.7, 39], lL: [-23.1, 0, -5.8, 46.3] }],
+    [21, { rA: [-111.4, 57.7, 12.9, -31.8], lA: [4, 0, 9, -10], body: [0, 0, 5, 0, .02, -.03], head: [0, 0, -8], rL: [-13.1, 0, -6.6, 26.2], lL: [-19.1, 0, -6.7, 38.1] }],
+    [25, { rA: [-120.9, 67.7, -5.3, -6.8], lA: [4, 0, 9, -10], body: [0, 0, 4, 0, .02, -.05], head: [0, 0, -6], rL: [-19.5, 0, -5.7, 39], lL: [-23.1, 0, -5.8, 46.3] }],
+    [29, { rA: [-111.4, 57.7, 12.9, -31.8], lA: [4, 0, 9, -10], body: [0, 0, 5, 0, .02, -.03], head: [0, 0, -8], rL: [-13.1, 0, -6.6, 26.2], lL: [-19.1, 0, -6.7, 38.1] }],
+  ] },
+  clap: { end: 40, stop: 46, keys: [
+    [4, { rA: [-20.3, -10.7, 33.3, -86.6], lA: [-20.3, 10.7, -33.3, -86.6], body: [0, 0, 0, 0, 0, 0], head: [0, 0, 0], rL: [-1, 0, -0, 1.9], lL: [-.5, 0, -0, 1] }],
+    [7, { rA: [-69.3, -39, 43, -58.3], lA: [-69.3, 39, -43, -58.3], body: [0, 0, 0, 6, 0, -.05], head: [4, 0, 0], rL: [-21.5, 0, -0, 42.9], lL: [-21.4, 0, 0, 42.9] }],
+    [10, { rA: [-20.3, -10.7, 33.3, -86.6], lA: [-20.3, 10.7, -33.3, -86.6], body: [0, 0, 0, 2, 0, 0], head: [-2, 0, 0], rL: [-1, 0, 0, 2], lL: [-.6, 0, 0, 1.3] }],
+    [13, { rA: [-69.3, -39, 43, -58.3], lA: [-69.3, 39, -43, -58.3], body: [0, 0, 0, 6, 0, -.05], head: [4, 0, 0], rL: [-21.5, 0, 0, 42.9], lL: [-21.5, 0, 0, 42.9] }],
+    [16, { rA: [-20.3, -10.7, 33.3, -86.6], lA: [-20.3, 10.7, -33.3, -86.6], body: [0, 0, 0, 2, 0, 0], head: [-2, 0, 0], rL: [-.3, 0, -0, .5], lL: [-.4, 0, -0, .9] }],
+    [19, { rA: [-69.3, -39, 43, -58.3], lA: [-69.3, 39, -43, -58.3], body: [0, 0, 0, 6, 0, -.05], head: [4, 0, 0], rL: [-21.4, 0, -0, 42.9], lL: [-21.4, 0, -0, 42.9] }],
+    [22, { rA: [-20.3, -10.7, 33.3, -86.6], lA: [-20.3, 10.7, -33.3, -86.6], body: [0, 0, 0, 2, 0, 0], head: [-2, 0, 0], rL: [-.3, 0, 0, .6], lL: [-.8, 0, 0, 1.6] }],
+    [25, { rA: [-69.3, -39, 43, -58.3], lA: [-69.3, 39, -43, -58.3], body: [0, 0, 0, 6, 0, -.05], head: [4, 0, 0], rL: [-21.4, 0, 0, 42.9], lL: [-21.4, 0, 0, 42.9] }],
+    [28, { rA: [-20.3, -10.7, 33.3, -86.6], lA: [-20.3, 10.7, -33.3, -86.6], body: [0, 0, 0, 2, 0, 0], head: [-2, 0, 0], rL: [-.8, 0, 0, 1.6], lL: [-.5, 0, -0, 1.1] }],
+    [31, { rA: [-69.3, -39, 43, -58.3], lA: [-69.3, 39, -43, -58.3], body: [0, 0, 0, 6, 0, -.05], head: [4, 0, 0], rL: [-21.5, 0, -0, 42.9], lL: [-21.4, 0, 0, 42.9] }],
+    [34, { rA: [-20.3, -10.7, 33.3, -86.6], lA: [-20.3, 10.7, -33.3, -86.6], body: [0, 0, 0, 2, 0, 0], head: [-2, 0, 0], rL: [-1.1, 0, 0, 2.2], lL: [-.7, 0, -0, 1.5] }],
+    [37, { rA: [-69.3, -39, 43, -58.3], lA: [-69.3, 39, -43, -58.3], body: [0, 0, 0, 6, 0, -.05], head: [4, 0, 0], rL: [-21.4, 0, -0, 42.9], lL: [-21.4, 0, 0, 42.9] }],
+    [40, { rA: [-20.3, -10.7, 33.3, -86.6], lA: [-20.3, 10.7, -33.3, -86.6], body: [0, 0, 0, 2, 0, 0], head: [-2, 0, 0], rL: [-.6, 0, -0, 1.2], lL: [-.7, 0, -0, 1.4] }],
+  ] },
+  photo: { end: 38, stop: 45, keys: [
+    [6, { rA: [-67.5, 31.8, 12.6, -86.8], lA: [14.5, 53.9, -34.1, -79], body: [0, 10, -4, 0, -.03, -.03], head: [0, 5, -11], rL: [-15.4, 10, 6.8, 36.7], lL: [-14.2, 10, 6.4, 27.3] }],
+    [10, { rA: [-74.5, 31.8, 12.6, -86.8], lA: [14.5, 53.9, -34.1, -79], body: [0, 10, -4, 0, -.03, -.07], head: [0, 5, -11], rL: [-23.7, 10, 7, 53.6], lL: [-24.5, 10, 6.6, 47.6] }],
+    [14, { rA: [-67.5, 31.8, 12.6, -86.8], lA: [14.5, 53.9, -34.1, -79], body: [0, 10, -4, 0, -.03, -.03], head: [0, 5, -11], rL: [-15.4, 10, 6.8, 36.7], lL: [-14.2, 10, 6.4, 27.2] }],
+    [38, { rA: [-67.5, 31.8, 12.6, -86.8], lA: [14.5, 53.9, -34.1, -79], body: [0, 11, -5, 0, -.04, -.04], head: [0, 5, -13], rL: [-16.4, 11, 8.4, 39.9], lL: [-15, 11, 7.9, 29.1] }],
+  ] },
+  wai: { end: 34, stop: 42, keys: [
+    [8, { rA: [-65.9, -40.4, 44.5, -72.3], lA: [-65.9, 40.4, -44.5, -72.3], body: [0, 0, 0, 0, 0, 0], head: [0, 0, 0], rL: [-.7, 0, 0, 1.5], lL: [-.2, 0, 0, .5] }],
+    [15, { rA: [-65.9, -40.4, 44.5, -72.3], lA: [-65.9, 40.4, -44.5, -72.3], body: [0, 0, 0, 11, 0, -.02], head: [12, 0, 0], rL: [-13.2, 0, -0, 26.5], lL: [-13.2, 0, -0, 26.5] }],
+    [24, { rA: [-65.9, -40.4, 44.5, -72.3], lA: [-65.9, 40.4, -44.5, -72.3], body: [0, 0, 0, 12, 0, -.02], head: [13, 0, 0], rL: [-13.2, 0, -0, 26.5], lL: [-13.2, 0, -0, 26.5] }],
+    [33, { rA: [-65.9, -40.4, 44.5, -72.3], lA: [-65.9, 40.4, -44.5, -72.3], body: [0, 0, 0, 0, 0, 0], head: [0, 0, 0], rL: [-.9, 0, 0, 1.9], lL: [-.8, 0, 0, 1.5] }],
+  ] },
+  cheer: { end: 31, stop: 37, keys: [
+    [4, { rA: [-14.3, 22.1, 35, -97.1], lA: [-14.3, -22.1, -35, -97.1], body: [0, 0, 0, 4, 0, -.09], head: [3, 0, 0], rL: [-29.1, 0, 0, 58.2], lL: [-29.1, 0, -0, 58.2] }],
+    [8, { rA: [-157.7, 34.4, -26.5, -16.1], lA: [-157.7, -34.4, 26.5, -16.1], body: [0, 0, 0, 0, 0, .3], head: [-9, 0, 0], rL: [8, 0, 2, 34], lL: [-6, 0, -2, 8] }],
+    [12, { rA: [-14.3, 22.1, 35, -97.1], lA: [-14.3, -22.1, -35, -97.1], body: [0, 0, 0, 4, 0, -.09], head: [3, 0, 0], rL: [-29.1, 0, 0, 58.2], lL: [-29.1, 0, 0, 58.2] }],
+    [17, { rA: [-157.7, 34.4, -26.5, -16.1], lA: [-157.7, -34.4, 26.5, -16.1], body: [0, 0, 0, 0, 0, .3], head: [-9, 0, 0], rL: [-6, 0, 2, 8], lL: [8, 0, -2, 34] }],
+    [21, { rA: [-14.3, 22.1, 35, -97.1], lA: [-14.3, -22.1, -35, -97.1], body: [0, 0, 0, 4, 0, -.09], head: [3, 0, 0], rL: [-29.1, 0, 0, 58.2], lL: [-29.1, 0, 0, 58.2] }],
+    [26, { rA: [-157.7, 34.4, -26.5, -16.1], lA: [-157.7, -34.4, 26.5, -16.1], body: [0, 0, 0, 0, 0, .3], head: [-9, 0, 0], rL: [8, 0, 2, 34], lL: [-6, 0, -2, 8] }],
+    [30, { rA: [-14.3, 22.1, 35, -97.1], lA: [-14.3, -22.1, -35, -97.1], body: [0, 0, 0, 4, 0, -.09], head: [3, 0, 0], rL: [-29.1, 0, -0, 58.2], lL: [-29.1, 0, 0, 58.2] }],
+  ] },
+  dance: { end: 69, stop: 75, loopFrom: 6, keys: [
+    [6, { rA: [-27.3, -38.4, 42.9, -92.7], lA: [-27.3, 38.4, -42.9, -92.7], body: [0, 0, 0, 3, 0, -.11], head: [6, 0, 0], rL: [-32.3, 0, -0, 64.6], lL: [-32.3, 0, -0, 64.5] }],
+    [10, { rA: [-127.3, 43.6, -8.7, -30.5], lA: [-27.3, 38.4, -42.9, -92.7], body: [0, -14, -6, 0, .09, -.03], head: [-3, -10, 9], rL: [-20.1, -14, -1.5, 36], lL: [-6.8, -14, -1.9, 19.1] }],
+    [14, { rA: [-114.8, 45.8, -12, -30.2], lA: [-23.6, 43.3, -45.2, -85.3], body: [0, -14, -6, 3, .09, -.1], head: [5, -10, 9], rL: [-33.6, -14, -2.4, 63], lL: [-33.3, -14, -3.8, 74.2] }],
+    [18, { rA: [-127.3, 43.6, -8.7, -30.5], lA: [-27.3, 38.4, -42.9, -92.7], body: [0, -14, -6, 0, .09, -.03], head: [-3, -10, 9], rL: [-20.1, -14, -1.5, 36], lL: [-6.7, -14, -1.9, 19.1] }],
+    [22, { rA: [-27.3, -38.4, 42.9, -92.7], lA: [-27.3, 38.4, -42.9, -92.7], body: [0, 0, 0, 3, 0, -.11], head: [6, 0, 0], rL: [-32.3, 0, 0, 64.6], lL: [-32.3, 0, 0, 64.6] }],
+    [26, { rA: [-27.3, -38.4, 42.9, -92.7], lA: [-127.3, -43.6, 8.7, -30.5], body: [0, 14, 6, 0, -.09, -.03], head: [-3, 10, -9], rL: [-6.8, 14, 1.9, 19.1], lL: [-20.1, 14, 1.5, 36] }],
+    [30, { rA: [-23.6, -43.3, 45.2, -85.3], lA: [-114.8, -45.8, 12, -30.2], body: [0, 14, 6, 3, -.09, -.1], head: [5, 10, -9], rL: [-33.3, 14, 3.8, 74.2], lL: [-33.6, 14, 2.4, 63] }],
+    [34, { rA: [-27.3, -38.4, 42.9, -92.7], lA: [-127.3, -43.6, 8.7, -30.5], body: [0, 14, 6, 0, -.09, -.03], head: [-3, 10, -9], rL: [-6.8, 14, 1.9, 19.1], lL: [-20.1, 14, 1.5, 36] }],
+    [38, { rA: [-27.3, -38.4, 42.9, -92.7], lA: [-27.3, 38.4, -42.9, -92.7], body: [0, 0, 0, 3, 0, -.11], head: [6, 0, 0], rL: [-32.3, 0, -0, 64.6], lL: [-32.3, 0, -0, 64.6] }],
+    [42, { rA: [-127.3, 43.6, -8.7, -30.5], lA: [-27.3, 38.4, -42.9, -92.7], body: [0, -14, -6, 0, .09, -.03], head: [-3, -10, 9], rL: [-20.1, -14, -1.5, 36], lL: [-6.7, -14, -1.9, 19.1] }],
+    [46, { rA: [-114.8, 45.8, -12, -30.2], lA: [-23.6, 43.3, -45.2, -85.3], body: [0, -14, -6, 3, .09, -.1], head: [5, -10, 9], rL: [-33.6, -14, -2.4, 63], lL: [-33.3, -14, -3.8, 74.2] }],
+    [50, { rA: [-127.3, 43.6, -8.7, -30.5], lA: [-27.3, 38.4, -42.9, -92.7], body: [0, -14, -6, 0, .09, -.03], head: [-3, -10, 9], rL: [-20.1, -14, -1.5, 36], lL: [-6.8, -14, -1.9, 19.1] }],
+    [54, { rA: [-27.3, -38.4, 42.9, -92.7], lA: [-27.3, 38.4, -42.9, -92.7], body: [0, 0, 0, 3, 0, -.11], head: [6, 0, 0], rL: [-32.3, 0, -0, 64.6], lL: [-32.3, 0, 0, 64.6] }],
+    [58, { rA: [-27.3, -38.4, 42.9, -92.7], lA: [-127.3, -43.6, 8.7, -30.5], body: [0, 14, 6, 0, -.09, -.03], head: [-3, 10, -9], rL: [-6.8, 14, 1.9, 19.2], lL: [-20.1, 14, 1.5, 36] }],
+    [62, { rA: [-23.6, -43.3, 45.2, -85.3], lA: [-114.8, -45.8, 12, -30.2], body: [0, 14, 6, 3, -.09, -.1], head: [5, 10, -9], rL: [-33.3, 14, 3.8, 74.2], lL: [-33.6, 14, 2.4, 63] }],
+    [66, { rA: [-27.3, -38.4, 42.9, -92.7], lA: [-127.3, -43.6, 8.7, -30.5], body: [0, 14, 6, 0, -.09, -.03], head: [-3, 10, -9], rL: [-6.8, 14, 1.9, 19.1], lL: [-20.1, 14, 1.5, 36] }],
+  ] },
+};
+const EMOTE_REST = { rightArm: { x: -5, y: 2, z: 0 }, leftArm: { x: 5, y: 2, z: 0 }, rightLeg: { x: -1.9, y: 12, z: .1 }, leftLeg: { x: 1.9, y: 12, z: -.1 } }; // everything else rests at 0
+const EMOTE_PARTS = ['head', 'torso', 'rightArm', 'leftArm', 'rightLeg', 'leftLeg'], EMOTE_AXES = ['pitch', 'yaw', 'roll', 'bend', 'x', 'y', 'z'];
+const EMOTE_LIMBS = [['rightArm', 'rArm'], ['leftArm', 'lArm'], ['rightLeg', 'rLeg'], ['leftLeg', 'lLeg']];
+const TICK = 50, BLOCK = 16 / .9375, BODY_PIVOT = new THREE.Vector3(0, .7 * BLOCK, 0); // ms; limb pixels in a block of the body's x / y / z; the body turns about 0.7 blocks up
+const isTrue = v => v === true || String(v).toLowerCase() === 'true';
+// { ch: { 'part.axis': [[tick, value, easing], …] }, end, stop, loop, from }, or null when it isn't an emote
+function readEmote(data) {
+  const e = data?.emote, end = e?.endTick; if (!Array.isArray(e?.moves) || !Number.isFinite(end) || end < 0) return null;
+  const ch = {}, k = e.degrees === undefined || isTrue(e.degrees) ? 1 : 180 / Math.PI;
+  for (const m of e.moves) {
+    if (!m || !Number.isFinite(m.tick)) continue;
+    for (const p of EMOTE_PARTS) for (const a of EMOTE_AXES) { const v = m[p]?.[a]; if (Number.isFinite(v)) (ch[p + '.' + a] ||= []).push([m.tick, EMOTE_AXES.indexOf(a) < 4 ? v * k : v, String(m.easing || '')]); }
+  }
+  if (!Object.keys(ch).length) return null;
+  for (const c of Object.values(ch)) c.sort((a, b) => a[0] - b[0]);
+  return { ch, end, stop: Math.max(end, Number.isFinite(e.stopTick) ? e.stopTick : end), loop: isTrue(e.isLoop), from: clamp(Number.isFinite(e.returnTick) ? e.returnTick : 0, 0, end) };
+}
+const EASE_IN = { SINE: u => 1 - Math.cos(u * Math.PI / 2), QUAD: u => u ** 2, CUBIC: u => u ** 3, QUART: u => u ** 4, QUINT: u => u ** 5, EXPO: u => u ? 2 ** (10 * u - 10) : 0, CIRC: u => 1 - Math.sqrt(1 - u * u), BACK: u => 2.70158 * u ** 3 - 1.70158 * u * u,
+  ELASTIC: u => u === 0 || u === 1 ? u : -(2 ** (10 * u - 10)) * Math.sin((u * 10 - 10.75) * 2 * Math.PI / 3),
+  BOUNCE: u => { let x = 1 - u, n = 7.5625; return 1 - (x < 1 / 2.75 ? n * x * x : x < 2 / 2.75 ? n * (x -= 1.5 / 2.75) * x + .75 : x < 2.5 / 2.75 ? n * (x -= 2.25 / 2.75) * x + .9375 : n * (x -= 2.625 / 2.75) * x + .984375); } };
+function emoteEase(name, u) { // names it doesn't know play as a straight line, like in the game
+  const n = name.toUpperCase().replace(/^EASE/, ''); if (n === 'CONSTANT') return 0;
+  const m = n.match(/^(INOUT|IN|OUT)([A-Z]+)$/), f = m && EASE_IN[m[2]]; if (!f) return u;
+  return m[1] === 'IN' ? f(u) : m[1] === 'OUT' ? 1 - f(1 - u) : u < .5 ? f(2 * u) / 2 : 1 - f(2 - 2 * u) / 2;
+}
+function emoteAt(E, part, axis, t) {
+  const rest = EMOTE_REST[part]?.[axis] ?? 0, c = E.ch[part + '.' + axis]; if (!c) return rest;
+  const last = c[c.length - 1]; let again = false;
+  if (t > E.end) {
+    if (!E.loop) { const v = emoteAt(E, part, axis, E.end); return lerp(v, rest, E.stop > E.end ? clamp((t - E.end) / (E.stop - E.end)) : 1); }
+    if (t >= E.end + 1) { t = E.from + (t - E.end - 1) % (E.end + 1 - E.from); again = true; }
+  }
+  const next = E.loop && c.find(k => k[0] >= E.from); // where the next round picks this curve up
+  const wrap = passed => next && next !== last ? lerp(last[1], next[1], emoteEase(last[2], clamp(passed / Math.max(1, E.end + 1 - last[0] + next[0] - E.from)))) : last[1];
+  if (t >= last[0]) return E.loop ? wrap(t - last[0]) : last[1];
+  if (again && next && t < next[0]) return wrap(E.end + 1 - last[0] + t - E.from);
+  if (t < c[0][0]) return lerp(rest, c[0][1], easeInOut(t / c[0][0]));
+  let i = 0; while (c[i + 1][0] <= t) i++;
+  return lerp(c[i][1], c[i + 1][1], emoteEase(c[i][2], (t - c[i][0]) / (c[i + 1][0] - c[i][0])));
+}
+function presetEmote({ end, stop, loopFrom, keys }) {
+  const names = { rA: 'rightArm', lA: 'leftArm', rL: 'rightLeg', lL: 'leftLeg', body: 'torso', head: 'head' };
+  const moves = keys.flatMap(([tick, parts]) => Object.entries(parts).map(([p, v]) => ({ tick, easing: 'EASEINOUTQUAD', [names[p]]: Object.fromEntries(v.map((x, i) => [EMOTE_AXES[i], x])) })));
+  return readEmote({ emote: { endTick: end, stopTick: stop, isLoop: loopFrom !== undefined, returnTick: loopFrom, degrees: true, moves } });
+}
+const gestures = Object.fromEntries(Object.entries(GESTURES).map(([n, g]) => ['g' + n[0].toUpperCase() + n.slice(1), presetEmote(g)])); // id -> emote; the user's own are added at the start
+let playing = null, poseBlend = null; // playing: { id, E, since }; poseBlend: { from, since }, easing away from the pose at the last change
+const GESTURE_BLEND = 250; // ms
+function playGesture(id) { // the same looping gesture again, or null: stop
+  const E = id && gestures[id];
+  if (id && !E) { toast(t('“{0}” is no longer stored here. Delete it and add its file again.', state.gestures.find(g => g.id === id)?.name || id)); return; }
+  if (!id && !playing) return;
+  const stop = !id || playing?.id === id && E.loop;
+  poseBlend = avatar && { from: takePose(avatar), since: performance.now() };
+  playing = stop ? null : { id, E, since: performance.now() };
+  refreshGestureUI();
+}
+const poseNodes = A => [A.hop, A.torso, A.head, A.rArm, A.lArm, A.rLeg, A.lLeg];
+const bendOf = limb => figura?.cc?.bend?.[limb]?.deg || 0;
+const takePose = A => ({ nodes: poseNodes(A).map(o => [o.position.clone(), o.quaternion.clone()]), bends: EMOTE_LIMBS.map(([, limb]) => bendOf(limb)) });
+function putPose(A, pose) { poseNodes(A).forEach((o, i) => { o.position.copy(pose.nodes[i][0]); o.quaternion.copy(pose.nodes[i][1]); }); EMOTE_LIMBS.forEach(([, limb], i) => setBend(limb, pose.bends[i])); }
+const _ge = new THREE.Euler(), _gq = new THREE.Quaternion(), _gu = new THREE.Vector3(), _gf = new THREE.Vector3(), _gx = new THREE.Vector3(1, 0, 0), _gy = new THREE.Vector3(0, 1, 0);
+function emotePose(A, E, tick) {
+  const g = (p, a) => emoteAt(E, p, a, tick);
+  const turn = (q, p, whole) => q.setFromEuler(_ge.set(deg(g(p, 'pitch')) * (whole ? -1 : 1), deg(g(p, 'yaw')) * (whole ? 1 : -1), -deg(g(p, 'roll')), 'ZYX'));
+  // the whole body, with the user's hop and tilt on top
+  turn(A.hop.quaternion, 'torso', true);
+  A.hop.position.copy(BODY_PIVOT).sub(_gu.copy(BODY_PIVOT).applyQuaternion(A.hop.quaternion)).add(_gu.set(-g('torso', 'x'), g('torso', 'y'), -g('torso', 'z')).multiplyScalar(BLOCK));
+  A.hop.position.y += R.y; A.hop.quaternion.multiply(_gq.setFromEuler(_ge.set(0, 0, R.tilt)));
+  A.torso.position.copy(A.torso.userData.home); A.torso.quaternion.setFromEuler(_ge.set(deg(g('torso', 'bend')), 0, 0));
+  // the user's own head direction on top of the gesture's
+  A.head.position.copy(A.head.userData.home).add(_gu.set(g('head', 'x'), -g('head', 'y'), -g('head', 'z')));
+  turn(A.head.quaternion, 'head').multiply(_gq.setFromEuler(_ge.set(A.turn.pitch, A.turn.yaw * 1.25, A.turn.roll, 'YXZ')));
+  for (const [p, limb] of EMOTE_LIMBS) {
+    const o = A[limb], home = EMOTE_REST[p], arm = p.endsWith('Arm'), bend = g(p, 'bend');
+    o.position.copy(o.userData.home).add(_gu.set(g(p, 'x') - home.x, home.y - g(p, 'y'), home.z - g(p, 'z')));
+    turn(o.quaternion, p);
+    if (state.figuraMode !== 'off' && figura?.cc?.bend?.[limb]) { setBend(limb, arm ? -bend : bend); if (state.figuraFlip) o.quaternion.multiply(_gq.setFromAxisAngle(_gy, Math.PI)); }
+    else { // no elbow or knee: one straight piece from the shoulder or hip to the hand or foot
+      const up = arm ? 4 : 6; _gu.set(0, -1, 0); _gf.set(0, -6, 0).applyAxisAngle(_gx, deg(bend)).y -= up;
+      o.quaternion.multiply(_gq.setFromUnitVectors(_gu, _gf.normalize()));
+    }
+  }
+}
+// Over the finished pose of this frame: the playing gesture, and the easing after a start, a switch or a stop.
+function gesturePose(A, now) {
+  if (!playing && !poseBlend) return;
+  EMOTE_LIMBS.forEach(([, limb]) => { if (!arms[limb]?.w) setBend(limb, +$(limb.endsWith('Arm') ? '#bendArms' : '#bendLegs').value); }); // elbows and knees as they are without a gesture
+  if (playing) {
+    const tick = (now - playing.since) / TICK, { E } = playing;
+    if (!E.loop && tick >= E.stop) { const plain = takePose(A); emotePose(A, E, E.stop); poseBlend = { from: takePose(A), since: now }; putPose(A, plain); playing = null; refreshGestureUI(); }
+    else emotePose(A, E, Math.max(0, tick));
+  }
+  if (poseBlend) {
+    const k = easeInOut(clamp((now - poseBlend.since) / GESTURE_BLEND)), { nodes, bends } = poseBlend.from;
+    poseNodes(A).forEach((o, i) => { o.position.lerpVectors(nodes[i][0], o.position, k); o.quaternion.copy(_gq.copy(nodes[i][1]).slerp(o.quaternion, k)); });
+    EMOTE_LIMBS.forEach(([, limb], i) => setBend(limb, lerp(bends[i], bendOf(limb), k)));
+    if (k >= 1) poseBlend = null;
+  }
+  const up = Math.max(0, A.hop.position.y); A.shadow.scale.setScalar(1 / (1 + up * .05)); A.shadow.material.opacity = 1 / (1 + up * .06);
+}
+/* the user's own files: the curves in IndexedDB, name and hotkey in the settings */
+const ownGestures = () => Object.fromEntries(state.gestures.filter(g => gestures[g.id]).map(g => [g.id, gestures[g.id]]));
+async function storeGestures() { try { await idb.set('gestures', ownGestures()); } catch { toast(t('Couldn\'t store the gestures: you\'ll need to add them again next time')); } }
+async function addGestureFiles(files) {
+  const bad = [];
+  for (const f of files) {
+    let data = null, E = null; try { data = JSON.parse((await f.text()).replace(/^\uFEFF/, '')); E = readEmote(data); } catch {}
+    if (!E) { bad.push(f.name); continue; }
+    const id = 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name = typeof data.name === 'string' && data.name.trim() || f.name.replace(/\.json$/i, '');
+    gestures[id] = E; state.gestures = [...state.gestures, { id, name: name.slice(0, 60), key: '' }];
+  }
+  if (bad.length) toast(t('Not an Emotecraft .json file: {0}', bad.join(', ')), 5000);
+  if (bad.length < files.length) { save(); renderGestureList(); await storeGestures(); }
 }
 
 /* ---- the body leans with the user ---- */
@@ -1976,7 +2199,7 @@ function frame(now) {
   const lam = lerp(30, 3, state.smoothing);
   S.yaw = damp(S.yaw, T.yaw, lam, dt); S.pitch = damp(S.pitch, T.pitch, lam, dt); S.roll = damp(S.roll, T.roll, lam, dt);
   const hipsWere = avatar?.torso.position.x || 0;
-  for (const k of ['near', 'side']) S[k] = damp(S[k], state.leanOn ? T[k] : 0, lerp(14, 3, state.smoothing), dt); // a body is slower than a head
+  for (const k of ['near', 'side']) S[k] = damp(S[k], state.leanOn && !playing ? T[k] : 0, lerp(14, 3, state.smoothing), dt); // a body is slower than a head
   S.eyeA = blinkA; S.eyeB = blinkB; S.mouth = damp(S.mouth, srcMouth, 28, dt);
   for (const k of ['gazeX', 'gazeY']) S[k] = damp(S[k], T[k], 18, dt);
   for (const k of ['browA', 'browB']) S[k] = damp(S[k], T[k], 14, dt);
@@ -1989,7 +2212,8 @@ function frame(now) {
     const A = avatar;
     const yaw = clamp(S.yaw, -1.1, 1.1), pitch = clamp(S.pitch + S.exPitch, -.7, .8), roll = clamp(S.roll + S.exRoll, -.6, .6);
     const was = A.turn;
-    A.head.rotation.set(pitch + R.nod * .5, yaw * .8, roll); A.turn = { yaw: yaw * .8, pitch: pitch + R.nod * .5 };
+    for (const o of [A.head, A.rArm, A.lArm]) o.position.copy(o.userData.home); // a gesture moves them
+    A.head.rotation.set(pitch + R.nod * .5, yaw * .8, roll); A.turn = { yaw: yaw * .8, pitch: pitch + R.nod * .5, roll };
     A.torso.rotation.set(pitch * .08, yaw * .22, roll * .18);
     const breath = Math.sin(t * 2.1) * .012;
     A.torso.scale.set(1, 1 + breath, 1);
@@ -1999,10 +2223,11 @@ function frame(now) {
     A.lArm.rotation.set(-sway - air * .25, 0, .07 + air * .5 - yaw * .05);
     leanPose(A);
     stepArms(now, dt); poseArms(A);
-    A.rLeg.rotation.x = air * .25; A.lLeg.rotation.x = -air * .15;
-    A.hop.position.y = R.y; A.hop.rotation.z = R.tilt;
+    A.rLeg.rotation.x = air * .25; A.lLeg.rotation.x = -air * .15; A.rLeg.rotation.y = A.lLeg.rotation.y = 0;
+    A.hop.position.set(0, R.y, 0); A.hop.rotation.set(0, 0, R.tilt);
     const xs = 1 / Math.sqrt(R.sq); A.hop.scale.set(xs, R.sq, xs);
     A.shadow.scale.setScalar(1 / (1 + R.y * .05)); A.shadow.material.opacity = 1 / (1 + R.y * .06);
+    gesturePose(A, now);
     // ears spring
     const phys = state.swingOn ? state.physics : 0;
     const dYaw = (A.turn.yaw - was.yaw) / Math.max(dt, 1e-3), dPitch = (A.turn.pitch - was.pitch) / Math.max(dt, 1e-3);
@@ -2346,7 +2571,7 @@ function computeFiguraRest() {
   if (!figura || !avatar) return;
   const A = avatar, movable = [A.head, A.torso, A.body, A.rArm, A.lArm, A.rLeg, A.lLeg, A.hop];
   const saved = movable.map(o => [o.position.clone(), o.quaternion.clone(), o.scale.clone()]);
-  for (const o of movable) { o.quaternion.identity(); o.scale.set(1, 1, 1); }
+  for (const o of movable) { o.quaternion.identity(); o.scale.set(1, 1, 1); if (o.userData.home) o.position.copy(o.userData.home); } // a lean or a gesture moves them
   A.hop.position.set(0, 0, 0);
   A.root.updateMatrixWorld(true);
   const piv = skinPivots(A), q = new THREE.Quaternion();
@@ -3086,7 +3311,9 @@ $('#skinDrop').onclick = () => $('#skinFile').click();
 $('#skinFile').onchange = async e => { const f = e.target.files[0]; if (f) await loadSkinFile(f); e.target.value = ''; };
 async function loadSkinFile(f) { if (await setSkin(await fileToDataURL(f), { resetFace: true })) toast(t('Skin loaded: {0}', f.name)); }
 $('#btnDefaultSkin').onclick = () => setSkin(makeDefaultSkin(), { resetFace: true });
-$('#btnSaveAvatar').onclick = () => { const { view, ...rest } = state; for (const k of COMPUTER_KEYS) delete rest[k]; download(new Blob([JSON.stringify(rest)], { type: 'application/json' }), 'avatar.cubecast.json'); };
+// left out: what belongs to this computer, and your own gestures (their files are often made by others)
+function avatarData() { const { view, gestures, ...rest } = state; for (const k of COMPUTER_KEYS) delete rest[k]; return rest; }
+$('#btnSaveAvatar').onclick = () => download(new Blob([JSON.stringify(avatarData())], { type: 'application/json' }), 'avatar.cubecast.json');
 $('#btnLoadAvatar').onclick = () => $('#avatarFile').click();
 $('#avatarFile').onchange = async e => { const f = e.target.files[0]; if (f) await loadAvatarFile(f); e.target.value = ''; };
 // The settings in an avatar file, or null when it isn't one. The file may come from someone else, so only known
@@ -3101,7 +3328,7 @@ function readAvatarData(data) {
     ...Object.fromEntries(BLOB_KEYS.map(k => [k, v => typeof v === 'string' && /^data:image\//.test(v)])),
   };
   for (const [k, d] of Object.entries(DEFAULTS)) {
-    if (['hotkeys', 'expressions', 'lang', 'view', ...COMPUTER_KEYS].includes(k) || !Object.hasOwn(data, k)) continue;
+    if (['hotkeys', 'expressions', 'lang', 'view', 'gestures', ...COMPUTER_KEYS].includes(k) || !Object.hasOwn(data, k)) continue;
     const v = data[k];
     if (special[k] ? v === null || special[k](v) : v !== null && kind(v) === kind(d)) next[k] = v;
   }
@@ -3125,7 +3352,7 @@ async function loadAvatarFile(f) {
 $('#btnReset').onclick = async () => {
   if (!confirm(t('Reset all settings, including your skin, expressions and 3D model?'))) return;
   clearTimeout(saveTimer); localStorage.removeItem(LS_KEY);
-  try { await idb.del('blobs'); await idb.del('figura'); } catch (e) { console.warn('reset: IndexedDB not cleared', e); }
+  try { await idb.del('blobs'); await idb.del('figura'); await idb.del('gestures'); } catch (e) { console.warn('reset: IndexedDB not cleared', e); }
   location.reload();
 };
 // drag & drop anywhere
@@ -3154,6 +3381,22 @@ function renderExprList() {
   });
   refreshExprUI();
 }
+// ---- gestures ----
+function renderGestureList() {
+  $('#gestureList').innerHTML = state.gestures.map((g, i) => `<div class="exitem"><input type="text" maxlength="60" value="${esc(g.name)}" data-gname="${i}" aria-label="${esc(t('Name'))}" style="flex:1;min-width:0"><button data-gkey="${i}" title="${esc(t('Hotkey'))}" style="min-width:52px">${g.key ? esc(keyLabel(g.key)) + globalBadge(g.key) : '—'}</button><button data-gplay="${esc(g.id)}" title="${esc(t('Play / stop'))}">▶</button><button class="danger" data-gdel="${i}" title="${esc(t('Delete'))}">✕</button></div>`).join('');
+  $$('[data-gname]').forEach(el => el.onchange = () => { const g = state.gestures[el.dataset.gname]; g.name = el.value.trim() || g.name; el.value = g.name; save(); });
+  $$('[data-gkey]').forEach(b => b.onclick = () => startRecording(c => { state.gestures[b.dataset.gkey].key = c; renderGestureList(); save(); }, b));
+  $$('[data-gplay]').forEach(b => b.onclick = () => playGesture(b.dataset.gplay));
+  $$('[data-gdel]').forEach(b => b.onclick = async () => {
+    const g = state.gestures[b.dataset.gdel]; if (playing?.id === g.id) playGesture(null);
+    state.gestures = state.gestures.filter(x => x !== g); delete gestures[g.id]; save(); renderGestureList(); syncGlobalHotkeys(); await storeGestures();
+  });
+  refreshGestureUI();
+}
+function refreshGestureUI() { $$('[data-gesture],[data-gplay]').forEach(b => b.classList.toggle('on', playing?.id === (b.dataset.gesture || b.dataset.gplay))); }
+$$('[data-gesture]').forEach(b => b.onclick = () => playGesture(b.dataset.gesture));
+$('#btnAddGesture').onclick = () => $('#gestureFiles').click();
+$('#gestureFiles').onchange = async e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) await addGestureFiles(fs); };
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 function refreshExprUI() {
   $$('[data-ex]').forEach(b => b.classList.toggle('on', activeEx.has(b.dataset.ex)));
@@ -3207,7 +3450,7 @@ addEventListener('keydown', e => {
   if (!hit) return;
   e.preventDefault();
   if (globalStatus.get(c)) return; // Windows hands this combo to globalKey instead, so it would run twice
-  if (hit.action) doAction(hit.action); else { triggerExpr(hit.ex.id, 'down'); heldExpr.set(e.code, hit.ex.id); }
+  if (hit.action) doAction(hit.action); else if (hit.gesture) playGesture(hit.gesture); else { triggerExpr(hit.ex.id, 'down'); heldExpr.set(e.code, hit.ex.id); }
 });
 // Leaving the window (Alt+Tab, clicking a game): the key-up never arrives here, so end what a held key keeps on;
 // a half-finished recording would also keep the global hotkeys paused.
@@ -3216,11 +3459,13 @@ addEventListener('blur', () => {
   for (const id of heldExpr.values()) if (exprById(id)?.mode === 'hold') triggerExpr(id, 'up');
   heldExpr.clear();
 });
-// what a combo does: an action first, else an expression (same order for local and global presses)
+// what a combo does: an action first, else an expression, else one of the user's own gestures (same order for local and global presses)
 function comboTarget(c) {
   for (const [a, k] of Object.entries(state.hotkeys)) if (k && k === c) return { action: a };
   const ex = state.expressions.find(x => x.key && x.key === c);
-  return ex ? { ex } : null;
+  if (ex) return { ex };
+  const own = state.gestures.find(g => g.key && g.key === c);
+  return own ? { gesture: own.id } : null;
 }
 
 /* ---------- global hotkeys (Windows app only) ---------- */
@@ -3238,18 +3483,18 @@ function globalBadge(c) {
 }
 async function syncGlobalHotkeys() {
   if (!desktopApi) return;
-  const combos = [...new Set([...Object.values(state.hotkeys), ...state.expressions.map(e => e.key)].filter(isGlobalCombo))];
+  const combos = [...new Set([...Object.values(state.hotkeys), ...[...state.expressions, ...state.gestures].map(e => e.key)].filter(isGlobalCombo))];
   let claimed = {}; const seq = ++syncSeq;
   try { claimed = (await desktopApi.set_hotkeys(combos)) || {}; } catch (e) { console.warn('global hotkeys not claimed', e); }
   if (seq !== syncSeq) return;
   globalStatus.clear(); for (const c of combos) globalStatus.set(c, !!claimed[c]);
-  renderHotkeys(); renderExprList();
+  renderHotkeys(); renderExprList(); renderGestureList();
 }
 // called by the desktop app (desktop/main.py) when a claimed combo is pressed or released
 function globalKey(c, phase) {
   const hit = comboTarget(c);
   if (!hit) return;
-  if (phase === 'down') { if (hit.action) doAction(hit.action); else triggerExpr(hit.ex.id, 'down'); }
+  if (phase === 'down') { if (hit.action) doAction(hit.action); else if (hit.gesture) playGesture(hit.gesture); else triggerExpr(hit.ex.id, 'down'); }
   else if (hit.ex?.mode === 'hold') triggerExpr(hit.ex.id, 'up');
 }
 function connectDesktop() {
@@ -3263,8 +3508,8 @@ $('#btnGamingKeys').onclick = () => {
     const p = k.split('+'), code = p.pop(); return ['Ctrl', 'Alt', ...(p.includes('Shift') ? ['Shift'] : []), code].join('+');
   };
   for (const a in state.hotkeys) state.hotkeys[a] = gaming(state.hotkeys[a]);
-  for (const ex of state.expressions) ex.key = gaming(ex.key);
-  renderHotkeys(); renderExprList(); fillExEditor(); save(); syncGlobalHotkeys();
+  for (const x of [...state.expressions, ...state.gestures]) x.key = gaming(x.key);
+  renderHotkeys(); renderExprList(); renderGestureList(); fillExEditor(); save(); syncGlobalHotkeys();
 };
 addEventListener('keyup', e => { const id = heldExpr.get(e.code); if (id) { heldExpr.delete(e.code); if (exprById(id)?.mode === 'hold') triggerExpr(id, 'up'); } });
 
@@ -3313,7 +3558,8 @@ $('#btnShot').onclick = () => { const r = stageEl.getBoundingClientRect(), k = f
 // skins and background live in IndexedDB; settings saved before that still carry them in localStorage
 try { const b = await idb.get('blobs'); if (b) { for (const k of BLOB_KEYS) state[k] = b[k] ?? null; savedBlobs = b; } }
 catch (e) { console.warn('skin restore failed', e); }
-syncSeg(); applyLight(); applyBackground(); renderHotkeys(); renderExprList(); fillExEditor();
+try { Object.assign(gestures, await idb.get('gestures') || {}); } catch (e) { console.warn('gestures not restored', e); }
+syncSeg(); applyLight(); applyBackground(); renderHotkeys(); renderExprList(); renderGestureList(); fillExEditor();
 faceHistory = state.faceMap ? [state.faceMap.slice()] : []; faceHistIdx = faceHistory.length - 1;
 if (!(await setSkin(state.skin || makeDefaultSkin()))) {
   await setSkin(makeDefaultSkin()); // the saved skin can't be read: show the sample instead of an empty stage
@@ -3324,7 +3570,8 @@ try { const ff = await idb.get('figura'); if (ff?.length) await setFigura(ff, fa
 if (params.has('stage')) { setStageMode(true); if (state.trackMode === 'camera') startCamera(); }
 requestAnimationFrame(frame);
 connectDesktop();
-window.__cubecast = { state, doAction, setBend, triggerExpr, composeFace, applyCubeCastFace, appEffects, globalKey, syncGlobalHotkeys, get avatar() { return avatar; }, get figura() { return figura; }, _dbg: { get vowel() { return vowelMem.vowel; }, collisionBoxes, boxDepth, THREE, DEFAULTS, TH, readAvatarData, readSettings, makePacer, renderer, camera, controls,
+window.__cubecast = { state, doAction, playGesture, setBend, triggerExpr, composeFace, applyCubeCastFace, appEffects, globalKey, syncGlobalHotkeys, get avatar() { return avatar; }, get figura() { return figura; }, _dbg: { get vowel() { return vowelMem.vowel; }, collisionBoxes, boxDepth, THREE, DEFAULTS, TH, readAvatarData, readSettings, makePacer, renderer, camera, controls, readEmote, emoteAt, avatarData, gesture: () => playing, storedGestures: () => idb.get('gestures'),
+  tryEmote(data) { gestures.try = readEmote(data); playGesture('try'); return 'try'; },
   // checks only: stand-ins for the tracker and the camera, so made-up results run through the real code; null = camera off again
   useTracker(fake) {
     stopPose(); loadPose = fake?.loadPose || (fake?.pose ? async () => fake.pose : loadPoseReal); loadFace = fake?.loadFace || loadFaceReal;

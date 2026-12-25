@@ -105,6 +105,10 @@
     const head = C.figura.parts.find(p => p.name.toLowerCase() === 'head').group, where = () => head.getWorldPosition(new THREE.Vector3()), a = where();
     await go({ x: 15, dist: 51 }); const d = where().sub(a); return d.x < -2 && d.z > 3 || 'model head moved by ' + n2(d.toArray());
   });
+  await check('modelLoadedWhileLeaning', async () => { // switching an option puts the model on the rig again
+    const gaps = () => C.figura.parts.filter(p => p.rest).map(p => new THREE.Vector3().setFromMatrixPosition(p.rest)); await go({}, 900); const el = $('#figPhysSoft'), flip = async () => { el.click(); await wait(100); el.click(); await wait(100); };
+    await flip(); const a = gaps(); await go({ x: 25, dist: 45 }); await flip(); const b = gaps(), off = Math.max(...a.map((v, i) => v.distanceTo(b[i]))); return off < .01 || 'a part sits ' + off.toFixed(2) + ' off';
+  });
   await check('panel', async () => {
     const on = $('#leanOn'), amount = $('#leanAmount'); if (!on || !amount) return 'controls missing';
     on.click(); const off = S.leanOn; on.click(); amount.value = 1.5; amount.dispatchEvent(new Event('input')); const v = S.leanAmount; amount.value = 1; amount.dispatchEvent(new Event('input'));
