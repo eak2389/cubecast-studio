@@ -13,6 +13,7 @@ from ctypes import wintypes
 
 import webview
 
+from donations import DonationReader
 from hotkeys import HotkeyManager
 from remote import RemoteServer
 from virtualcam import VirtualCamera
@@ -75,10 +76,10 @@ def already_running():
 
 
 class Api:
-    """What the page can call as window.pywebview.api.*: hotkeys that work while gaming, the remote control, the virtual camera."""
+    """What the page can call as window.pywebview.api.*: hotkeys that work while gaming, the remote control, the virtual camera, donations."""
 
-    def __init__(self, hotkeys, remote, camera):
-        self._hotkeys, self._remote, self._camera = hotkeys, remote, camera
+    def __init__(self, hotkeys, remote, camera, donations):
+        self._hotkeys, self._remote, self._camera, self._donations = hotkeys, remote, camera, donations
 
     def set_hotkeys(self, combos):
         return self._hotkeys.set_hotkeys(combos)
@@ -107,6 +108,21 @@ class Api:
     def vcam_stop(self):
         self._camera.stop()
 
+    def donate_key(self, key):
+        return self._donations.set_key(key)
+
+    def donate_forget(self):
+        self._donations.forget_key()
+
+    def donate_start(self):
+        self._donations.start()
+
+    def donate_stop(self):
+        self._donations.stop()
+
+    def donate_poll(self, session, seq):
+        return self._donations.poll(session, seq)
+
 
 def main():
     if already_running():
@@ -124,14 +140,14 @@ def main():
     hotkeys = HotkeyManager(tell_page('down'), tell_page('up'))
     hotkeys.start()
     remote = RemoteServer(lambda button, phase: window.evaluate_js(f'window.__cubecast?.remotePress({json.dumps(button)}, {json.dumps(phase)})'), resource('app', 'remote.html'))
-    camera = VirtualCamera()
+    camera, donations = VirtualCamera(), DonationReader(os.path.join(data_dir, 'easydonate.key'))
     window = webview.create_window(
-        APP_NAME, resource('app', 'index.html'), js_api=Api(hotkeys, remote, camera),
+        APP_NAME, resource('app', 'index.html'), js_api=Api(hotkeys, remote, camera, donations),
         width=1360, height=860, min_size=(900, 600), background_color='#0e1015', text_select=True,
     )
     window.events.loaded += lambda: allow_camera_and_mic(window)
     window.events.closing += hotkeys.stop
-    window.events.closed += lambda: (remote.stop(), camera.stop())
+    window.events.closed += lambda: (remote.stop(), camera.stop(), donations.stop())
     webview.start(
         gui='edgechromium', http_server=True, http_port=PORT,
         private_mode=False, storage_path=data_dir, debug='--debug' in sys.argv,

@@ -179,6 +179,21 @@ input[type=color]{width:38px;height:28px;border:1px solid var(--line2);border-ra
 .legend{display:flex;flex-wrap:wrap;gap:6px}
 .legend button{display:flex;align-items:center;gap:6px;font-size:12.5px;padding:5px 9px}
 .legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+/* donations */
+.dnrow{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.dnrow b{display:inline-block;min-width:58px}
+.offrow .dnrow{opacity:.5;text-decoration:line-through}
+.dnwho{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dnwho small{display:block;color:var(--mute);font-size:12px}
+#priceSign,#donorTag{position:absolute;z-index:3;pointer-events:none;background:#2c2118;color:#fff4dc;border:.2em solid #8a6538;box-shadow:inset 0 0 0 .13em #1b130d}
+#priceSign{max-width:46%;padding:.55em .8em .65em;line-height:1.4}
+#priceSign h4{margin:0 0 .25em;font-size:1em;color:#ffd27a}
+#priceSign p{margin:0;display:flex;gap:.8em}
+#priceSign p span:first-child{min-width:3.6em;text-align:right;font-weight:700;color:#ffd27a;white-space:nowrap}
+#priceSign.tl{left:14px;top:58px}#priceSign.tr{right:14px;top:62px}#priceSign.bl{left:14px;bottom:14px}#priceSign.br{right:14px;bottom:14px}
+body.stage-mode #priceSign.tl,body.stage-mode #priceSign.tr{top:14px}
+#donorTag{left:64%;top:36%;max-width:32%;padding:.4em .8em;font-size:18px;overflow-wrap:anywhere}
+#donorTag p{margin:0}#donorTag p:first-child{font-weight:700}
 /* the character library */
 .libhead{display:flex;align-items:center;gap:8px;margin-bottom:8px}
 .libhead h3{flex:1;margin:0;font-size:17px;font-weight:500}
@@ -268,15 +283,18 @@ html:has(body.stage-mode.bg-transparent){background:transparent}
 </script>
 </head>
 <body data-page="live">
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></symbol><symbol id="i-follow" viewBox="0 0 24 24"><path d="M15 10.5 21 7v10l-6-3.5z"/><rect x="3" y="6" width="12" height="12" rx="2.5"/></symbol><symbol id="i-cam" viewBox="0 0 24 24"><path d="M15 10.5 21 7v10l-6-3.5z"/><rect x="3" y="6" width="12" height="12" rx="2.5"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M9.5 20.5V14h5v6.5"/></symbol><symbol id="i-radio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 19.1a10 10 0 0 1 0-14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></symbol><symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol><symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18h2"/></symbol><symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol><symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/></symbol><symbol id="i-dots" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.5"/></symbol><symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1"/></symbol><symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-box" viewBox="0 0 24 24"><path d="M12 3 4 7.5v9l8 4.5 8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></symbol></defs></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></symbol><symbol id="i-follow" viewBox="0 0 24 24"><path d="M15 10.5 21 7v10l-6-3.5z"/><rect x="3" y="6" width="12" height="12" rx="2.5"/></symbol><symbol id="i-cam" viewBox="0 0 24 24"><path d="M15 10.5 21 7v10l-6-3.5z"/><rect x="3" y="6" width="12" height="12" rx="2.5"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M9.5 20.5V14h5v6.5"/></symbol><symbol id="i-radio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 19.1a10 10 0 0 1 0-14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></symbol><symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol><symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18h2"/></symbol><symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol><symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/></symbol><symbol id="i-dots" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.5"/></symbol><symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1"/></symbol><symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></symbol><symbol id="i-gift" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10.5" rx="1.5"/><path d="M3 6.5h18V10H3zM12 6.5v14M12 6.5C9 6.5 7.5 5.3 7.5 4s2.5-1.8 4.5 2.5C14 2.2 16.5 2.7 16.5 4S15 6.5 12 6.5z"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-box" viewBox="0 0 24 24"><path d="M12 3 4 7.5v9l8 4.5 8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></symbol></defs></svg>
 <div id="app">
 <main>
   <div id="stage"></div>
+  <div id="priceSign" hidden></div>
+  <div id="donorTag" hidden></div>
   <div class="chips">
     <button class="chip" id="camChip" title="Camera on / off" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-cam"/></svg><span id="trackText">Demo</span><span class="dot" id="trackDot"></span></button>
     <button class="chip" id="micChip" title="Microphone on / off" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-mic"/></svg><span id="micWord">Mic off</span><span class="meter" id="micLevel" hidden><i id="micChipBar"></i></span></button>
     <button class="chip" id="vcamChip" data-goto="obs" hidden><svg class="i" aria-hidden="true"><use href="#i-radio"/></svg><span>Virtual camera</span><span class="dot ok"></span></button>
     <button class="chip" id="remoteChip" data-goto="remote" hidden><svg class="i" aria-hidden="true"><use href="#i-phone"/></svg><span>Remote control</span><span class="dot ok"></span></button>
+    <button class="chip" id="donateChip" data-goto="donate" hidden><svg class="i" aria-hidden="true"><use href="#i-gift"/></svg><span>Donations</span><b id="dnCount"></b><span class="dot"></span></button>
     <div class="chip" id="exprChip" style="display:none"></div>
   </div>
   <div class="topright"><button id="btnStage2" class="primary withi" title="Stage mode"><svg class="i" aria-hidden="true"><use href="#i-full"/></svg>Stage mode</button></div>
@@ -330,6 +348,7 @@ html:has(body.stage-mode.bg-transparent){background:transparent}
       <button data-tab="fx" data-in="scene">Effects</button>
       <button data-tab="obs" data-in="out">OBS and calls</button>
       <button data-tab="remote" data-in="out">Remote control</button>
+      <button data-tab="donate" data-in="out">Donations</button>
       <button data-tab="look" data-in="app">Look</button>
       <button data-tab="perf" data-in="app">Smoothness</button>
       <button data-tab="keys" data-in="app">Hotkeys</button>
@@ -752,6 +771,76 @@ html:has(body.stage-mode.bg-transparent){background:transparent}
     </div>
   </section>
 
+  <section class="tab" id="tab-donate">
+    <p class="hint" id="donateNote">Donations are part of the Windows app.</p>
+    <div id="donateBox" style="display:none">
+      <h3>Donations</h3>
+      <div class="card">
+        <div class="row"><label><input type="checkbox" id="dnOn"> Donations make the avatar react</label></div>
+        <p class="hint" id="dnState"></p>
+        <div class="grid3"><button id="btnDnPause">Pause</button><button id="btnDnSkip">Skip this one</button><button id="btnDnClear">Clear the queue</button></div>
+        <p class="hint" id="dnQueue"></p>
+        <div class="row"><button id="btnDnBack" style="flex:1" hidden>Take off everything from donations</button></div>
+      </div>
+      <h3>Price table</h3>
+      <div class="pick shut">
+      <div class="exlist" id="dnList"></div>
+      <div class="card" id="dnEditor" hidden>
+        <div class="row"><label><input type="checkbox" id="dnRowOn"> In use</label></div>
+        <div class="row"><label>Amount (baht)</label><input type="number" id="dnAmount" min="1" max="1000000" step="1" style="width:110px"></div>
+        <div class="row"><span class="lbl">What happens</span></div>
+        <div class="pills" id="dnActs"></div>
+        <div class="row"><select id="dnAct" aria-label="What happens" style="flex:1;max-width:none"></select></div>
+        <div class="row"><label>How long (0 = once)</label><input type="number" id="dnTime" min="0" step="1" aria-label="How long (0 = once)" style="width:80px"><select id="dnUnit" aria-label="Unit of time"><option value="1">seconds</option><option value="60">minutes</option></select></div>
+        <p class="hint">With an item, outfit or character the time is for that: it comes off again by itself, and the queue goes on meanwhile.</p>
+        <div class="row"><label>Words on the sign</label><input type="text" id="dnLabel" maxlength="60" style="width:190px"></div>
+        <div class="row"><label>Hotkey</label><span id="dnRowKey"></span></div>
+        <div class="row"><button id="btnDnDel" class="danger" style="flex:1">Delete this row</button></div>
+      </div>
+      </div>
+      <div class="row"><button id="btnDnAdd" style="flex:1">+ New amount</button></div>
+      <p class="hint">An amount between two rows gets the lower one.</p>
+      <h3>On stream</h3>
+      <div class="card part">
+        <div class="row"><label><input type="checkbox" id="dnSign"> Show the price table</label></div>
+        <div class="more">
+          <div class="row"><label>Corner</label><select id="dnCorner"><option value="tl">Top left</option><option value="tr">Top right</option><option value="bl">Bottom left</option><option value="br">Bottom right</option></select></div>
+          <div class="row"><label>Size</label><input type="range" id="dnSignSize" min="0.6" max="2.5" step="0.05"><output></output></div>
+          <p class="hint">Seen when OBS captures the window. The virtual camera shows only the avatar.</p>
+        </div>
+      </div>
+      <div class="card">
+        <p class="hint">Beside the avatar. EasyDonate already shows these in its own alert.</p>
+        <div class="row"><label><input type="checkbox" id="dnName"> Name of the donor</label></div>
+        <div class="row"><label><input type="checkbox" id="dnMoney"> The amount</label></div>
+        <div class="row"><label><input type="checkbox" id="dnMessage"> Their message</label></div>
+      </div>
+      <details class="adv"><summary>Rules</summary>
+        <div class="row"><label><input type="checkbox" id="dnExact"> Only the exact amount counts</label></div>
+        <div class="row"><label>The same again while it is still on</label><select id="dnAgain"><option value="longer">Lasts longer</option><option value="fresh">Starts anew</option></select></div>
+        <div class="row"><label>Rest between two (seconds)</label><input type="range" id="dnGap" min="0" max="10" step="0.5"><output></output></div>
+        <div class="row"><label><input type="checkbox" id="dnStage"> Only in stage mode</label></div>
+      </details>
+      <h3>Last donations</h3>
+      <p class="hint" id="dnNone">None yet</p>
+      <div class="exlist" id="dnHistory"></div>
+      <div id="dnKeyPart">
+      <h3>EasyDonate</h3>
+      <div class="card">
+        <div id="dnKeyNew">
+          <p class="hint">Make a key at <a href="https://easydonate.app/dashboard/developer?tab=apiKeys" target="_blank" rel="noopener">EasyDonate → Developer → API Keys</a>. Tick only <kbd>read:donations</kbd>: with that this app can read donations and nothing else.</p>
+          <div class="row"><input type="password" id="dnKey" placeholder="Paste the key here" aria-label="Paste the key here" autocomplete="off" spellcheck="false" style="flex:1;min-width:0"><button id="btnDnKey" class="primary">Connect</button></div>
+          <p class="hint" id="dnKeySays" role="status"></p>
+          <p class="hint">The key stays encrypted on this computer. Never show it on stream or send it to anyone.</p>
+        </div>
+        <div id="dnKeyThere" hidden>
+          <div class="row"><span class="lbl">A key is stored on this computer</span><button id="btnDnForget" class="danger">Remove</button></div>
+        </div>
+      </div>
+      </div>
+    </div>
+  </section>
+
   <section class="tab" id="tab-look">
     <h3>Look of the app</h3>
     <div class="seg" id="lookSeg"><button data-look="auto">Same as Windows</button><button data-look="light"><svg class="i" aria-hidden="true"><use href="#i-sun"/></svg> Bright</button><button data-look="dark"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg> Dark</button></div>
@@ -826,7 +915,8 @@ const LS_KEY = 'cubecast.v1';
 const ACTION_NAMES = { hop: 'Hop', bighop: 'Big hop', tiltL: 'Tilt left', tiltR: 'Tilt right', nod: 'Nod', squash: 'Squash',
   calibrate: 'Recenter camera', clearExpr: 'Clear expressions', toggleEars: 'Ears on/off', toggleTail: 'Tail on/off', stage: 'Stage mode',
   viewFace: 'View: face', viewBust: 'View: half body', viewFull: 'View: full body', shot1: 'View: my shot 1', shot2: 'View: my shot 2', shot3: 'View: my shot 3', turnAround: 'Turn around the avatar once', toggleScene: '3D scene on/off', toggleFxMute: 'Effect sounds on/off',
-  gWave: 'Gesture: wave', gClap: 'Gesture: clap', gPhoto: 'Gesture: photo pose', gWai: 'Gesture: wai', gCheer: 'Gesture: cheer', gDance: 'Gesture: dance' };
+  gWave: 'Gesture: wave', gClap: 'Gesture: clap', gPhoto: 'Gesture: photo pose', gWai: 'Gesture: wai', gCheer: 'Gesture: cheer', gDance: 'Gesture: dance',
+  donatePause: 'Donations: pause / go on', donateSkip: 'Donations: skip this one', donateClear: 'Donations: clear the queue' };
 const DEFAULT_HOTKEYS = Object.fromEntries(Object.keys(ACTION_NAMES).map(a => [a, ''])); // none is set until the user sets one
 // Keys that older versions had set by themselves: taken once out of settings and avatar files from then (they have no keysAreOwn).
 // Keys the user chose stay.
@@ -865,8 +955,11 @@ const PERF = {
   balanced: { fpsCap: 60, faceRate: 30, armsRate: 20, renderScale: 1 },
   light: { fpsCap: 30, faceRate: 15, armsRate: 15, renderScale: .75 },
 };
-const PERF_KEYS = Object.keys(PERF.balanced), COMPUTER_KEYS = [...PERF_KEYS, 'swingOn', 'trackOn', 'vcamSize', 'remote', 'camId', 'micId', 'camWanted', 'micWanted', 'autoDevices', 'theme', 'centre', 'guideDone', 'chars', 'charId', 'charView']; // these belong to the computer, not to the avatar: left out of avatar files
+const PERF_KEYS = Object.keys(PERF.balanced), COMPUTER_KEYS = [...PERF_KEYS, 'swingOn', 'trackOn', 'vcamSize', 'remote', 'camId', 'micId', 'camWanted', 'micWanted', 'autoDevices', 'theme', 'centre', 'guideDone', 'chars', 'charId', 'charView', 'donate']; // these belong to the computer, not to the avatar: left out of avatar files
 const DEFAULTS = {
+  donate: { on: false, sign: false, corner: 'bl', signSize: 1, name: false, amount: false, message: false, exact: false, again: 'longer', gap: 1, stageOnly: false, // again: the same thing while it is still on: 'longer' or 'fresh' (its time starts anew)
+    rows: [[10, 0, ['a:hop', 'Hop'], ['f:hearts', 'Hearts']], [20, 0, ['a:gWave', 'Wave']], [50, 10, ['a:gDance', 'Dance'], ['f:confetti', 'Confetti']], [100, 300, ['i:crown', 'Crown']]]
+      .map(([amount, secs, ...acts]) => ({ id: 'p' + amount, on: true, amount, secs, label: '', key: '', acts: acts.map(([id, name]) => ({ id, name })) })) }, // secs 0 = once; acts: ids of the live buttons, name: what to call one that isn't there now
   chars: [], charId: null, charView: 'grid', skinName: '', // the library: [{ id, name, key, star, used, files }]; charId: the one in use; skinName: file name of the skin
   skin: null, model: 'auto', layerMode: 'flat', faceMap: null,
   mouthColor: '#3a1c24', lidAuto: true, lidColor: '#d9a27e', talkSkin: null, blinkSkin: null, talkScope: 'face', figuraMode: 'combine', figuraHideSkin: {}, figuraFlip: false, figuraRoles: {},
@@ -892,6 +985,7 @@ function readSettings(s) {
   if (s.leanOn === undefined) st.invertYaw = false; // saved while the head still turned the wrong way in mirror mode: the tick was there to repair that
   st.expressions = (s.expressions || DEFAULT_EXPRS()).map(withFace);
   st.remote = { ...DEFAULTS.remote, ...s.remote };
+  st.donate = { ...structuredClone(DEFAULTS.donate), ...s.donate };
   st.scene = { ...structuredClone(DEFAULTS.scene), ...s.scene };
   st.hotkeys = { ...DEFAULT_HOTKEYS, ...s.hotkeys }; if (!s.keysAreOwn) dropBuiltInKeys(st);
   if (s.figuraMode === undefined && s.useFigura !== undefined) st.figuraMode = s.useFigura ? 'replace' : 'off';
@@ -913,6 +1007,96 @@ const state = loadState();
 /* ============================ LANGUAGE ============================ */
 // The page is written in English; Thai comes from this table, keyed by the English text ({0} = a value filled in).
 const TH = {
+  "Donations": "โดเนท",
+  "Donations are part of the Windows app.": "ระบบโดเนทมีเฉพาะในแอป Windows (.exe)",
+  "Donations make the avatar react": "ให้ตัวละครทำตามโดเนท",
+  "Pause": "หยุดชั่วคราว",
+  "Go on": "เล่นต่อ",
+  "Skip this one": "ข้ามอันนี้",
+  "Clear the queue": "ล้างคิว",
+  "Take off everything from donations": "ถอดของที่ได้จากโดเนททั้งหมด",
+  "Price table": "ตารางราคา",
+  "Amount (baht)": "ยอด (บาท)",
+  "What happens": "ให้ทำอะไร",
+  "How long (0 = once)": "นานแค่ไหน (0 = ครั้งเดียว)",
+  "Unit of time": "หน่วยเวลา",
+  "seconds": "วินาที",
+  "minutes": "นาที",
+  "With an item, outfit or character the time is for that: it comes off again by itself, and the queue goes on meanwhile.": "ถ้ามีไอเทม ชุด หรือตัวละคร เวลานี้คือเวลาที่ใส่ ครบแล้วกลับเป็นเดิมเอง ระหว่างนั้นคิวเดินต่อได้",
+  "Words on the sign": "ข้อความบนป้าย",
+  "Delete this row": "ลบแถวนี้",
+  "+ New amount": "+ เพิ่มราคา",
+  "An amount between two rows gets the lower one.": "ยอดที่อยู่ระหว่างสองแถว จะได้ของแถวที่ต่ำกว่า",
+  "On stream": "บนสตรีม",
+  "Show the price table": "โชว์ป้ายตารางราคา",
+  "Corner": "มุม",
+  "Top left": "ซ้ายบน",
+  "Top right": "ขวาบน",
+  "Bottom left": "ซ้ายล่าง",
+  "Bottom right": "ขวาล่าง",
+  "Seen when OBS captures the window. The virtual camera shows only the avatar.": "เห็นเมื่อ OBS จับหน้าต่างแอป ส่วนกล้องเสมือนจะเห็นแค่ตัวละคร",
+  "Beside the avatar. EasyDonate already shows these in its own alert.": "แสดงข้างตัวละคร ปกติ EasyDonate แสดงในแจ้งเตือนของเขาอยู่แล้ว",
+  "Name of the donor": "ชื่อคนโดเนท",
+  "The amount": "ยอดเงิน",
+  "Their message": "ข้อความที่พิมพ์มา",
+  "Rules": "กติกา",
+  "Only the exact amount counts": "ต้องตรงยอดเป๊ะเท่านั้น",
+  "The same again while it is still on": "ได้ของเดิมซ้ำตอนยังไม่หมดเวลา",
+  "Lasts longer": "ต่อเวลา",
+  "Starts anew": "เริ่มนับใหม่",
+  "Rest between two (seconds)": "เว้นระหว่างแต่ละคิว (วินาที)",
+  "Only in stage mode": "ทำเฉพาะตอนอยู่โหมดเวที",
+  "Last donations": "โดเนทล่าสุด",
+  "None yet": "ยังไม่มี",
+  "EasyDonate": "EasyDonate",
+  "Make a key at": "สร้าง key ที่",
+  "EasyDonate → Developer → API Keys": "EasyDonate → โซนผู้พัฒนา → API Keys",
+  ". Tick only": "เลือกสิทธิ์แค่",
+  "read:donations": "read:donations",
+  ": with that this app can read donations and nothing else.": "แอปจะอ่านรายการโดเนทได้อย่างเดียว ทำอย่างอื่นไม่ได้",
+  "Paste the key here": "วาง key ตรงนี้",
+  "Connect": "เชื่อมต่อ",
+  "The key stays encrypted on this computer. Never show it on stream or send it to anyone.": "key ถูกเข้ารหัสเก็บในเครื่องนี้ อย่าให้เห็นบนสตรีมหรือส่งให้ใคร",
+  "A key is stored on this computer": "มี key เก็บอยู่ในเครื่องนี้แล้ว",
+  "Donations: pause / go on": "โดเนท: หยุดชั่วคราว / เล่นต่อ",
+  "Donations: skip this one": "โดเนท: ข้ามอันนี้",
+  "Donations: clear the queue": "โดเนท: ล้างคิว",
+  "Donations on": "เปิดระบบโดเนท",
+  "Donate and see": "โดเนทแล้วเกิดอะไร",
+  "Nothing yet": "ยังไม่ได้เลือก",
+  "Nothing is chosen for this amount yet": "ราคานี้ยังไม่ได้เลือกว่าให้ทำอะไร",
+  "Not connected": "ยังไม่ได้เชื่อมต่อ",
+  "Connecting …": "กำลังเชื่อมต่อ…",
+  "Connected to EasyDonate": "เชื่อมกับ EasyDonate แล้ว",
+  "No answer from EasyDonate. Trying again by itself; nothing gets lost.": "EasyDonate ไม่ตอบ กำลังลองใหม่เอง โดเนทไม่หาย",
+  "EasyDonate no longer accepts the key. Remove it below and paste a new one.": "EasyDonate ไม่รับ key นี้แล้ว ลบด้านล่างแล้ววางอันใหม่",
+  "The key lacks the right “read:donations”. Make a new key with it.": "key นี้ไม่มีสิทธิ์ read:donations สร้าง key ใหม่ที่มีสิทธิ์นี้",
+  "EasyDonate asks to wait a moment. It goes on by itself.": "EasyDonate ขอให้รอสักครู่ เดี๋ยวทำงานต่อเอง",
+  "EasyDonate answered in a way this app doesn't know. Please pass this on: {0}": "EasyDonate ตอบมาในรูปแบบที่แอปไม่รู้จัก ช่วยส่งข้อความนี้ให้คนทำแอป: {0}",
+  "Connect EasyDonate first.": "เชื่อม EasyDonate ก่อน",
+  "Waiting": "รออยู่",
+  "Played": "เล่นแล้ว",
+  "No row fits": "ไม่ตรงกับแถวไหน",
+  "Cleared": "ล้างแล้ว",
+  "Too old, not played": "เก่าไป ไม่ได้เล่น",
+  "Not available for this character": "ตัวละครนี้ไม่มีของชิ้นนั้น",
+  "Now: {0}. Waiting: {1}": "กำลังเล่น: {0} · รอในคิว: {1}",
+  "Waiting: {0}": "รอในคิว: {0}",
+  "Without a name": "ไม่มีชื่อ",
+  "Play again": "เล่นซ้ำ",
+  "This amount is there {0} times. Only one of them plays.": "ยอดนี้มี {0} แถว จะเล่นแค่แถวเดียว",
+  "Test": "ทดสอบ",
+  "Take away": "เอาออก",
+  "+ Add something …": "+ เพิ่มสิ่งที่ให้ทำ…",
+  "Checking …": "กำลังตรวจ…",
+  "EasyDonate doesn't know this key. Copy it again, all of it.": "EasyDonate ไม่รู้จัก key นี้ ลองคัดลอกใหม่ให้ครบ",
+  "This key lacks the right “read:donations”. Tick it when you make the key.": "key นี้ไม่มีสิทธิ์ read:donations ให้ติ๊กสิทธิ์นี้ตอนสร้าง key",
+  "EasyDonate asks to wait. Try again in a minute.": "EasyDonate ขอให้รอ ลองใหม่ในอีก 1 นาที",
+  "No answer from EasyDonate. Check the internet connection.": "EasyDonate ไม่ตอบ เช็กอินเทอร์เน็ตก่อน",
+  "EasyDonate answered in a way this app doesn't know.": "EasyDonate ตอบมาในรูปแบบที่แอปไม่รู้จัก",
+  "That didn't work. Please try again.": "ไม่สำเร็จ ลองใหม่อีกครั้ง",
+  "Connected. Now switch donations on at the top.": "เชื่อมแล้ว เปิดสวิตช์ด้านบนเพื่อเริ่มใช้",
+  "Remove the key from this computer? Donations no longer do anything then.": "ลบ key ออกจากเครื่องนี้ไหม หลังลบแล้วโดเนทจะไม่ทำอะไร",
   "Library": "คลัง",
   "Recent": "ใช้ล่าสุด",
   "Find a character": "ค้นหาตัวละคร",
@@ -2500,6 +2684,9 @@ function doAction(a, power = 1) {
     case 'turnAround': turnAround(); break;
     case 'toggleFxMute': state.fxMute = !state.fxMute; save(); $('#fxMute').checked = state.fxMute; toast(t(state.fxMute ? 'Effect sounds off' : 'Effect sounds on')); break;
     case 'toggleScene': state.scene.on = !state.scene.on; save(); poseStage(); refreshStageUI(); break;
+    case 'donatePause': donatePause(); break;
+    case 'donateSkip': donateSkip(); break;
+    case 'donateClear': donateClear(); break;
     case 'gWave': case 'gClap': case 'gPhoto': case 'gWai': case 'gCheer': case 'gDance': playGesture(a); break;
     case 'stage': setStageMode(!document.body.classList.contains('stage-mode')); break;
   }
@@ -2856,6 +3043,7 @@ function drawFrame(now, minimised = false) {
   const dt = Math.min(.05, (now - tPrev) / 1000); tPrev = now; const t = now / 1000;
   const steps = Math.max(1, Math.ceil(dt / SPRING_STEP - 1e-6)), h = dt / steps, hopSpeed = []; // hopSpeed: R.vy in each step
   if (!minimised) { stepTiles(now); stepCharPic(now); }
+  stepDonate();
   readMic(now, dt);
   let srcMouth = 0, blinkA = 1, blinkB = 1;
   const auto = state.autoBlink ? autoBlinkAmt(now) : 1;
@@ -3957,14 +4145,14 @@ $('#find').onkeydown = e => { if (e.key === 'Enter') $('#findList button')?.clic
 document.addEventListener('pointerdown', e => { if (!e.target.closest('.find')) $('#findList').hidden = true; });
 
 /* ---- live buttons: the same ones the phone remote has ---- */
-const EDIT_TAB = { expr: 'expr', react: 'keys', gest: 'gest', fx: 'fx', items: 'items', chars: 'lib', outfits: 'items', shots: 'shots' };
-const hasPicture = id => !/^(a:(?!g[A-Z]|view|shot)|c:)/.test(id); // hop, nod, the model's own items …: a word says it better
-const pressKey = id => { const n = id.slice(2); return id[0] === 'a' ? state.hotkeys[n] : id[0] === 'c' ? state.ccKeys.find(k => k.name === n)?.key : { x: state.expressions, g: state.gestures, f: state.effects, i: state.items, o: state.outfits, h: state.chars }[id[0]].find(x => x.id === n)?.key; };
+const EDIT_TAB = { expr: 'expr', react: 'keys', gest: 'gest', fx: 'fx', items: 'items', chars: 'lib', outfits: 'items', shots: 'shots', donate: 'donate' };
+const hasPicture = id => !/^(a:(?!g[A-Z]|view|shot)|[cd]:)/.test(id); // hop, nod, the model's own items …: a word says it better
+const pressKey = id => { const n = id.slice(2); return id[0] === 'd' ? (n.startsWith('p:') ? state.donate.rows.find(x => x.id === n.slice(2))?.key : state.hotkeys['donate' + n[0].toUpperCase() + n.slice(1)]) : id[0] === 'a' ? state.hotkeys[n] : id[0] === 'c' ? state.ccKeys.find(k => k.name === n)?.key : { x: state.expressions, g: state.gestures, f: state.effects, i: state.items, o: state.outfits, h: state.chars }[id[0]].find(x => x.id === n)?.key; };
 const liveOpen = () => document.body.dataset.page === 'live' && !document.body.classList.contains('stage-mode') && !document.hidden;
 let liveShape = '';
 function refreshLive() { // several times a second and after each press; the buttons are only made again when one was added, renamed …
   if (!liveOpen()) return;
-  const groups = remoteGroups(); if (!groups.some(g => g.key === 'outfits')) groups.splice(-1, 0, { key: 'outfits', name: t('Outfits'), buttons: [] });
+  const groups = remoteGroups(); if (!groups.some(g => g.key === 'outfits')) groups.splice(groups.findIndex(g => g.key === 'shots'), 0, { key: 'outfits', name: t('Outfits'), buttons: [] });
   const all = groups.flatMap(g => g.buttons), shape = JSON.stringify(groups.map(g => [g.key, g.buttons.map(b => [b.id, b.name, pressKey(b.id), !!b.hold])]));
   if (shape !== liveShape) { liveShape = shape; drawLive(groups); }
   const el = new Map($$('[data-press]').map(b => [b.dataset.press, b]));
@@ -4248,8 +4436,8 @@ function cleanAssets(all) {
 }
 $('#btnReset').onclick = async () => {
   if (!confirm(t('Reset everything, including all characters in the library?'))) return;
-  clearTimeout(saveTimer); localStorage.removeItem(LS_KEY);
-  try { await idb.del('blobs'); await idb.del('figura'); await idb.del('gestures'); for (const id of Object.keys(assets)) await idb.del('asset:' + id); await idb.del('assetIds'); await idb.del('scene'); await idb.del('charPics'); for (const c of state.chars) await idb.del('char:' + c.id); localStorage.removeItem(SWITCHING); } catch (e) { console.warn('reset: IndexedDB not cleared', e); }
+  clearTimeout(saveTimer); localStorage.removeItem(LS_KEY); localStorage.removeItem(DN_STORE); desktopApi?.donate_forget?.();
+  try { await idb.del('blobs'); await idb.del('figura'); await idb.del('gestures'); for (const id of Object.keys(assets)) await idb.del('asset:' + id); await idb.del('assetIds'); await idb.del('scene'); await idb.del('charPics'); await idb.del('donateSnap'); for (const c of state.chars) await idb.del('char:' + c.id); localStorage.removeItem(SWITCHING); } catch (e) { console.warn('reset: IndexedDB not cleared', e); }
   location.reload();
 };
 // drag & drop anywhere
@@ -4278,7 +4466,7 @@ function renderExprList() {
   });
   refreshExprUI();
 }
-function renderOwnLists() { renderChars(); renderGestureList(); renderItems(); renderOutfits(); renderEffects(); renderModelItems(); }
+function renderOwnLists() { renderDonate(); renderChars(); renderGestureList(); renderItems(); renderOutfits(); renderEffects(); renderModelItems(); }
 // ---- gestures ----
 function renderGestureList() {
   $('#gestureList').innerHTML = state.gestures.map((g, i) => `<div class="exitem"><input type="text" maxlength="60" value="${esc(g.name)}" data-gname="${i}" aria-label="${esc(t('Name'))}" style="flex:1;min-width:0"><button data-gkey="${i}" title="${esc(t('Hotkey'))}" style="min-width:52px">${g.key ? esc(keyLabel(g.key)) + globalBadge(g.key) : '—'}</button><label class="physbox" title="${esc(t('Play it while I am still'))}"><input type="checkbox" data-gidle="${i}"${g.idle ? ' checked' : ''}>💤</label><button data-gplay="${esc(g.id)}" title="${esc(t('Play / stop'))}">▶</button><button class="danger" data-gdel="${i}" title="${esc(t('Delete'))}">✕</button></div>`).join('');
@@ -4385,7 +4573,7 @@ const isGlobalCombo = c => /(^|\+)(Ctrl|Alt)\+/.test(c || '') && !SYSTEM_SHORTCU
 let desktopApi = null;
 const globalStatus = new Map(); // combo -> claimed from Windows?
 let syncSeq = 0; // answers can come back out of order: only the latest request's answer counts
-const ownName = o => state.items.includes(o) ? itemName(o) : state.effects.includes(o) ? fxName(o) : o.name;
+const ownName = o => state.items.includes(o) ? itemName(o) : state.effects.includes(o) ? fxName(o) : state.donate.rows.includes(o) ? baht(o.amount) : o.name;
 const keyUsers = c => !c ? [] : [...Object.entries(state.hotkeys).filter(([, k]) => k === c).map(([a]) => t(ACTION_NAMES[a])), ...state.expressions.filter(e => e.key === c).map(exName), ...ownKeys().filter(([o]) => o.key === c).map(([o]) => ownName(o))]; // in the order comboTarget looks
 function twiceBadge(c) { const all = keyUsers(c); return all.length < 2 ? '' : ` <span class="twice" title="${esc(t('Used {0} times: {1}. Only the first one works.', all.length, all.join(', ')))}">×${all.length}</span>`; }
 function globalBadge(c) {
@@ -4414,7 +4602,7 @@ function globalKey(c, phase) {
 function connectDesktop() {
   if (desktopApi || !window.pywebview?.api?.set_hotkeys) return;
   desktopApi = window.pywebview.api; $('#hkGlobalBox').style.display = ''; syncGlobalHotkeys();
-  if (!desktopApi.start_remote) return;
+  connectDonate(); if (!desktopApi.start_remote) return;
   for (const b of ['remote', 'vcam']) { $(`#${b}Box`).style.display = ''; $(`#${b}Note`).style.display = 'none'; }
   desktopApi.vcam_stop(); // still on from before a reload
   refreshRemoteUI(null); state.remote.on ? startRemote() : desktopApi.stop_remote();
@@ -4644,6 +4832,7 @@ function moveHandAnchors(A) {
   }
 }
 function toggleItem(id, on) {
+  userTook('i:' + id);
   const i = state.items.find(x => x.id === id); if (!i) return;
   if (!ITEM_BOXES[id] && !assets[id]) { missingFile(i.name); return; }
   i.on = on ?? !i.on; save(); renderItems(); placeItems();
@@ -4669,13 +4858,13 @@ const fileList = (sel, fn) => { $(sel).onchange = async e => { const fs = [...e.
 
 /* ---------- rows with a name, a hotkey and buttons, shared by items, outfits and effects ---------- */
 const keyButton = (list, i, key) => `<button data-listkey="${list}:${i}" title="${esc(t('Hotkey'))}" style="min-width:52px">${key ? esc(keyLabel(key)) + globalBadge(key) : '—'}</button>`;
-const KEYED = { items: () => state.items, outfits: () => state.outfits, effects: () => state.effects, chars: () => state.chars };
-const RENDER = { items: () => renderItems(), outfits: () => renderOutfits(), effects: () => renderEffects(), chars: () => renderChars() };
+const KEYED = { items: () => state.items, outfits: () => state.outfits, effects: () => state.effects, chars: () => state.chars, prices: () => state.donate.rows };
+const RENDER = { items: () => renderItems(), outfits: () => renderOutfits(), effects: () => renderEffects(), chars: () => renderChars(), prices: () => renderDonate() };
 function wireKeys(box) { box.querySelectorAll('[data-listkey]').forEach(b => b.onclick = () => { const [list, i] = b.dataset.listkey.split(':'); startRecording(c => { KEYED[list]()[i].key = c; RENDER[list](); save(); }, b); }); }
 // everything of the user's own that has a hotkey, with what it does
 const ownKeys = () => [...state.gestures.map(g => [g, () => playGesture(g.id)]), ...state.items.map(i => [i, () => toggleItem(i.id)]), ...state.outfits.map(o => [o, () => wear(o.id)]),
-  ...state.effects.map(e => [e, () => playEffect(e.id)]), ...state.ccKeys.map(k => [k, () => toggleModelItem(k.name)]), ...state.chars.map(c => [c, () => useChar(c.id)])];
-function toggleModelItem(name) { state.ccItems = { ...state.ccItems, [name]: !state.ccItems?.[name] }; save(); attachFigura(); renderFiguraUI(); }
+  ...state.effects.map(e => [e, () => playEffect(e.id)]), ...state.ccKeys.map(k => [k, () => toggleModelItem(k.name)]), ...state.chars.map(c => [c, () => useChar(c.id)]), ...state.donate.rows.map(r => [r, () => playRow(r.id, 'hand')])];
+function toggleModelItem(name) { userTook('c:' + name); state.ccItems = { ...state.ccItems, [name]: !state.ccItems?.[name] }; save(); attachFigura(); renderFiguraUI(); }
 
 let selItem = 'headphones';
 function renderItems() {
@@ -4708,20 +4897,22 @@ async function saveOutfit() {
 }
 let wearing = 0, wearQueue = Promise.resolve();
 const sameFiles = (a, b) => (a?.length || 0) === (b?.length || 0) && (a || []).every((f, i) => f === b[i] || f.name === b[i].name && f.data === b[i].data);
+async function applyLook(from, a, items) { // from: the settings of an outfit; a: its skins and model; items: what is worn with it
+  const set = structuredClone(from), files = a.files || null, change = !sameFiles(files, figura?.files);
+  delete state.figuraModeBeforeCC; Object.assign(state, set, { talkSkin: a.talkSkin ?? null, blinkSkin: a.blinkSkin ?? null }); for (const i of state.items) i.on = items.includes(i.id);
+  if (change && !files) { figLoad++; disposeFigura(); }
+  faceHistory = Array.isArray(set.faceMap) ? [set.faceMap.slice()] : []; faceHistIdx = faceHistory.length - 1;
+  await setSkin(a.skin || makeDefaultSkin());
+  if (change && files) await setFigura(files, false); else { attachFigura(); renderFiguraUI(); }
+  await placeItems(); showAcc('ears', true); showAcc('tail', true); refreshControls(); renderItems(); save(); R.sqv -= 4;
+  if (change) try { await (files ? idb.set('figura', files) : idb.del('figura')); } catch {}
+}
 function wear(id) { // one after the other; of several asked for quickly only the last is put on
   const o = state.outfits.find(x => x.id === id), a = assets[id]; if (!o) return Promise.resolve();
   if (!a) { missingFile(o.name); return Promise.resolve(); }
-  const mine = ++wearing;
+  userTook('look'); const mine = ++wearing;
   return wearQueue = wearQueue.then(async () => {
-    if (mine !== wearing) return;
-    const set = structuredClone(o.set), files = a.files || null, change = !sameFiles(files, figura?.files);
-    delete state.figuraModeBeforeCC; Object.assign(state, set, { talkSkin: a.talkSkin ?? null, blinkSkin: a.blinkSkin ?? null }); for (const i of state.items) i.on = o.items.includes(i.id);
-    if (change && !files) { figLoad++; disposeFigura(); }
-    faceHistory = Array.isArray(set.faceMap) ? [set.faceMap.slice()] : []; faceHistIdx = faceHistory.length - 1;
-    await setSkin(a.skin || makeDefaultSkin());
-    if (change && files) await setFigura(files, false); else { attachFigura(); renderFiguraUI(); }
-    await placeItems(); showAcc('ears', true); showAcc('tail', true); refreshControls(); renderItems(); save(); R.sqv -= 4;
-    if (change) try { await (files ? idb.set('figura', files) : idb.del('figura')); } catch {}
+    if (mine === wearing) await applyLook(o.set, a, o.items);
   }).catch(e => console.error('outfit', e));
 }
 function renderOutfits() {
@@ -4781,6 +4972,7 @@ async function applyStored(id) {
   syncGlobalHotkeys(); return true;
 }
 function useChar(id) { // of several asked for quickly only the last is put on
+  userTook('look', id !== state.charId);
   const mine = ++wearing;
   return charWork(async () => { if (mine !== wearing || id === state.charId || !charOf(id)) return; await putAway(); await applyStored(id); });
 }
@@ -5115,6 +5307,7 @@ function remoteGroups() { // [{ key, name, buttons: [{ id, name, on, hold, run(p
     { key: 'chars', name: t('Characters'), buttons: state.chars.length > 1 ? charList().map(c => own('h:' + c.id, c.name, c.id === state.charId, () => useChar(c.id))) : [] },
     { key: 'outfits', name: t('Outfits'), buttons: state.outfits.map(o => own('o:' + o.id, o.name, false, () => wear(o.id))) },
     { key: 'shots', name: t('Camera framing'), buttons: [...['viewFace', 'viewBust', 'viewFull'].map(a => act(a, shotNow.id === a)), ...[0, 1, 2].filter(i => state.shots[i]).map(i => act('shot' + (i + 1), shotNow.id === 'shot' + (i + 1))), act('turnAround', turnSince), ...(stageSet ? [act('toggleScene', state.scene.on)] : [])] },
+    { key: 'donate', name: t('Donations'), buttons: donateButtons() },
   ].filter(g => g.buttons.length);
 }
 function remotePress(id, phase) { // phase: 'down', 'up' or 'tap' (Stream Deck: only one signal)
@@ -5184,6 +5377,221 @@ function qrMatrix(text) {
   return best.m;
 }
 function drawQr(canvas, m) { const s = 6, q = 4; canvas.width = canvas.height = (m.length + 2 * q) * s; const x = canvas.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, canvas.width, canvas.height); x.fillStyle = '#000'; m.forEach((r, j) => r.forEach((v, i) => v && x.fillRect((i + q) * s, (j + q) * s, s, s))); }
+
+/* ============================ DONATIONS ============================ */
+// A donation of a set amount makes the avatar do what a price table says. desktop/donations.py reads what came in (EasyDonate)
+// and keeps the key; the page only learns amount, name and message. One donation after the other. What is worn (item, outfit,
+// character) stays on for its time without holding up the queue and then everything is as it was before.
+const DN_STORE = 'cubecast.donations', DN_OLD = 10 * 60e3, WORN = /^[icoh]:/, DN_WORN_SECS = 60, DN_TEST_SECS = 8;
+// what must survive a reload: waiting ones, the last 30, what is worn until when; seq and session: how far the reader's list was read
+function readDonate(text) {
+  let d = {}; try { d = JSON.parse(text || '{}'); } catch {} const list = v => Array.isArray(v) ? v.filter(plain) : [];
+  const queue = list(d.queue), fresh = queue.filter(e => Date.now() - e.asked < DN_OLD), history = list(d.history).map(h => h.result === 'waiting' && !fresh.some(e => e.id === h.id) ? { ...h, result: 'late' } : h);
+  return { queue: fresh, history, holds: plain(d.holds) ? d.holds : {}, look: plain(d.look) ? d.look : null, seq: +d.seq || 0, session: str(d.session) };
+}
+const dn = { ...readDonate(localStorage.getItem(DN_STORE)), run: null, busy: false, paused: false, next: 0, link: 'off', fields: '', hasKey: false, asking: false };
+function keepDonate() {
+  const { history, holds, look, seq, session } = dn, queue = [...(dn.run && !dn.run.worn && !dn.run.entry.test ? [dn.run.entry] : []), ...dn.queue]; // the one that is playing begins again after a reload
+  try { localStorage.setItem(DN_STORE, JSON.stringify({ queue, history, holds, look, seq, session })); } catch {}
+}
+const dnRows = () => [...state.donate.rows].sort((a, b) => a.amount - b.amount), dnRow = id => state.donate.rows.find(r => r.id === id), baht = n => n.toLocaleString('en-US') + ' ฿';
+const rowFor = amount => dnRows().filter(r => r.on && r.acts.length && (state.donate.exact ? r.amount === amount : r.amount <= amount)).at(-1);
+const liveAction = id => remoteGroups().flatMap(g => g.buttons).find(b => b.id === id), actName = a => liveAction(a.id)?.name || a.name || '?', rowName = r => r.label || r.acts.map(actName).join(' + ') || t('Nothing yet');
+const dnNote = (id, result) => { const h = dn.history.find(x => x.id === id); if (h) h.result = result; };
+function takeDonation(d) {
+  if (dn.history.some(h => h.id === d.id)) return;
+  const row = d.late ? null : rowFor(d.amount), entry = { id: d.id, amount: d.amount, name: str(d.name), message: str(d.message), at: d.at, row: row?.id || null };
+  dn.history = [{ ...entry, result: d.late ? 'late' : row ? 'waiting' : 'none' }, ...dn.history].slice(0, 30);
+  if (row) dn.queue.push({ ...entry, asked: Date.now() });
+}
+function playRow(id, how, from) { // by hand: 'hand' (button, hotkey, phone), 'test' or 'again' (from: an earlier donation)
+  const row = dnRow(id); if (!row?.acts.length) { toast(t('Nothing is chosen for this amount yet')); return; }
+  const e = { id: how + Date.now(), amount: from?.amount ?? row.amount, name: from?.name || '', message: from?.message || '', row: id, asked: Date.now(), byHand: true, test: how === 'test' };
+  e.test ? dn.queue.unshift(e) : dn.queue.push(e); keepDonate(); stepDonate(); drawDonate();
+}
+
+/* ---- playing ---- */
+let giving = false; // true while a donation puts something on, so the user's own presses can be told apart
+const give = fn => { giving = true; try { return fn(); } finally { giving = false; } };
+const heldHere = () => Object.keys(dn.holds).filter(k => k.startsWith((state.charId || '') + '|')).map(k => k.slice(k.indexOf('|') + 1));
+function userTook(what, leaves) { // the user changes something themself: it is theirs now and stays
+  if (giving) return;
+  if (what !== 'look') { if (delete dn.holds[(state.charId || '') + '|' + what]) keepDonate(); return; }
+  const L = dn.look; if (!L) return; dn.look = null; keepDonate(); if (L.snap && leaves) restoreLook(L.char); // this character gets its own clothes back before another one comes
+}
+const wearable = id => { const n = id.slice(2); return id[0] === 'i' ? state.items.find(i => i.id === n) : ccTopItems().some(p => normName(p.name) === n) ? { get on() { return !!state.ccItems?.[n]; } } : null; };
+const putWearable = (id, on) => give(() => { const w = wearable(id); if (w && w.on !== on) id[0] === 'i' ? toggleItem(id.slice(2), on) : toggleModelItem(id.slice(2)); });
+const longer = (h, secs) => { h.until = (state.donate.again === 'longer' ? Math.max(h.until, Date.now()) : Date.now()) + secs * 1000; };
+function takeOff(key) { // its time is over; the character that wears it may not be the one on stage
+  const cut = key.indexOf('|'), char = key.slice(0, cut), id = key.slice(cut + 1); delete dn.holds[key]; keepDonate();
+  return charWork(async () => {
+    if (char === (state.charId || '')) { putWearable(id, false); return; }
+    const rec = charOf(char) && await idb.get('char:' + char); if (!rec) return; const n = id.slice(2), i = rec.set.items?.find(x => x.id === n);
+    if (id[0] === 'c') rec.set.ccItems = { ...rec.set.ccItems, [n]: false }; else if (i) i.on = false; await idb.set('char:' + char, rec);
+  });
+}
+async function takeSnap() { // what the character looks like now, without what a donation has put on
+  const held = heldHere(), set = structuredClone(Object.fromEntries(OUTFIT_KEYS.map(k => [k, state[k]]))); if (state.figuraModeBeforeCC !== undefined) set.figuraModeBeforeCC = state.figuraModeBeforeCC;
+  for (const id of held) if (id[0] === 'c') set.ccItems = { ...set.ccItems, [id.slice(2)]: false };
+  await idb.set('donateSnap', { set, files: { skin: state.skin, talkSkin: state.talkSkin, blinkSkin: state.blinkSkin, files: figura?.files || null }, items: state.items.filter(i => i.on && !held.includes('i:' + i.id)).map(i => i.id) });
+}
+const restoreLook = char => charWork(async () => { const s = await idb.get('donateSnap'); if (s && char === state.charId) { await applyLook(s.set, s.files, s.items); for (const id of heldHere()) putWearable(id, true); } });
+const restoreStored = char => charWork(async () => { // the same for a character that is not on stage any more
+  const s = await idb.get('donateSnap'), rec = charOf(char) && await idb.get('char:' + char); if (!s || !rec) return;
+  const { figuraModeBeforeCC, ...set } = s.set, { files, ...skins } = s.files; Object.assign(rec.set, set, skins); for (const i of rec.set.items || []) i.on = s.items.includes(i.id);
+  await idb.set('char:' + char, { ...rec, before: figuraModeBeforeCC, files });
+});
+async function changeLook(id, secs) { // -> false when it can't be shown
+  const n = id.slice(2), L = dn.look; if (L?.id === id && L.char === state.charId) { longer(L, secs); return true; }
+  if (id[0] === 'h' ? !charOf(n) || !charOf(state.charId) : !state.outfits.some(o => o.id === n) || !assets[n]) return false;
+  if (!L && id === 'h:' + state.charId) return true; // on stage already
+  if (L && id === 'h:' + L.from) { await lookBack(); return true; }
+  if (L?.snap) await restoreLook(L.char);
+  const next = { id, from: L && L.char === state.charId ? L.from : state.charId, snap: false, until: 0 };
+  if (id[0] === 'h') await give(() => useChar(n)); else { await takeSnap(); next.snap = true; await give(() => wear(n)); }
+  if (id[0] === 'h' && state.charId !== n) { dn.look = null; return false; } // no room to store the one before: nothing was changed
+  dn.look = { ...next, char: state.charId, until: Date.now() + secs * 1000 }; for (const x of heldHere()) putWearable(x, true); keepDonate(); return true;
+}
+async function lookBack() {
+  const L = dn.look; if (!L) return; dn.look = null;
+  if (L.char !== state.charId) { if (L.snap) await restoreStored(L.char); } // another one was opened meanwhile: that stays on stage
+  else { if (L.snap) await restoreLook(L.char); if (L.from !== state.charId && charOf(L.from)) await give(() => useChar(L.from)); }
+  idb.del('donateSnap').catch(() => {}); keepDonate();
+}
+async function putOn(id, secs) {
+  if (/^[oh]/.test(id)) return changeLook(id, secs);
+  const key = (state.charId || '') + '|' + id, w = wearable(id); if (!w) return false;
+  if (dn.holds[key]) { longer(dn.holds[key], secs); return true; }
+  if (w.on) return true; // the user wears it anyway
+  putWearable(id, true); if (!wearable(id)?.on) return false; dn.holds[key] = { until: Date.now() + secs * 1000 }; return true;
+}
+function doMoment(id, secs, ends) { // -> how long it takes in ms, or null when it isn't there
+  const n = id.slice(2);
+  if (id[0] === 'x') {
+    if (!exprById(n)) return null; const ms = (secs || 4) * 1000; if (activeEx.get(n) === Infinity) return ms; const end = performance.now() + ms;
+    activeEx.delete(n); activeEx.set(n, end); refreshExprUI(); ends.push(() => { if (activeEx.get(n) === end) { activeEx.delete(n); refreshExprUI(); } }); return ms;
+  }
+  if (id[0] === 'f') {
+    const r = playEffect(n); if (!r) return null; if (secs && r.e.motion !== 'burst') r.until = performance.now() + secs * 1000;
+    ends.push(() => { r.until = Math.min(r.until, performance.now()); }); return r.e.motion === 'burst' ? 1600 : r.until - performance.now();
+  }
+  if (gestures[n]) {
+    if (playing?.id === n) playGesture(null); playGesture(n); const mine = playing; if (!mine) return null;
+    ends.push(() => { if (playing === mine) playGesture(null); }); return mine.E.loop ? (secs || 8) * 1000 : mine.E.stop * TICK + 100;
+  }
+  if (id[0] !== 'a' || !(n in ACTION_NAMES)) return null;
+  if (/^(view|shot)/.test(n)) { if (!viewById(n)) return null; if (shotNow.id !== n) { goShot(n); ends.push(() => { if (shotNow.id === n) goShot(n, true); }); } return (secs || 6) * 1000; }
+  doAction(n); return n === 'turnAround' ? TURN_TIME : 1200;
+}
+async function beginRun(entry) {
+  const row = dnRow(entry.row); if (!row) { dnNote(entry.id, 'missing'); return; }
+  const worn = row.acts.filter(a => WORN.test(a.id)), run = dn.run = { entry, row, until: Infinity, ends: [], worn: false }; let ms = 0, done = 0; dn.busy = true; noteActive(); drawDonate();
+  try {
+    const secs = entry.test && row.secs ? Math.min(row.secs, DN_TEST_SECS) : row.secs;
+    for (const a of [...worn].sort((a, b) => /^[oh]/.test(b.id) - /^[oh]/.test(a.id))) if (await putOn(a.id, secs || (entry.test ? DN_TEST_SECS : DN_WORN_SECS))) { done++; run.worn = true; ms = Math.max(ms, 800); }
+    for (const a of row.acts) if (!WORN.test(a.id)) { const m = doMoment(a.id, worn.length ? 0 : secs, run.ends); if (m !== null) { done++; ms = Math.max(ms, m); } }
+  } catch (e) { console.warn('donation', e); } finally { dn.busy = false; }
+  if (run.until) run.until = Date.now() + ms; // 0: skipped while it was starting
+  run.result = done ? 'played' : 'missing'; dnNote(entry.id, run.result); keepDonate(); drawDonate();
+}
+function endRunNow() { const r = dn.run; if (!r) return; dn.run = null; for (const f of r.ends) f(); dn.next = Date.now() + (r.entry.test ? 0 : state.donate.gap * 1000); keepDonate(); drawDonate(); }
+function stepDonate() { // with every frame, and from a clock while there are none; not before the first frame, when model and items are still loading
+  if (dn.busy || !avatar || !lastFrameAt) return; const now = Date.now();
+  if (dn.run) { if (now >= dn.run.until) endRunNow(); return; }
+  for (const k in dn.holds) if (now >= dn.holds[k].until) takeOff(k);
+  if (dn.look && now >= dn.look.until) { dn.busy = true; lookBack().catch(e => console.warn('look', e)).finally(() => { dn.busy = false; drawDonate(); }); return; }
+  if (now < dn.next || !dn.queue.length) return;
+  const may = state.donate.on && !dn.paused && (!state.donate.stageOnly || document.body.classList.contains('stage-mode')), i = dn.queue.findIndex(e => e.byHand || may);
+  if (i >= 0) beginRun(dn.queue.splice(i, 1)[0]);
+}
+const donateSkip = () => { const r = dn.run; if (!r) return; r.until = 0; if (!dn.busy) endRunNow(); };
+function donateClear() { for (const e of dn.queue) dnNote(e.id, 'cleared'); dn.queue = []; keepDonate(); drawDonate(); }
+function donatePause() { dn.paused = !dn.paused; drawDonate(); }
+function donateBack() { for (const k in dn.holds) takeOff(k); if (dn.look) dn.look.until = 0; } // everything off that a donation put on
+function donateSwitch(on) {
+  state.donate.on = on; if (!on) donateClear(); save(); if (desktopApi?.donate_start) (on ? desktopApi.donate_start() : desktopApi.donate_stop())?.catch?.(() => {}); renderDonate();
+}
+async function pollDonate() {
+  if (!desktopApi?.donate_poll || dn.asking) return; dn.asking = true;
+  try {
+    const a = await desktopApi.donate_poll(dn.session, dn.seq); if (!a) return;
+    const news = [a.link, a.hasKey, a.fields].join() !== [dn.link, dn.hasKey, dn.fields].join() || a.items.length;
+    if (state.donate.on) for (const d of a.items) takeDonation(d);
+    Object.assign(dn, { session: a.session, seq: a.seq, link: a.link, hasKey: a.hasKey, fields: a.fields || '' }); if (news) { keepDonate(); drawDonate(); }
+  } catch (e) { console.warn('donations', e); } finally { dn.asking = false; }
+}
+setInterval(() => { stepDonate(); pollDonate(); }, 1000);
+function connectDonate() {
+  if (!desktopApi?.donate_poll) return; $('#donateBox').style.display = ''; $('#donateNote').style.display = 'none';
+  (state.donate.on ? desktopApi.donate_start() : desktopApi.donate_stop())?.catch?.(() => {}); pollDonate().then(renderDonate);
+}
+// for the live page, the phone and hotkeys
+const donateButtons = () => !desktopApi?.donate_poll || !(state.donate.on || dn.hasKey) ? [] : [
+  { id: 'd:on', name: t('Donations on'), on: state.donate.on, run: () => donateSwitch(!state.donate.on) },
+  ...(!state.donate.on ? [] : [{ id: 'd:pause', name: t('Pause'), on: dn.paused, run: donatePause }, { id: 'd:skip', name: t('Skip this one'), on: false, run: donateSkip }, { id: 'd:clear', name: t('Clear the queue'), on: false, run: donateClear },
+    ...dnRows().filter(r => r.on && r.acts.length).map(r => ({ id: 'd:p:' + r.id, name: baht(r.amount), on: dn.run?.row.id === r.id, run: () => playRow(r.id, 'hand') }))])];
+
+/* ---- on stream: price table and donor ---- */
+function drawSign() {
+  const d = state.donate, el = $('#priceSign'), rows = dnRows().filter(r => r.on && r.acts.length); el.hidden = !(d.sign && d.on && rows.length); if (el.hidden) return;
+  el.className = d.corner; el.style.fontSize = 15 * d.signSize + 'px';
+  const html = `<h4>${esc(t('Donate and see'))}</h4>` + rows.map(r => `<p><span>${esc(baht(r.amount))}</span><span>${esc(rowName(r))}</span></p>`).join(''); if (el._html !== html) el.innerHTML = el._html = html;
+}
+function drawDonor() {
+  const d = state.donate, e = dn.run?.entry, words = e ? [d.name && e.name, d.amount && baht(e.amount), d.message && e.message].filter(Boolean) : []; $('#donorTag').hidden = !words.length;
+  if (words.length) $('#donorTag').replaceChildren(...words.map(w => Object.assign(document.createElement('p'), { textContent: w })));
+}
+
+/* ---- the page ---- */
+const DN_LINK = { off: 'Not connected', starting: 'Connecting …', ok: 'Connected to EasyDonate', offline: 'No answer from EasyDonate. Trying again by itself; nothing gets lost.', key: 'EasyDonate no longer accepts the key. Remove it below and paste a new one.', scope: 'The key lacks the right “read:donations”. Make a new key with it.', limit: 'EasyDonate asks to wait a moment. It goes on by itself.', odd: 'EasyDonate answered in a way this app doesn\'t know. Please pass this on: {0}' };
+const DN_RESULT = { waiting: 'Waiting', played: 'Played', none: 'No row fits', cleared: 'Cleared', late: 'Too old, not played', missing: 'Not available for this character' };
+let selRow = null;
+const curRow = () => dnRow(selRow);
+function drawDonate() { // what changes while it runs
+  drawSign(); drawDonor(); const on = state.donate.on, n = dn.queue.filter(e => !e.test).length;
+  $('#donateChip').hidden = !on; $('#donateChip .dot').className = 'dot ' + (dn.paused || ['starting', 'limit', 'offline'].includes(dn.link) ? 'warn' : dn.link === 'ok' ? 'ok' : 'bad'); $('#dnCount').textContent = n || '';
+  if (!desktopApi?.donate_poll) return;
+  $('#dnState').textContent = t(on || dn.hasKey ? DN_LINK[on ? dn.link : 'off'] || '' : 'Connect EasyDonate first.', dn.fields); $('#dnState').style.color = on && ['key', 'scope', 'odd'].includes(dn.link) ? 'var(--bad)' : on && dn.link === 'ok' ? 'var(--ok-text)' : '';
+  $('#btnDnPause').textContent = t(dn.paused ? 'Go on' : 'Pause'); $('#btnDnPause').classList.toggle('on', dn.paused); $('#btnDnSkip').disabled = !dn.run; $('#btnDnClear').disabled = !dn.queue.length;
+  $('#dnQueue').textContent = dn.run ? t('Now: {0}. Waiting: {1}', rowName(dn.run.row), n) : t('Waiting: {0}', n); $('#btnDnBack').hidden = !dn.look && !Object.keys(dn.holds).length;
+  const part = $('#dnKeyPart'), top = part === $('#donateBox').firstElementChild; if (top === dn.hasKey) dn.hasKey ? $('#donateBox').append(part) : $('#donateBox').prepend(part); // first of all as long as there is no key
+  $('#dnKeyNew').hidden = dn.hasKey; $('#dnKeyThere').hidden = !dn.hasKey;
+  $('#dnHistory').innerHTML = dn.history.slice(0, 10).map(h => `<div class="exitem"><span class="dnwho"><b>${esc(baht(h.amount))}</b> ${esc(h.name || t('Without a name'))}<small>${esc(new Date(h.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ' · ' + t(DN_RESULT[h.result] || ''))}</small></span>${rowFor(h.amount) ? `<button data-dnagain="${esc(h.id)}">${esc(t('Play again'))}</button>` : ''}</div>`).join('');
+  $('#dnNone').hidden = !!dn.history.length; $$('[data-dnagain]').forEach(b => b.onclick = () => { const h = dn.history.find(x => x.id === b.dataset.dnagain), r = h && rowFor(h.amount); if (r) playRow(r.id, 'again', h); });
+}
+function renderDonate() {
+  const d = state.donate, rows = dnRows(), times = {}; for (const r of rows) if (r.on) times[r.amount] = (times[r.amount] || 0) + 1;
+  $('#dnOn').checked = d.on; for (const [id, k] of DN_FIELDS) { const el = $('#' + id); el[el.type === 'checkbox' ? 'checked' : 'value'] = d[k]; const o = el.parentElement.querySelector('output'); if (o) o.textContent = d[k].toFixed(id === 'dnGap' ? 1 : 2); }
+  $('#dnList').innerHTML = rows.map(r => `<div class="exitem${r.on ? '' : ' offrow'}"><button class="name${r.id === selRow ? ' on' : ''}" data-dnsel="${r.id}"><span class="dnrow"><b>${esc(baht(r.amount))}</b> ${esc(rowName(r))}${times[r.amount] > 1 ? ` <span class="twice" title="${esc(t('This amount is there {0} times. Only one of them plays.', times[r.amount]))}">×${times[r.amount]}</span>` : ''}</span></button><button data-dntest="${r.id}">${esc(t('Test'))}</button></div>`).join('');
+  $$('[data-dnsel]').forEach(b => b.onclick = () => { selRow = b.dataset.dnsel; renderDonate(); }); $$('[data-dntest]').forEach(b => b.onclick = () => playRow(b.dataset.dntest, 'test'));
+  placeEditor('#dnList', '#dnEditor', rows.findIndex(r => r.id === selRow)); const r = curRow(); $('#dnEditor').hidden = !r;
+  if (r) {
+    const long = r.secs >= 60 && r.secs % 60 === 0; $('#dnRowOn').checked = r.on; $('#dnAmount').value = r.amount; $('#dnTime').value = long ? r.secs / 60 : r.secs; $('#dnUnit').value = long ? 60 : 1; $('#dnLabel').value = r.label; $('#dnLabel').placeholder = r.acts.map(actName).join(' + ');
+    $('#dnActs').innerHTML = r.acts.map((a, i) => `<button data-dnless="${i}" title="${esc(t('Take away'))}"${liveAction(a.id) ? '' : ' class="danger"'}>${esc(actName(a))} ✕</button>`).join(''); $$('[data-dnless]').forEach(b => b.onclick = () => { r.acts.splice(+b.dataset.dnless, 1); save(); renderDonate(); });
+    $('#dnAct').innerHTML = `<option value="">${esc(t('+ Add something …'))}</option>` + remoteGroups().filter(g => g.key !== 'donate').map(g => [g.name, g.buttons.filter(b => !/^a:(clearExpr|calibrate|toggle)/.test(b.id) && !r.acts.some(a => a.id === b.id))]).filter(g => g[1].length).map(([name, list]) => `<optgroup label="${esc(name)}">${list.map(b => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('')}</optgroup>`).join('');
+    $('#dnRowKey').innerHTML = keyButton('prices', state.donate.rows.indexOf(r), r.key); wireKeys($('#dnRowKey'));
+  }
+  drawDonate();
+}
+const DN_FIELDS = [['dnSign', 'sign'], ['dnCorner', 'corner'], ['dnSignSize', 'signSize'], ['dnName', 'name'], ['dnMoney', 'amount'], ['dnMessage', 'message'], ['dnExact', 'exact'], ['dnAgain', 'again'], ['dnGap', 'gap'], ['dnStage', 'stageOnly']];
+for (const [id, k] of DN_FIELDS) $('#' + id).addEventListener('input', e => { const el = e.target; state.donate[k] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? +el.value : el.value; save(); renderDonate(); });
+$('#dnOn').onchange = e => donateSwitch(e.target.checked); $('#btnDnPause').onclick = donatePause; $('#btnDnSkip').onclick = donateSkip; $('#btnDnClear').onclick = donateClear; $('#btnDnBack').onclick = donateBack;
+const editRow = fn => e => { const r = curRow(); if (!r) return; fn(r, e.target); save(); renderDonate(); };
+$('#dnRowOn').onchange = editRow((r, el) => { r.on = el.checked; });
+$('#dnAmount').onchange = editRow((r, el) => { const v = Math.round(el.value * 100) / 100; if (v > 0 && v <= 1e6) r.amount = v; });
+$('#dnTime').onchange = $('#dnUnit').onchange = editRow(r => { r.secs = clamp(Math.round($('#dnTime').value * $('#dnUnit').value) || 0, 0, 4 * 3600); });
+$('#dnLabel').onchange = editRow((r, el) => { r.label = el.value.trim().slice(0, 60); });
+$('#dnAct').onchange = editRow((r, el) => { const b = liveAction(el.value); if (!b) return; r.acts.push({ id: b.id, name: b.name }); if (WORN.test(b.id) && !r.secs) r.secs = DN_WORN_SECS; });
+$('#btnDnAdd').onclick = () => { const top = dnRows().at(-1)?.amount || 0, r = { id: newId(), on: true, amount: top ? top * 2 : 10, secs: 0, label: '', key: '', acts: [] }; state.donate.rows = [...state.donate.rows, r]; selRow = r.id; openEditor('#dnEditor'); save(); renderDonate(); $('#dnEditor').scrollIntoView({ block: 'nearest' }); };
+$('#btnDnDel').onclick = () => { state.donate.rows = state.donate.rows.filter(r => r.id !== selRow); selRow = null; save(); renderDonate(); syncGlobalHotkeys(); };
+$('#btnDnKey').onclick = async () => {
+  const el = $('#dnKey'), b = $('#btnDnKey'), key = el.value.trim(); el.value = ''; if (!key) return; b.disabled = true; $('#dnKeySays').textContent = t('Checking …');
+  let a = null; try { a = await desktopApi.donate_key(key); } catch {} b.disabled = false;
+  $('#dnKeySays').textContent = a?.ok ? '' : t({ key: 'EasyDonate doesn\'t know this key. Copy it again, all of it.', scope: 'This key lacks the right “read:donations”. Tick it when you make the key.', limit: 'EasyDonate asks to wait. Try again in a minute.', offline: 'No answer from EasyDonate. Check the internet connection.', odd: 'EasyDonate answered in a way this app doesn\'t know.' }[a?.why] || 'That didn\'t work. Please try again.');
+  await pollDonate(); if (a?.ok && !state.donate.on) toast(t('Connected. Now switch donations on at the top.'), 5000); renderDonate();
+};
+$('#dnKey').onkeydown = e => { if (e.key === 'Enter') $('#btnDnKey').click(); };
+$('#btnDnForget').onclick = async () => { if (!confirm(t('Remove the key from this computer? Donations no longer do anything then.'))) return; try { await desktopApi.donate_forget(); } catch {} donateSwitch(false); await pollDonate(); renderDonate(); };
 
 /* ============================ VIRTUAL CAMERA ============================ */
 // The stage once more, 16:9 with a background, turned into the camera driver's format by the graphics card and handed to the
@@ -5270,7 +5678,7 @@ listDevices();
 requestAnimationFrame(frame);
 connectDesktop();
 startDevices();
-window.__cubecast = { state, useChar, showTab, setPage, doAction, remotePress, playGesture, setBend, triggerExpr, composeFace, applyCubeCastFace, appEffects, globalKey, syncGlobalHotkeys, get avatar() { return avatar; }, get figura() { return figura; }, _dbg: { bendShare: (r, y) => { const a = deg(r.deg); return a ? arcAt(r, a, (y - r.bend.y) * r.axis.y) / a : 0; }, bendPoint: (limb, y) => { const r = figura.cc.bend[limb]; arcAt(r, deg(r.deg), (y - r.bend.y) * r.axis.y); return _bv.clone(); }, bendEnd: limb => { const r = figura.cc.bend[limb]; arcAt(r, deg(r.deg), 6); return _bv.clone().applyMatrix4(r.upper.parent.matrixWorld); }, charList, charsIdle: async () => { let q; do { q = wearQueue; await q; } while (q !== wearQueue); }, charPicReady, removeChar, duplicateChar, charFile, libraryFile, finishSwitch, applyStored, camera_on: () => camRunning, storedChar: id => idb.get('char:' + id), storedFigura: () => idb.get('figura'), staleTiles: () => staleTiles().length, freshTiles() { avatarTurn++; }, tileCount: () => tilesDrawn, turn: () => T, recallCentre, forgetCentre() { calib = { yaw: 0, pitch: 0, roll: 0 }; restFace = { ...FACE_NEUTRAL }; restPos = null; calibrated = false; }, get vowel() { return vowelMem.vowel; }, collisionBoxes, boxDepth, THREE, DEFAULTS, TH, readAvatarData, readSettings, makePacer, renderer, camera, controls, readEmote, emoteAt, avatarData, startDevices, stopDevices() { if (camRunning) stopCamera(); if (micStream) stopMic(); }, qrMatrix, idleGap, pickIdle, playEffect, stopEffects, fxRuns: () => fxRuns, fxPlace: (run, i, age) => { fxPlace(run, i, age, 99); return _fp.clone(); }, SOUNDS, synth, soundLog, snapshot, stageSet: () => stageSet, storedScene: () => idb.get('scene'), itemNode, toggleItem, placeItems, setSkin, wear, saveNow, storedAsset: id => idb.get('asset:' + id), gesture: () => playing, storedGestures: () => idb.get('gestures'),
+window.__cubecast = { state, useChar, showTab, setPage, doAction, remotePress, playGesture, setBend, triggerExpr, composeFace, applyCubeCastFace, appEffects, globalKey, syncGlobalHotkeys, get avatar() { return avatar; }, get figura() { return figura; }, _dbg: { donate: dn, readDonate, donateBack, donateClear, renderDonate, bendShare: (r, y) => { const a = deg(r.deg); return a ? arcAt(r, a, (y - r.bend.y) * r.axis.y) / a : 0; }, bendPoint: (limb, y) => { const r = figura.cc.bend[limb]; arcAt(r, deg(r.deg), (y - r.bend.y) * r.axis.y); return _bv.clone(); }, bendEnd: limb => { const r = figura.cc.bend[limb]; arcAt(r, deg(r.deg), 6); return _bv.clone().applyMatrix4(r.upper.parent.matrixWorld); }, charList, charsIdle: async () => { let q; do { q = wearQueue; await q; } while (q !== wearQueue); }, charPicReady, removeChar, duplicateChar, charFile, libraryFile, finishSwitch, applyStored, camera_on: () => camRunning, storedChar: id => idb.get('char:' + id), storedFigura: () => idb.get('figura'), staleTiles: () => staleTiles().length, freshTiles() { avatarTurn++; }, tileCount: () => tilesDrawn, turn: () => T, recallCentre, forgetCentre() { calib = { yaw: 0, pitch: 0, roll: 0 }; restFace = { ...FACE_NEUTRAL }; restPos = null; calibrated = false; }, get vowel() { return vowelMem.vowel; }, collisionBoxes, boxDepth, THREE, DEFAULTS, TH, readAvatarData, readSettings, makePacer, renderer, camera, controls, readEmote, emoteAt, avatarData, startDevices, stopDevices() { if (camRunning) stopCamera(); if (micStream) stopMic(); }, qrMatrix, idleGap, pickIdle, playEffect, stopEffects, fxRuns: () => fxRuns, fxPlace: (run, i, age) => { fxPlace(run, i, age, 99); return _fp.clone(); }, SOUNDS, synth, soundLog, snapshot, stageSet: () => stageSet, storedScene: () => idb.get('scene'), itemNode, toggleItem, placeItems, setSkin, wear, saveNow, storedAsset: id => idb.get('asset:' + id), gesture: () => playing, storedGestures: () => idb.get('gestures'),
   tryEmote(data) { gestures.try = readEmote(data); playGesture('try'); return 'try'; },
   // checks only: stand-ins for the tracker and the camera, so made-up results run through the real code; null = camera off again
   useTracker(fake) {

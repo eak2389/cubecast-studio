@@ -32,13 +32,13 @@ Sizes: S = small, M = medium, L = large.
 | 9. Virtual camera | Windows app: the avatar as a webcam through the camera driver OBS installs, without OBS running; 720p or 1080p, 30 a second (about 23 while minimised); `desktop/test_virtualcam.py`. Read back with ffmpeg, not yet tried in Discord or Zoom |
 | 10. New interface | A live page with pictures of your own avatar and a settings page in five groups, bright and dark look, search, camera and microphone buttons on the stage; Recenter is remembered, a hotkey used twice is marked; `checks/interface.js` |
 | 11. Character library | What is opened stays in a "Recent" list with all its settings; switch by click, hotkey or remote without a reload; star, search, copy, files, backup of the whole library; `checks/library.js` |
+| 12. Donation reactions | Windows app: a price table says what the avatar does for which amount; read from EasyDonate with a read-only key that stays encrypted on the computer. Queue, pause, skip, test, play again, buttons on the live page and phone, price table on stream; items, outfits and characters come off again after their time; `desktop/test_donations.py`, `checks/donations.js`. Design: `docs/superpowers/specs/2026-12-26-donation-reactions-design.md`. Not yet tried with a real account: the documentation does not show what the list of donations looks like |
 
 ## Next, in order
 
 1. **OBS connection** (obs-websocket): a scene change in OBS changes outfit, shot or expression, and the other way round.
 2. **Transparent picture for OBS** (Spout2 plugin): no green screen.
 3. **Scenes from other files** (size M): `.glb` / `.gltf`, `.obj`, `.fbx`, and `.blend` through Blender; the design so far is below.
-4. **Donation reactions** (EasyDonate, Windows app, size M): on hold until asked for; the design so far is below.
 
 Everything built so far still has to be tried with a real camera, a real phone and a real game (below).
 
@@ -58,29 +58,11 @@ they are.
 - **Large files:** show how many triangles and how much memory for pictures, and warn before a scene slows the game down.
 - **Not in this step:** animated scenes, the same file types for characters and items, Minecraft worlds and schematics.
 
-### Donation reactions: design so far
-
-A donation of a set amount makes the avatar do what a price table says. The app only reads what came in; it never touches money.
-
-- **Source:** the [EasyDonate API](https://docs.easydonate.app/developer/quickstart), `GET /api/v1/donations`, with a read-only key
-  (scope `read:donations`), asked about every 3 seconds (the limit is 60 requests a minute). The key stays on the computer: not in
-  avatar files, library backups or the repository.
-- **Each row:** amount, on/off, one or more actions (expression, gesture, effect, item, outfit, character, shot), once or for a set
-  time and then back, a label, a test button.
-- **Live buttons**, also for the phone remote and hotkeys: system on/off, pause, skip, clear the queue, one button per price.
-- **Rules:** an amount between two rows gets the lower one; donations wait in a queue, 1 second apart; the same reward again extends
-  its time; donations from before the app was opened are not played.
-- **Off at first:** the price table on stream, the donor's name, the amount and the donor's message. EasyDonate's own alert already
-  shows name and amount; its goal and leaderboard widgets are not rebuilt either.
-- **To see:** connection state, the last donations with "play again".
-- **Starting table:** 10 hop and hearts, 20 wave, 50 dance and confetti, 100 crown for 5 minutes.
-- **Open:** the documentation doesn't show what the answer looks like, so it needs one try with a real account.
-
 ## Later / only if the camera allows
 
 | Feature | Why later |
 |---|---|
-| Viewers can trigger things for free (Twitch / YouTube chat, channel points) | Not needed yet. Donations are planned above and would bring the queue this needs too. |
+| Viewers can trigger things for free (Twitch / YouTube chat, channel points) | Not needed yet. Donation reactions already have the queue this needs. |
 | Legs follow your legs | Needs standing with the whole body in view; while seated the legs aren't seen. |
 | Vowels from the microphone | Deferred by the user (2026-12-18): decide after the other items whether it's needed. The camera already gives vowels; the mic would need a per-user vowel recording and can pick up game sound. |
 | Finger tracking | Webcam finger tracking is jittery; on a blocky hand it tends to twitch more than it adds. |
