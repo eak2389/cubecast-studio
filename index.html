@@ -250,7 +250,7 @@ html:has(body.stage-mode.bg-transparent){background:transparent}
     <button class="chip" id="remoteChip" data-goto="remote" hidden><svg class="i" aria-hidden="true"><use href="#i-phone"/></svg><span>Remote control</span><span class="dot ok"></span></button>
     <div class="chip" id="exprChip" style="display:none"></div>
   </div>
-  <div class="topright"><button id="btnStage2" class="primary withi" title="Stage mode (F)"><svg class="i" aria-hidden="true"><use href="#i-full"/></svg>Stage mode</button></div>
+  <div class="topright"><button id="btnStage2" class="primary withi" title="Stage mode"><svg class="i" aria-hidden="true"><use href="#i-full"/></svg>Stage mode</button></div>
 </main>
 
 <aside>
@@ -269,7 +269,7 @@ html:has(body.stage-mode.bg-transparent){background:transparent}
       <header><b class="steps-title">Get started in 4 steps</b><button id="btnGuideHide">Hide</button></header>
       <div class="step" id="qsSkin"><span class="num">1</span><div class="txt">Choose a skin<small>Your Minecraft skin PNG</small></div><button data-qs="skin">Choose…</button></div>
       <div class="step" id="qsCam"><span class="num">2</span><div class="txt">Turn on the camera<small>Your avatar follows your face</small></div><button data-qs="cam">Start</button></div>
-      <div class="step" id="qsCalib"><span class="num">3</span><div class="txt">Look straight and recenter<small>Hotkey <kbd>C</kbd></small></div><button data-qs="calib">Recenter</button></div>
+      <div class="step" id="qsCalib"><span class="num">3</span><div class="txt">Look straight and recenter<small>So the avatar knows how you sit</small></div><button data-qs="calib">Recenter</button></div>
       <div class="step" id="qsStage"><span class="num">4</span><div class="txt">Enter stage mode<small>Hides the menus for OBS capture</small></div><button data-qs="stage">Enter</button></div>
     </div>
       <div id="liveGroups"></div>
@@ -456,7 +456,7 @@ html:has(body.stage-mode.bg-transparent){background:transparent}
     <h3>Avatar moves with</h3>
     <div class="seg" id="trackSeg"><button data-mode="camera">Camera</button><button data-mode="demo">Demo</button><button data-mode="off">Still</button></div>
     <div id="camBox" class="card" style="display:none">
-      <div class="grid2"><button id="btnCam" class="primary">Start camera</button><button id="btnCalib" title="Hotkey C">Recenter</button></div>
+      <div class="grid2"><button id="btnCam" class="primary">Start camera</button><button id="btnCalib">Recenter</button></div>
       <p class="hint" id="camStatus">Camera video is processed on this computer only. It is never uploaded or recorded.</p>
       <div class="row"><label>Camera</label><select id="camSelect"><option value="">Default</option></select></div>
     </div>
@@ -733,7 +733,7 @@ html:has(body.stage-mode.bg-transparent){background:transparent}
       <div class="row" style="margin-bottom:0"><button id="btnGamingKeys" style="flex:1">Use gaming hotkeys (Ctrl+Alt+…)</button></div>
     </div>
     <table class="hk" id="hkTable"></table>
-    <div class="row"><button id="btnResetKeys" style="flex:1">Restore default hotkeys</button></div>
+    <div class="row"><button id="btnResetKeys" class="danger" style="flex:1">Clear all hotkeys</button></div>
   </section>
 
   <section class="tab" id="tab-export">
@@ -771,29 +771,34 @@ const params = new URLSearchParams(location.search);
 
 /* ============================ STATE ============================ */
 const LS_KEY = 'cubecast.v1';
-const DEFAULT_HOTKEYS = { hop: 'KeyH', bighop: 'KeyJ', tiltL: 'KeyQ', tiltR: 'KeyE', nod: 'KeyN', squash: 'KeyS',
-  calibrate: 'KeyC', clearExpr: 'Digit0', toggleEars: 'Shift+KeyE', toggleTail: 'Shift+KeyT', stage: 'KeyF',
-  viewFace: 'Shift+Digit1', viewBust: 'Shift+Digit2', viewFull: 'Shift+Digit3', shot1: 'Shift+Digit4', shot2: 'Shift+Digit5', shot3: 'Shift+Digit6', turnAround: 'Shift+KeyR', toggleScene: 'Shift+KeyB', toggleFxMute: 'Shift+KeyN',
-  gWave: 'Shift+KeyW', gClap: 'Shift+KeyC', gPhoto: 'Shift+KeyV', gWai: 'Shift+KeyG', gCheer: 'Shift+KeyH', gDance: 'Shift+KeyD' };
 const ACTION_NAMES = { hop: 'Hop', bighop: 'Big hop', tiltL: 'Tilt left', tiltR: 'Tilt right', nod: 'Nod', squash: 'Squash',
   calibrate: 'Recenter camera', clearExpr: 'Clear expressions', toggleEars: 'Ears on/off', toggleTail: 'Tail on/off', stage: 'Stage mode',
   viewFace: 'View: face', viewBust: 'View: half body', viewFull: 'View: full body', shot1: 'View: my shot 1', shot2: 'View: my shot 2', shot3: 'View: my shot 3', turnAround: 'Turn around the avatar once', toggleScene: '3D scene on/off', toggleFxMute: 'Effect sounds on/off',
   gWave: 'Gesture: wave', gClap: 'Gesture: clap', gPhoto: 'Gesture: photo pose', gWai: 'Gesture: wai', gCheer: 'Gesture: cheer', gDance: 'Gesture: dance' };
-// a saved set of hotkeys from before some actions existed: those get their default key, unless the user already uses it
-function fillHotkeys(saved, others) { // others: whatever else has a .key
-  const used = new Set([...Object.values(saved), ...others.map(e => e.key)]);
-  return Object.fromEntries(Object.entries(DEFAULT_HOTKEYS).map(([a, k]) => [a, Object.hasOwn(saved, a) ? saved[a] : used.has(k) ? '' : k]));
+const DEFAULT_HOTKEYS = Object.fromEntries(Object.keys(ACTION_NAMES).map(a => [a, ''])); // none is set until the user sets one
+// Keys that older versions had set by themselves: taken once out of settings and avatar files from then (they have no keysAreOwn).
+// Keys the user chose stay.
+const BUILT_IN_KEYS = { hop: 'KeyH', bighop: 'KeyJ', tiltL: 'KeyQ', tiltR: 'KeyE', nod: 'KeyN', squash: 'KeyS',
+  calibrate: 'KeyC', clearExpr: 'Digit0', toggleEars: 'Shift+KeyE', toggleTail: 'Shift+KeyT', stage: 'KeyF',
+  viewFace: 'Shift+Digit1', viewBust: 'Shift+Digit2', viewFull: 'Shift+Digit3', shot1: 'Shift+Digit4', shot2: 'Shift+Digit5', shot3: 'Shift+Digit6', turnAround: 'Shift+KeyR', toggleScene: 'Shift+KeyB', toggleFxMute: 'Shift+KeyN',
+  gWave: 'Shift+KeyW', gClap: 'Shift+KeyC', gPhoto: 'Shift+KeyV', gWai: 'Shift+KeyG', gCheer: 'Shift+KeyH', gDance: 'Shift+KeyD',
+  e1: 'Digit1', e2: 'Digit2', e3: 'Digit3', e4: 'Digit4', e5: 'Digit5', e6: 'Digit6', e7: 'Digit7', e8: 'Digit8',
+  hearts: 'Shift+KeyL', sparkles: 'Shift+KeyS', confetti: 'Shift+KeyP', rain: 'Shift+KeyU', notes: 'Shift+KeyM', alert: 'Shift+KeyX' };
+function dropBuiltInKeys(st) {
+  const own = (id, k) => { const was = BUILT_IN_KEYS[id]; return was && (k === was || k === 'Ctrl+Alt+' + was) ? '' : k; }; // Ctrl+Alt+: after "Use gaming hotkeys"
+  for (const a in st.hotkeys) st.hotkeys[a] = own(a, st.hotkeys[a]);
+  for (const x of [...st.expressions, ...(st.effects || [])]) x.key = own(x.id, x.key);
 }
 const EXPR_BASE = { eyeA: 'track', eyeB: 'track', mouth: 'track', face: 'none', blush: false, tears: false, sweat: false, anger: false, pitch: 0, roll: 0, mode: 'toggle', key: '' };
 const DEFAULT_EXPRS = () => [
-  { id: 'e1', name: 'Wink left', eyeA: 'closed', roll: 0.08, mode: 'hold', key: 'Digit1' },
-  { id: 'e2', name: 'Wink right', eyeB: 'closed', roll: -0.08, mode: 'hold', key: 'Digit2' },
-  { id: 'e3', name: 'Sleepy', eyeA: 'closed', eyeB: 'closed', mouth: 'closed', pitch: 0.3, roll: 0.12, mode: 'toggle', key: 'Digit3' },
-  { id: 'e4', name: 'Happy', face: 'smile', eyeA: 'closed', eyeB: 'closed', mouth: 'open', blush: true, pitch: -0.06, mode: 'once', key: 'Digit4' },
-  { id: 'e5', name: 'Shy', blush: true, sweat: true, mouth: 'closed', pitch: 0.14, roll: 0.06, mode: 'toggle', key: 'Digit5' },
-  { id: 'e6', name: 'Surprised', face: 'surprised', mouth: 'open', sweat: true, pitch: -0.12, mode: 'once', key: 'Digit6' },
-  { id: 'e7', name: 'Angry', face: 'angry', anger: true, mouth: 'closed', pitch: 0.06, mode: 'toggle', key: 'Digit7' },
-  { id: 'e8', name: 'Sad', face: 'sad', tears: true, mouth: 'closed', pitch: 0.2, mode: 'toggle', key: 'Digit8' },
+  { id: 'e1', name: 'Wink left', eyeA: 'closed', roll: 0.08, mode: 'hold' },
+  { id: 'e2', name: 'Wink right', eyeB: 'closed', roll: -0.08, mode: 'hold' },
+  { id: 'e3', name: 'Sleepy', eyeA: 'closed', eyeB: 'closed', mouth: 'closed', pitch: 0.3, roll: 0.12, mode: 'toggle' },
+  { id: 'e4', name: 'Happy', face: 'smile', eyeA: 'closed', eyeB: 'closed', mouth: 'open', blush: true, pitch: -0.06, mode: 'once' },
+  { id: 'e5', name: 'Shy', blush: true, sweat: true, mouth: 'closed', pitch: 0.14, roll: 0.06, mode: 'toggle' },
+  { id: 'e6', name: 'Surprised', face: 'surprised', mouth: 'open', sweat: true, pitch: -0.12, mode: 'once' },
+  { id: 'e7', name: 'Angry', face: 'angry', anger: true, mouth: 'closed', pitch: 0.06, mode: 'toggle' },
+  { id: 'e8', name: 'Sad', face: 'sad', tears: true, mouth: 'closed', pitch: 0.2, mode: 'toggle' },
 ].map(e => ({ ...EXPR_BASE, ...e }));
 // saved expressions from before the face shape existed: the built-in ones get theirs, others stay 'none'
 const withFace = e => ({ ...EXPR_BASE, face: DEFAULT_EXPRS().find(d => d.id === e.id)?.face ?? 'none', ...e });
@@ -801,8 +806,8 @@ const withFace = e => ({ ...EXPR_BASE, face: DEFAULT_EXPRS().find(d => d.id === 
 const DEFAULT_ITEMS = () => [['headphones', 'Headphones', 'head'], ['glasses', 'Glasses', 'face'], ['cap', 'Cap', 'head'], ['crown', 'Crown', 'head'], ['mug', 'Mug', 'rHand'], ['sword', 'Sword', 'rHand']]
   .map(([id, name, slot]) => ({ id, name, key: '', on: false, slot, pos: [0, 0, 0], rot: [id === 'sword' ? -25 : 0, 0, 0], size: 1 }));
 // expr: the expression that shows it; time: seconds; sound: '' = silent
-const DEFAULT_EFFECTS = () => [['hearts', 'Hearts', 'Shift+KeyL', 'e4', 'rise', 12, 2], ['sparkles', 'Sparkles', 'Shift+KeyS', '', 'burst', 24, 1], ['confetti', 'Confetti', 'Shift+KeyP', '', 'fall', 50, 3], ['rain', 'Rain cloud', 'Shift+KeyU', 'e8', 'cloud', 45, 4], ['notes', 'Music notes', 'Shift+KeyM', '', 'circle', 6, 4], ['alert', 'Exclamation mark', 'Shift+KeyX', '', 'stay', 1, 1.5]]
-  .map(([id, name, key, expr, motion, count, time]) => ({ id, name, key, expr, motion, count, time, speed: 1, size: 1, sound: '', soundFile: null, vol: 1 }));
+const DEFAULT_EFFECTS = () => [['hearts', 'Hearts', 'e4', 'rise', 12, 2], ['sparkles', 'Sparkles', '', 'burst', 24, 1], ['confetti', 'Confetti', '', 'fall', 50, 3], ['rain', 'Rain cloud', 'e8', 'cloud', 45, 4], ['notes', 'Music notes', '', 'circle', 6, 4], ['alert', 'Exclamation mark', '', 'stay', 1, 1.5]]
+  .map(([id, name, expr, motion, count, time]) => ({ id, name, key: '', expr, motion, count, time, speed: 1, size: 1, sound: '', soundFile: null, vol: 1 }));
 const PERF = {
   smooth: { fpsCap: 0, faceRate: 0, armsRate: 30, renderScale: 1 },
   balanced: { fpsCap: 60, faceRate: 20, armsRate: 15, renderScale: 1 },
@@ -822,7 +827,7 @@ const DEFAULTS = {
   ears: 'none', tail: 'none', accMatchHair: false, accColor: '#e0823d', accInner: '#f7d4c2', accTip: '#ffffff',
   earSize: 1, earSpread: 1, tailLen: 1, physics: 1,
   bgMode: 'transparent', bgColor: '#00b140', bgImage: null, light: 'studio', lightStrength: 1, lightAngle: 35, shadow: true,
-  view: null, shots: [null, null, null], glideTime: .8, gestures: [], items: DEFAULT_ITEMS(), outfits: [], effects: DEFAULT_EFFECTS(), fxVolume: .6, fxMute: false, ccKeys: [], scene: { on: true, pos: [0, 0, 0], turn: 0, size: 1, cut: true }, idleOn: true, idleAfter: 15, idleOff: [], hotkeys: { ...DEFAULT_HOTKEYS }, expressions: DEFAULT_EXPRS(), lang: null,
+  view: null, shots: [null, null, null], glideTime: .8, gestures: [], items: DEFAULT_ITEMS(), outfits: [], effects: DEFAULT_EFFECTS(), fxVolume: .6, fxMute: false, ccKeys: [], scene: { on: true, pos: [0, 0, 0], turn: 0, size: 1, cut: true }, idleOn: true, idleAfter: 15, idleOff: [], hotkeys: { ...DEFAULT_HOTKEYS }, keysAreOwn: true, expressions: DEFAULT_EXPRS(), lang: null,
 };
 function loadState() {
   try { return readSettings(JSON.parse(localStorage.getItem(LS_KEY) || '{}')); } catch { return structuredClone(DEFAULTS); }
@@ -832,10 +837,9 @@ function readSettings(s) {
   if (s.fpsCap === undefined) Object.assign(st, PERF.balanced); // saved before performance mode: its arm rate alone would look like the user's own mix
   if (s.leanOn === undefined) st.invertYaw = false; // saved while the head still turned the wrong way in mirror mode: the tick was there to repair that
   st.expressions = (s.expressions || DEFAULT_EXPRS()).map(withFace);
-  if (!s.effects) { const used = new Set([...Object.values(s.hotkeys || {}), ...[...st.expressions, ...st.gestures, ...st.items, ...st.outfits].map(x => x.key)]); for (const e of st.effects) if (used.has(e.key)) e.key = ''; } // from before effects existed
   st.remote = { ...DEFAULTS.remote, ...s.remote };
   st.scene = { ...structuredClone(DEFAULTS.scene), ...s.scene };
-  st.hotkeys = fillHotkeys(s.hotkeys || {}, [...st.expressions, ...st.gestures, ...st.items, ...st.outfits, ...st.effects, ...st.ccKeys]);
+  st.hotkeys = { ...DEFAULT_HOTKEYS, ...s.hotkeys }; if (!s.keysAreOwn) dropBuiltInKeys(st);
   if (s.figuraMode === undefined && s.useFigura !== undefined) st.figuraMode = s.useFigura ? 'replace' : 'off';
   delete st.useFigura;
   return dropWideMouth(st);
@@ -855,6 +859,10 @@ const state = loadState();
 /* ============================ LANGUAGE ============================ */
 // The page is written in English; Thai comes from this table, keyed by the English text ({0} = a value filled in).
 const TH = {
+  "Clear all hotkeys": "ล้างปุ่มลัดทั้งหมด",
+  "Clear every hotkey, also those of expressions, items and effects?": "ล้างปุ่มลัดทุกปุ่มเลยไหม รวมถึงปุ่มของอารมณ์ ไอเทม และเอฟเฟกต์ด้วย",
+  "So the avatar knows how you sit": "ให้ตัวละครรู้ว่าท่านั่งตรงของคุณเป็นแบบไหน",
+  "No hotkey is set yet. Set some first.": "ยังไม่มีปุ่มลัด ตั้งปุ่มก่อนแล้วค่อยกด",
   "The line marks the threshold. Sound louder than it moves the mouth.": "ขีดคือเกณฑ์ เสียงที่ดังเกินขีดจะทำให้ปากขยับ",
   "Live": "แสดงสด",
   "Dress and set up": "แต่งและตั้งค่า",
@@ -1232,7 +1240,6 @@ const TH = {
   "Hop": "กระโดด",
   "Hop when you start talking": "เด้งเมื่อเริ่มพูด",
   "Hotkey": "ปุ่มลัด",
-  "Hotkey C": "ปุ่มลัด C",
   "Hotkeys": "ปุ่มลัด",
   "Idle sway": "ไหวเบา ๆ ตอนอยู่นิ่ง",
   "Image": "รูปภาพ",
@@ -1320,7 +1327,6 @@ const TH = {
   "Reset all settings": "รีเซ็ตการตั้งค่าทั้งหมด",
   "Reset all settings, including your skin, expressions and 3D model?": "รีเซ็ตการตั้งค่าทั้งหมด รวมถึงสกิน อารมณ์ และโมเดล 3D?",
   "Reset which groups swing": "คืนค่าการเลือกกลุ่มที่แกว่ง",
-  "Restore default hotkeys": "คืนค่าปุ่มลัดเริ่มต้น",
   "Right arm": "แขนขวา",
   "Right leg": "ขาขวา",
   "Sad": "เศร้า",
@@ -1350,7 +1356,6 @@ const TH = {
   "Soft chain (built-in)": "โซ่นุ่ม (ของแอป)",
   "Squash": "ยุบตัว",
   "Stage mode": "โหมดเวที",
-  "Stage mode (F)": "โหมดเวที (F)",
   "Stage mode: press Esc or double-click to leave": "โหมดเวที — กด Esc หรือดับเบิลคลิกเพื่อออก",
   "Start": "เปิด",
   "Start camera": "เริ่มกล้อง",
@@ -2043,8 +2048,10 @@ function stopCamera() {
 }
 function setCamStatus(msg, cls) { $('#camStatus').textContent = msg; $('#camStatus').style.color = cls === 'bad' ? 'var(--bad)' : cls === 'ok' ? 'var(--ok)' : ''; }
 // the cameras or microphones there are now; one that was chosen but isn't connected stays in the list as such
+let listTurn = 0;
 async function listDevices() {
-  let all = []; try { all = await navigator.mediaDevices.enumerateDevices(); } catch { return; }
+  const mine = ++listTurn; let all = []; try { all = await navigator.mediaDevices.enumerateDevices(); } catch { return; }
+  if (mine !== listTurn) return; // Windows can take long to answer: an older answer must not replace a newer one
   for (const [sel, kind, id, other] of [['#camSelect', 'videoinput', state.camId, 'Camera {0}'], ['#micSelect', 'audioinput', state.micId, 'Microphone {0}']]) {
     const devs = all.filter(d => d.kind === kind && d.deviceId && !['default', 'communications'].includes(d.deviceId)), known = !id || devs.some(d => d.deviceId === id);
     $(sel).innerHTML = `<option value="">${t('Default')}</option>` + devs.map((d, i) => `<option value="${esc(d.deviceId)}">${esc(d.label || t(other, i + 1))}</option>`).join('') + (known ? '' : `<option value="${esc(id)}">${t('Chosen before (not connected)')}</option>`);
@@ -4071,9 +4078,9 @@ function readAvatarData(data) {
     if (!['toggle', 'hold', 'once'].includes(ex.mode)) ex.mode = 'toggle';
     return ex;
   }) : DEFAULT_EXPRS();
-  next.hotkeys = fillHotkeys(Object.fromEntries(Object.entries(isObj(data.hotkeys) ? data.hotkeys : {}).filter(([a, k]) => Object.hasOwn(DEFAULT_HOTKEYS, a) && combo(k))), next.expressions);
+  next.hotkeys = { ...DEFAULT_HOTKEYS, ...Object.fromEntries(Object.entries(isObj(data.hotkeys) ? data.hotkeys : {}).filter(([a, k]) => Object.hasOwn(DEFAULT_HOTKEYS, a) && combo(k))) };
   for (const k of OWN_LISTS) if (Array.isArray(data[k])) next[k] = CLEAN[k](data[k]);
-  next.assets = cleanAssets(data.assets);
+  next.assets = cleanAssets(data.assets); if (data.keysAreOwn !== true) dropBuiltInKeys(next);
   return dropWideMouth(next);
 }
 // The user's own lists in an avatar file: whatever isn't as expected falls back to the default or is left out.
@@ -4202,7 +4209,11 @@ function renderHotkeys() {
   $('#hkTable').innerHTML = Object.keys(DEFAULT_HOTKEYS).map(a => `<tr><td>${t(ACTION_NAMES[a])}</td><td><button data-hk="${a}">${esc(keyLabel(state.hotkeys[a]))}${globalBadge(state.hotkeys[a])}</button></td></tr>`).join('');
   $$('[data-hk]').forEach(b => b.onclick = () => startRecording(c => { state.hotkeys[b.dataset.hk] = c; renderHotkeys(); save(); }, b));
 }
-$('#btnResetKeys').onclick = () => { state.hotkeys = { ...DEFAULT_HOTKEYS }; state.expressions.forEach((e, i) => { const d = DEFAULT_EXPRS().find(x => x.id === e.id); if (d) e.key = d.key; }); renderHotkeys(); renderExprList(); fillExEditor(); save(); syncGlobalHotkeys(); };
+$('#btnResetKeys').onclick = () => {
+  if (!confirm(t('Clear every hotkey, also those of expressions, items and effects?'))) return;
+  state.hotkeys = { ...DEFAULT_HOTKEYS }; state.ccKeys = []; for (const x of [...state.expressions, ...ownKeys().map(y => y[0])]) x.key = '';
+  renderHotkeys(); renderExprList(); renderOwnLists(); fillExEditor(); save(); syncGlobalHotkeys();
+};
 const heldExpr = new Map(); // code -> expr id
 addEventListener('keydown', e => {
   if (recording) {
@@ -4282,6 +4293,7 @@ function connectDesktop() {
 }
 addEventListener('pywebviewready', connectDesktop);
 $('#btnGamingKeys').onclick = () => {
+  if (![...Object.values(state.hotkeys), ...[...state.expressions, ...ownKeys().map(y => y[0])].map(x => x.key)].some(Boolean)) { toast(t('No hotkey is set yet. Set some first.')); return; }
   const gaming = k => { // Ctrl+Alt plus the key, keeping Shift: "Ctrl+KeyS" (a Windows shortcut) becomes "Ctrl+Alt+KeyS"
     if (!k || isGlobalCombo(k)) return k;
     const p = k.split('+'), code = p.pop(); return ['Ctrl', 'Alt', ...(p.includes('Shift') ? ['Shift'] : []), code].join('+');

@@ -17,7 +17,7 @@
   const template = await (await fetch('examples/cubecast-template.bbmodel', { cache: 'no-store' })).text();
 
   S.lang = 'en'; S.awayEnabled = false; if (C.figura) { $('#btnFigRemove').click(); await wait(200); }
-  Object.assign(S.hotkeys, C._dbg.DEFAULTS.hotkeys); $('#btnResetKeys').click();
+  window.confirm = () => true; $('#btnResetKeys').click();
 
   /* ---- model and avatar files ---- */
   await check('brokenModelKeepsTheOldOne', async () => {
@@ -61,7 +61,7 @@
     if ('lang' in good) return 'an avatar file changes the language';
     const n = read({ expressions: [{ id: '"><img src=x>', name: 'A', key: '<img src=x>', mode: 'nope', pitch: 'x' }, null], hotkeys: { hop: '<b>', nod: 'KeyM' }, earSize: 'big', faceMap: [1, 2], skin: 'https://example.com/a.png' });
     const e = n.expressions[0];
-    return n.expressions.length === 1 && /^[\w-]+$/.test(e.id) && e.key === '' && e.mode === 'toggle' && e.pitch === 0 && n.hotkeys.hop === 'KeyH' && n.hotkeys.nod === 'KeyM' && !('earSize' in n) && !('faceMap' in n) && !('skin' in n) || JSON.stringify(n);
+    return n.expressions.length === 1 && /^[\w-]+$/.test(e.id) && e.key === '' && e.mode === 'toggle' && e.pitch === 0 && n.hotkeys.hop === '' && n.hotkeys.nod === 'KeyM' && !('earSize' in n) && !('faceMap' in n) && !('skin' in n) || JSON.stringify(n);
   });
   await check('hotkeyTextIsNotHtml', async () => {
     const e = S.expressions[0], old = e.key; e.key = '<i class=evil>'; $(`[data-sel="${e.id}"]`).click();
@@ -120,15 +120,15 @@
 
   /* ---- keys ---- */
   await check('heldExpressionEndsWhenTheWindowLosesFocus', async () => {
-    S.expressions.find(e => e.id === 'e1').mode = 'hold'; key('keydown', 'Digit1'); const on = exOn('e1');
+    Object.assign(S.expressions.find(e => e.id === 'e1'), { mode: 'hold', key: 'Digit1' }); key('keydown', 'Digit1'); const on = exOn('e1');
     dispatchEvent(new Event('blur')); const after = exOn('e1'); C.doAction('clearExpr'); return on && !after || `held: ${on}, after leaving the window: ${after}`;
   });
   await check('recordingEndsWhenTheWindowLosesFocus', async () => {
-    const b = () => $('[data-hk="nod"]'); b().click(); dispatchEvent(new Event('blur')); const label = b().textContent; key('keydown', 'KeyP'); const got = S.hotkeys.nod;
+    const b = () => $('[data-hk="nod"]'); b().click(); key('keydown', 'KeyN'); b().click(); dispatchEvent(new Event('blur')); const label = b().textContent; key('keydown', 'KeyP'); const got = S.hotkeys.nod;
     S.hotkeys.nod = 'KeyN'; return label === 'N' && got === 'KeyN' || `button says ${label}, nod = ${got}`;
   });
   await check('gamingKeysHaveEachModifierOnce', async () => {
-    S.hotkeys.squash = 'Ctrl+KeyS'; S.hotkeys.nod = 'Alt+F4'; $('#btnGamingKeys').click(); const r = [S.hotkeys.squash, S.hotkeys.nod, S.hotkeys.toggleEars].join(' '); $('#btnResetKeys').click();
+    S.hotkeys.squash = 'Ctrl+KeyS'; S.hotkeys.nod = 'Alt+F4'; S.hotkeys.toggleEars = 'Shift+KeyE'; $('#btnGamingKeys').click(); const r = [S.hotkeys.squash, S.hotkeys.nod, S.hotkeys.toggleEars].join(' '); $('#btnResetKeys').click();
     return r === 'Ctrl+Alt+KeyS Ctrl+Alt+F4 Ctrl+Alt+Shift+KeyE' || r;
   });
 

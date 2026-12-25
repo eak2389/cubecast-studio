@@ -9,7 +9,7 @@ Turn a Minecraft skin into a 3D VTuber avatar that follows your face through a w
 - **Live buttons**: every expression, gesture, effect, item, outfit and camera shot on one page, with pictures of your own avatar. Everything else is under **Dress and set up**, with a search field.
 - **Bright and dark look**: follows Windows, or choose one (Settings → Look).
 - **Arms follow your hands** (Movement → What follows you, off by default): raise a hand into the picture and the avatar raises its arm; a hand the camera can't see rests at its side. Uses more of your graphics card.
-- **Body lean** (Movement → What follows you): move closer and the avatar comes closer, move sideways and it leans along with its feet in place. Set the strength or switch it off; Recenter (`C`) also remembers where you sit, and is kept for the next time the app opens.
+- **Body lean** (Movement → What follows you): move closer and the avatar comes closer, move sideways and it leans along with its feet in place. Set the strength or switch it off; Recenter also remembers where you sit, and is kept for the next time the app opens.
 - **Smoothness** (Settings → Smoothness): Smoothest, Balanced or Light, or set the frame cap, tracking rates, sharpness and swinging yourself. Tracking your face is what costs most; when a game keeps the graphics card full, let the processor do it.
 - **Microphone:** mouth moves with your voice, optional hop when you start talking
 - **Eyes and mouth:** paint them on the 8×8 face, or add separate eyes-closed / mouth-open skins
@@ -19,14 +19,15 @@ Turn a Minecraft skin into a 3D VTuber avatar that follows your face through a w
   - Hair, braid and tail physics: reads Figura's Swinging Physics script (`swingBody` / `swingOnHead`) from the avatar's `.lua` files so they swing like in-game, or uses the built-in "soft chain" that stays out of the body
 - **OBS:** stage mode hides the menus; green, transparent or image background, or a Browser Source with `?stage=1`. OBS keeps its own settings, so open your skin or avatar file once inside the source: right-click it → **Interact**, then press `Esc`
 - **Export:** Twitch-size emotes, full-body renders, 1920×1080 thumbnails
-- **Gestures** (Movement → Gestures): wave, clap, photo pose, wai, cheer and dance on hotkeys (`Shift+W` / `C` / `V` / `G` / `H` / `D`), no camera needed. Add your own Emotecraft `.json` files and give each a hotkey; they stay on your computer.
+- **Gestures** (Movement → Gestures): wave, clap, photo pose, wai, cheer and dance by button or hotkey, no camera needed. Add your own Emotecraft `.json` files and give each a hotkey; they stay on your computer.
 - **Idle moves** (Movement → Gestures): stay still and silent for a while and the avatar stretches, looks around, rests a leg and so on, until you move or talk. Choose which, add your own gestures, set the time or switch it off.
 - **Items and outfits** (Character → Items/outfits): headphones, glasses, cap, crown, mug and sword, or your own `.png` (becomes a pixel-thick block picture) and `.bbmodel`. Move, turn and size them, switch them by hotkey, and save whole outfits (skin, model, face, ears, tail and items) to change into by hotkey.
 - **Effects** (Scene → Effects): hearts, sparkles, confetti, a rain cloud, music notes, an exclamation mark, or your own picture or model, by hotkey or while an expression is on. Each can have a sound: one of six the app makes itself, or your own MP3 / WAV / OGG.
 - **Virtual camera** (Windows app, Stream → OBS and calls): your avatar as a webcam in Discord, Zoom and other apps. OBS has to be installed (its camera driver is used) but not open.
 - **Remote control** (Windows app, Stream → Remote control): press expressions, gestures, effects, items, outfits and views from your phone (scan the QR code, same Wi-Fi) or a Stream Deck. Off until you switch it on; use it on your home network only.
-- **3D scene** (Scene → Background): the avatar stands in a room or house you built in Blockbench (`.bbmodel`), with its real shadow. `Shift+B` switches it.
-- **Camera shots** (Scene → Camera framing): `Shift+1` / `2` / `3` glide to the face, half body or full body, `Shift+4` / `5` / `6` to views you saved, and `Shift+R` goes once around the avatar. The same key again goes back.
+- **3D scene** (Scene → Background): the avatar stands in a room or house you built in Blockbench (`.bbmodel`), with its real shadow. A hotkey can switch it.
+- **Camera shots** (Scene → Camera framing): glide to the face, half body, full body or a view you saved, or go once around the avatar. With a hotkey, the same key again goes back.
+- **Hotkeys**: none is set at first; choose your own under Settings → Hotkeys and in each list.
 - **Hotkeys while gaming** (Windows app): hotkeys with Ctrl or Alt work even when a game has focus, and the game doesn't receive them; "Use gaming hotkeys" turns the whole set into Ctrl+Alt+… in one click
 - **Language:** English or Thai (TH / EN switch at the top of the side panel)
 
@@ -62,8 +63,8 @@ Then open <http://localhost:5173>. three.js and MediaPipe load from a CDN, so th
 ### Get started in 4 steps
 1. Choose your skin PNG (or drop it on the window)
 2. Under **Dress and set up → Movement → Camera/mic**, press **Start camera**, or click the camera button at the top left of the stage. Next time the app opens, the camera and the microphone come back on by themselves if they were on (a tick there switches that off)
-3. Look straight ahead and press **Recenter** (hotkey `C`)
-4. Enter stage mode (hotkey `F`) and capture the window in OBS
+3. Look straight ahead and press **Recenter**
+4. Press **Stage mode** (`Esc` leaves it) and capture the window in OBS
 
 ## Building the .exe
 

@@ -18,8 +18,7 @@
   const home = async f => { S.glideTime = 0; menu(f); await wait(60); S.glideTime = .4; };
 
   await check('hotkeysInTheTable', () => {
-    const k = D.DEFAULTS.hotkeys, want = ['Shift+Digit1', 'Shift+Digit2', 'Shift+Digit3', 'Shift+Digit4', 'Shift+Digit5', 'Shift+Digit6', 'Shift+KeyR'];
-    if (ACTIONS.some((a, i) => k[a] !== want[i])) return JSON.stringify(ACTIONS.map(a => k[a]));
+    if (ACTIONS.some(a => D.DEFAULTS.hotkeys[a] !== '')) return JSON.stringify(ACTIONS.map(a => D.DEFAULTS.hotkeys[a]));
     const names = [...document.querySelectorAll('#hkTable tr')].filter(tr => ACTIONS.includes(tr.querySelector('[data-hk]').dataset.hk)).map(tr => tr.cells[0].textContent);
     return names.length === 7 && names.every(n => D.TH[n]) || 'names: ' + names;
   });
@@ -76,15 +75,10 @@
   await check('shotDuringATurn', async () => { await home('bust'); act('turnAround'); await wait(1500); act('viewFace'); await wait(500); let r = await at(FACE); if (r !== true) return r; await wait(300); return at(FACE); });
   await check('mouseStopsTheTurn', async () => { await home('bust'); act('turnAround'); await wait(1200); wheel(); await wait(400); const a = camera.position.clone(); await wait(500); return camera.position.distanceTo(a) < .3 && !near(BUST, 5) || 'at ' + n1(pos()); });
   await check('opensInTheLastShot', async () => { await home('bust'); act('viewFull'); await wait(500); const a = S.view.pos + ''; act('turnAround'); await wait(600); const b = S.view.pos + ''; menu('bust'); await wait(500); return a === FULL + '' && b === a || a + ' / ' + b; });
-  await check('realKeyPress', async () => { await home('full'); dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit1', key: '!', shiftKey: true, bubbles: true })); await wait(500); return at(FACE); });
+  await check('realKeyPress', async () => { await home('full'); S.hotkeys.viewFace = 'Shift+Digit1'; dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit1', key: '!', shiftKey: true, bubbles: true })); await wait(500); return at(FACE); });
   await check('avatarFileCarriesShots', () => {
     const good = D.readAvatarData({ expressions: [], shots: [BEHIND, null, null] }).shots, bad = [[1], 'x', [{ pos: [1, 2], target: [0, 0, 0] }, null, null], [{ pos: [1, 2, 'a'], target: [0, 0, 0] }, null, null], [{}, null, null], [null, null, null, BEHIND]].map(shots => D.readAvatarData({ expressions: [], shots }).shots);
     return JSON.stringify(good) === JSON.stringify([BEHIND, null, null]) && bad.every(b => b === undefined) || JSON.stringify({ good, bad });
-  });
-  await check('newKeysNeverTakeYours', () => {
-    const mine = { hotkeys: { hop: 'Shift+Digit1' }, expressions: [{ id: 'e1', name: 'x', key: 'Shift+KeyR' }] };
-    const a = D.readSettings(mine).hotkeys, b = D.readAvatarData(mine).hotkeys, fresh = D.readSettings({}).hotkeys;
-    return [a, b].every(h => h.hop === 'Shift+Digit1' && h.viewFace === '' && h.turnAround === '' && h.viewBust === 'Shift+Digit2') && fresh.viewFace === 'Shift+Digit1' || JSON.stringify([a, b]);
   });
   await check('panelInThai', () => {
     const el = $('#glideTime'); el.value = 1.5; el.dispatchEvent(new Event('input')); const v = S.glideTime;

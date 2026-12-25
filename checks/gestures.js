@@ -19,7 +19,7 @@
   Object.assign(S, { lang: 'en', trackMode: 'off', gestures: [], fpsCap: 0, figuraMode: 'off' });
 
   await check('hotkeysInTheTable', () => {
-    const k = D.DEFAULTS.hotkeys, want = ['Shift+KeyW', 'Shift+KeyC', 'Shift+KeyV', 'Shift+KeyG', 'Shift+KeyH', 'Shift+KeyD']; if (ACTIONS.some((a, i) => k[a] !== want[i])) return JSON.stringify(ACTIONS.map(a => k[a]));
+    if (ACTIONS.some(a => D.DEFAULTS.hotkeys[a] !== '')) return JSON.stringify(ACTIONS.map(a => D.DEFAULTS.hotkeys[a]));
     const names = [...document.querySelectorAll('#hkTable tr')].filter(tr => ACTIONS.includes(tr.querySelector('[data-hk]').dataset.hk)).map(tr => tr.cells[0].textContent); return names.length === 6 && names.every(n => D.TH[n]) || 'names: ' + names;
   });
   await check('skinPlaysWithStraightArms', async () => { act('gWave'); await wait(600); const y = end('rArm').y, m = D.gesture()?.id; await wait(1800); return m === 'gWave' && y > 25 && !D.gesture() && still() || [m, y.toFixed(1), !!D.gesture(), n1(end('rArm').toArray())].join(' / '); });
@@ -77,7 +77,7 @@
   await check('refusesOtherFiles', async () => { const n = S.gestures.length; for (const bad of ['{', '[]', '{"format_version":"1.8","animations":{}}', JSON.stringify({ emote: { moves: [], endTick: 5 } }), JSON.stringify({ emote: { moves: [{ tick: 'x', head: { pitch: 'y' } }, null, 3], endTick: 5 } }), JSON.stringify(file([{ tick: 1, head: { pitch: 5 } }], { endTick: 'z' }))]) { $('#toast').textContent = ''; await add(['x.json', bad]); if (S.gestures.length !== n || !/x\.json/.test($('#toast').textContent)) return bad + ' -> ' + S.gestures.length + ', "' + $('#toast').textContent + '"'; } return true; });
   await check('ownHotkey', async () => {
     const g = S.gestures[0]; g.key = 'Shift+KeyK'; dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyK', key: 'K', shiftKey: true, bubbles: true })); await wait(100); const a = D.gesture()?.id === g.id; C.playGesture(null); $('#btnGamingKeys').click(); const b = g.key; C.globalKey('Ctrl+Alt+Shift+KeyK', 'down'); await wait(100); const c = D.gesture()?.id === g.id; C.playGesture(null);
-    const fill = D.readSettings({ gestures: [{ id: 'g1', name: 'x', key: 'Shift+KeyW' }] }).hotkeys.gWave; return a && b === 'Ctrl+Alt+Shift+KeyK' && c && fill === '' || JSON.stringify([a, b, c, fill]);
+    return a && b === 'Ctrl+Alt+Shift+KeyK' && c || JSON.stringify([a, b, c]);
   });
   await check('missingDataSaysSo', async () => { S.gestures.push({ id: 'gone', name: 'Gone', key: '' }); $('#toast').textContent = ''; C.playGesture('gone'); const ok = !D.gesture() && /Gone/.test($('#toast').textContent); S.gestures.pop(); return ok || $('#toast').textContent; });
   await check('stayOutOfTheAvatarFile', () => { const d = D.avatarData(), back = D.readAvatarData({ expressions: [], gestures: [{ id: 'a', name: 'b', key: '' }] }); return d.gestures === undefined && d.hotkeys.gWave !== undefined && back.gestures === undefined || JSON.stringify([d.gestures, back.gestures]); });
