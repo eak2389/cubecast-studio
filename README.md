@@ -18,6 +18,7 @@ Turn a Minecraft skin into a 3D VTuber avatar that follows your face through a w
 - **OBS:** stage mode hides the menus; green, transparent or image background, or a Browser Source with `?stage=1`. OBS keeps its own settings, so open your skin or avatar file once inside the source: right-click it → **Interact**, then press `Esc`
 - **Export:** Twitch-size emotes, full-body renders, 1920×1080 thumbnails
 - **Gestures** (Expressions tab): wave, clap, photo pose, wai, cheer and dance on hotkeys (`Shift+W` / `C` / `V` / `G` / `H` / `D`), no camera needed. Add your own Emotecraft `.json` files and give each a hotkey; they stay on your computer.
+- **Idle moves** (Expressions tab): stay still and silent for a while and the avatar stretches, looks around, rests a leg and so on, until you move or talk. Choose which, add your own gestures, set the time or switch it off.
 - **Camera shots** (Scene/OBS tab): `Shift+1` / `2` / `3` glide to the face, half body or full body, `Shift+4` / `5` / `6` to views you saved, and `Shift+R` goes once around the avatar. The same key again goes back.
 - **Hotkeys while gaming** (Windows app): hotkeys with Ctrl or Alt work even when a game has focus, and the game doesn't receive them; "Use gaming hotkeys" turns the whole set into Ctrl+Alt+… in one click
 - **Language:** English or Thai (TH / EN switch at the top of the side panel)

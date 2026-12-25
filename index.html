@@ -358,6 +358,20 @@ body.stage-mode main{cursor:none}
       <input type="file" id="gestureFiles" accept=".json,application/json" multiple hidden>
       <p class="hint">They stay on this computer and are not saved in the avatar file.</p>
     </div>
+    <div class="card" id="idleBox">
+      <h3 style="margin-top:0">Idle moves</h3>
+      <div class="row"><label><input type="checkbox" id="idleOn"> Moves on its own while you are still</label></div>
+      <div class="row"><label>After (seconds)</label><input type="range" id="idleAfter" min="5" max="120" step="5"><output></output></div>
+      <div class="grid2">
+        <label><input type="checkbox" data-idle="iStretch"> Stretch</label>
+        <label><input type="checkbox" data-idle="iLook"> Look around</label>
+        <label><input type="checkbox" data-idle="iWeight"> Rest a leg</label>
+        <label><input type="checkbox" data-idle="iNeck"> Loosen the neck</label>
+        <label><input type="checkbox" data-idle="iTap"> Arms folded</label>
+      </div>
+      <p class="hint">Stops as soon as you move, talk or press a key. Tick 💤 beside one of my gestures to add it.</p>
+      <div class="row"><button id="btnTryIdle" style="flex:1">See one now</button></div>
+    </div>
     <div class="grid2"><button id="btnAddExpr">+ New expression</button><button id="btnClearExpr">Clear active ones</button></div>
     <div class="card" id="autoFaceBox">
       <h3 style="margin-top:0">Automatic, from the camera</h3>
@@ -548,7 +562,7 @@ const DEFAULTS = {
   ears: 'none', tail: 'none', accMatchHair: false, accColor: '#e0823d', accInner: '#f7d4c2', accTip: '#ffffff',
   earSize: 1, earSpread: 1, tailLen: 1, physics: 1,
   bgMode: 'transparent', bgColor: '#00b140', bgImage: null, light: 'studio', lightStrength: 1, lightAngle: 35, shadow: true,
-  view: null, shots: [null, null, null], glideTime: .8, gestures: [], hotkeys: { ...DEFAULT_HOTKEYS }, expressions: DEFAULT_EXPRS(), lang: null,
+  view: null, shots: [null, null, null], glideTime: .8, gestures: [], idleOn: true, idleAfter: 15, idleOff: [], hotkeys: { ...DEFAULT_HOTKEYS }, expressions: DEFAULT_EXPRS(), lang: null,
 };
 function loadState() {
   try { return readSettings(JSON.parse(localStorage.getItem(LS_KEY) || '{}')); } catch { return structuredClone(DEFAULTS); }
@@ -689,6 +703,16 @@ const TH = {
   "Gesture: wai": "ท่า: ไหว้",
   "Gesture: cheer": "ท่า: ชูมือดีใจ",
   "Gesture: dance": "ท่า: เต้น",
+  "Idle moves": "ท่าตอนอยู่เฉย ๆ",
+  "Moves on its own while you are still": "ขยับเองตอนคุณนิ่ง",
+  "Stretch": "บิดขี้เกียจ",
+  "Look around": "มองรอบ ๆ",
+  "Rest a leg": "พักขา",
+  "Loosen the neck": "ยืดคอ",
+  "Arms folded": "กอดอก เคาะเท้า",
+  "Stops as soon as you move, talk or press a key. Tick 💤 beside one of my gestures to add it.": "หยุดทันทีที่คุณขยับ พูด หรือกดปุ่ม ติ๊ก 💤 ข้างท่าของฉันเพื่อให้สุ่มเล่นด้วย",
+  "See one now": "ลองดูหนึ่งท่า",
+  "Play it while I am still": "ให้เล่นตอนฉันนิ่ง",
   "Camera framing": "มุมกล้อง",
   "My shot 1": "มุมของฉัน 1",
   "My shot 2": "มุมของฉัน 2",
@@ -1906,6 +1930,7 @@ function micMouth() { const t = state.micThreshold; return clamp((micLevel - t) 
 /* ============================ REACTIONS ============================ */
 const R = { y: 0, vy: 0, sq: 1, sqv: 0, tilt: 0, tiltV: 0, tiltT: 0, tiltUntil: 0, nod: 0, nodV: 0 };
 function doAction(a, power = 1) {
+  noteActive();
   const now = performance.now();
   switch (a) {
     case 'hop': if (R.y < .3) { R.vy = 30 * Math.sqrt(power); R.sqv += 2.5 * power; } break;
@@ -1938,7 +1963,7 @@ function stepReactions(dt, now) {
 const activeEx = new Map(); // id -> expiry
 function exprById(id) { return state.expressions.find(e => e.id === id); }
 function triggerExpr(id, phase) {
-  const ex = exprById(id); if (!ex) return; const now = performance.now();
+  const ex = exprById(id); if (!ex) return; const now = performance.now(); noteActive();
   if (ex.mode === 'toggle') { if (phase !== 'down') return; activeEx.has(id) ? activeEx.delete(id) : activeEx.set(id, Infinity); }
   else if (ex.mode === 'hold') { if (phase === 'down') activeEx.set(id, Infinity); else activeEx.delete(id); }
   else { if (phase !== 'down') return; activeEx.delete(id); activeEx.set(id, now + 1500); }
@@ -2036,6 +2061,56 @@ const GESTURES = {
     [66, { rA: [-27.3, -38.4, 42.9, -92.7], lA: [-127.3, -43.6, 8.7, -30.5], body: [0, 14, 6, 0, -.09, -.03], head: [-3, 10, -9], rL: [-6.8, 14, 1.9, 19.1], lL: [-20.1, 14, 1.5, 36] }],
   ] },
 };
+// what the avatar does by itself while the user is still, in the same form
+const IDLE_MOVES = {
+  stretch: { end: 74, stop: 84, keys: [
+    [8, { rA: [-12, 0, 8, -30], lA: [-12, 0, -8, -30], body: [0, 0, 0, 6, 0, -.05], head: [8, 0, 0], rL: [-21.4, 0, 0, 42.9], lL: [-21.5, 0, 0, 42.9] }],
+    [24, { rA: [-128.2, 95, 13.3, -38.8], lA: [-128.2, -95, -13.3, -38.8], body: [0, 0, 0, -6, 0, 0], head: [-7, 0, 0], rL: [-.8, 0, -0, 1.7], lL: [-.8, 0, -0, 1.5] }],
+    [34, { rA: [-131.9, 91.2, 15.4, -43.2], lA: [-131.9, -91.2, -15.4, -43.2], body: [0, 0, 5, -8, .03, 0], head: [-8, 0, -5], rL: [-0, 0, -7.4, 0], lL: [-8.8, 0, -7.5, 17.6] }],
+    [46, { rA: [-131.9, 91.2, 15.4, -43.2], lA: [-131.9, -91.2, -15.4, -43.2], body: [0, 0, -5, -7, -.03, 0], head: [-7, 0, 6], rL: [-8.8, 0, 7.5, 17.6], lL: [-0, 0, 7.4, 0] }],
+    [60, { rA: [8, 0, 14, -14], lA: [8, 0, -14, -14], body: [0, 0, 0, 5, 0, -.06], head: [7, 0, 0], rL: [-23.6, 0, 0, 47.2], lL: [-23.6, 0, -0, 47.2] }],
+    [74, { rA: [0, 0, 4, -8], lA: [0, 0, -4, -8], body: [0, 0, 0, 0, 0, 0], head: [0, 0, 0], rL: [-.6, 0, 0, 1.3], lL: [-.9, 0, 0, 1.9] }],
+  ] },
+  look: { end: 92, stop: 100, keys: [
+    [10, { rA: [2, 0, 5, -8], lA: [-2, 0, -5, -8], body: [0, -6, 0, 0, 0, 0], head: [2, 14, 0], rL: [-2.1, -6, 0, 2.2], lL: [.9, -6, -.1, .2] }],
+    [18, { rA: [4, 0, 5, -8], lA: [-5, 0, -5, -8], body: [0, -16, 2, 0, .03, -.02], head: [-2, 38, 4], rL: [-12.8, -16, -4.3, 22.5], lL: [-9.9, -16, -5.1, 28.1] }],
+    [38, { rA: [4, 0, 5, -8], lA: [-5, 0, -5, -8], body: [0, -17, 2, 0, .04, -.03], head: [-5, 42, 4], rL: [-14.6, -17, -4.7, 26.2], lL: [-11, -17, -5.7, 31] }],
+    [48, { rA: [0, 0, 5, -8], lA: [0, 0, -5, -8], body: [0, 0, 0, 1, 0, 0], head: [6, 0, 0], rL: [-1, 0, 0, 1.9], lL: [-.4, 0, -0, .8] }],
+    [58, { rA: [-5, 0, 5, -8], lA: [4, 0, -5, -8], body: [0, 16, -2, 0, -.03, -.02], head: [0, -38, -4], rL: [-9.9, 16, 5.1, 28.1], lL: [-12.8, 16, 4.3, 22.5] }],
+    [78, { rA: [-5, 0, 5, -8], lA: [4, 0, -5, -8], body: [0, 17, -2, 0, -.04, -.03], head: [4, -42, -7], rL: [-10.9, 17, 5.7, 31], lL: [-14.6, 17, 4.7, 26.2] }],
+    [92, { rA: [0, 0, 4, -8], lA: [0, 0, -4, -8], body: [0, 0, 0, 0, 0, 0], head: [0, 0, 0], rL: [-.5, 0, 0, .9], lL: [-1, 0, 0, 2.1] }],
+  ] },
+  weight: { end: 124, stop: 134, keys: [
+    [12, { rA: [14.5, -53.8, 34, -78.9], lA: [4, 0, -7, -14], body: [0, -8, 5, 0, .1, -.03], head: [2, 6, -7], rL: [-9.8, -8, -13.3, 20.7], lL: [-13.8, -8, -13.8, 34.1] }],
+    [34, { rA: [14.5, -53.8, 34, -78.9], lA: [5, 0, -8, -16], body: [0, -9, 6, 0, .11, -.04], head: [3, 8, -9], rL: [-13.8, -9, -15.3, 29.3], lL: [-16.8, -9, -16, 41.7] }],
+    [54, { rA: [14.5, -53.8, 34, -78.9], lA: [4, 0, -7, -14], body: [0, -8, 5, 0, .1, -.03], head: [2, 4, -7], rL: [-9.8, -8, -13.3, 20.6], lL: [-13.8, -8, -13.8, 34.1] }],
+    [70, { rA: [4, 0, 7, -14], lA: [14.5, 53.8, -34, -78.9], body: [0, 8, -5, 0, -.1, -.03], head: [2, -6, 7], rL: [-13.8, 8, 13.8, 34.1], lL: [-9.9, 8, 13.3, 20.7] }],
+    [92, { rA: [5, 0, 8, -16], lA: [14.5, 53.8, -34, -78.9], body: [0, 9, -6, 0, -.11, -.04], head: [3, -8, 9], rL: [-16.8, 9, 16, 41.7], lL: [-13.8, 9, 15.3, 29.3] }],
+    [112, { rA: [4, 0, 7, -14], lA: [14.5, 53.8, -34, -78.9], body: [0, 8, -5, 0, -.1, -.03], head: [2, -4, 7], rL: [-13.7, 8, 13.8, 34.1], lL: [-9.9, 8, 13.3, 20.7] }],
+    [124, { rA: [0, 0, 4, -8], lA: [0, 0, -4, -8], body: [0, 0, 0, 0, 0, 0], head: [0, 0, 0], rL: [-.5, 0, -0, 1.1], lL: [-1, 0, 0, 1.9] }],
+  ] },
+  neck: { end: 70, stop: 80, keys: [
+    [12, { rA: [-173.8, 41.4, -44, -91.9], lA: [0, 0, -5, -10], body: [0, 4, 0, 0, 0, 0], head: [6, 0, -8], rL: [-.5, 4, 0, 2.3], lL: [-1.5, 4, -0, 1.6] }],
+    [24, { rA: [-173.8, 41.4, -44, -91.9], lA: [0, 0, -6, -10], body: [0, 5, -2, 0, 0, -.02], head: [4, -4, 20], rL: [-13.6, 5, 2, 29.2], lL: [-12.4, 5, 2, 23.4] }],
+    [38, { rA: [-173.8, 41.4, -44, -91.9], lA: [0, 0, -6, -10], body: [0, 0, 0, 3, 0, -.02], head: [18, 0, 0], rL: [-13.2, 0, -0, 26.5], lL: [-13.2, 0, -0, 26.5] }],
+    [52, { rA: [-173.8, 41.4, -44, -91.9], lA: [0, 0, -6, -10], body: [0, -4, 2, 0, 0, -.02], head: [2, 4, -20], rL: [-12.2, -4, -2, 23.4], lL: [-13.8, -4, -2, 29.2] }],
+    [70, { rA: [0, 0, 4, -8], lA: [0, 0, -4, -8], body: [0, 0, 0, 0, 0, 0], head: [0, 0, 0], rL: [-1, 0, 0, 1.9], lL: [-.4, 0, 0, .8] }],
+  ] },
+  tap: { end: 84, stop: 94, keys: [
+    [12, { rA: [-64.4, -55.1, 37.7, -58.4], lA: [-50.8, 59.3, -25.3, -44.8], body: [0, 0, -3, 0, -.05, -.02], head: [3, 0, 4], rL: [-14.7, 0, 7.2, 29.4], lL: [-10.1, 0, 7.1, 20.1] }],
+    [18, { rA: [-64.4, -55.1, 37.7, -58.4], lA: [-50.8, 59.3, -25.3, -44.8], body: [0, 2, -3, 0, -.05, -.03], head: [3, 6, 4], rL: [-33.5, 2, 8, 68.3], lL: [-12.3, 2, 7.2, 24.3] }],
+    [23, { rA: [-64.4, -55.1, 37.7, -58.4], lA: [-50.8, 59.3, -25.3, -44.8], body: [0, 0, -3, 0, -.05, -.02], head: [3, 5, 4], rL: [-14.7, 0, 7.2, 29.4], lL: [-10, 0, 7.1, 20.1] }],
+    [30, { rA: [-64.4, -55.1, 37.7, -58.4], lA: [-50.8, 59.3, -25.3, -44.8], body: [0, 2, -3, 0, -.05, -.03], head: [6, 3, 4], rL: [-33.5, 2, 8, 68.3], lL: [-12.2, 2, 7.2, 24.3] }],
+    [35, { rA: [-64.4, -55.1, 37.7, -58.4], lA: [-50.8, 59.3, -25.3, -44.8], body: [0, 0, -3, 0, -.05, -.02], head: [3, 2, 4], rL: [-14.7, 0, 7.2, 29.4], lL: [-10.1, 0, 7.1, 20.1] }],
+    [42, { rA: [-64.4, -55.1, 37.7, -58.4], lA: [-50.8, 59.3, -25.3, -44.8], body: [0, 2, -3, 0, -.05, -.03], head: [3, 0, 4], rL: [-33.5, 2, 8, 68.3], lL: [-12.2, 2, 7.2, 24.3] }],
+    [47, { rA: [-64.4, -55.1, 37.7, -58.4], lA: [-50.8, 59.3, -25.3, -44.8], body: [0, 0, -3, 0, -.05, -.02], head: [3, -1, 4], rL: [-14.7, 0, 7.2, 29.4], lL: [-10.1, 0, 7.1, 20.1] }],
+    [54, { rA: [-64.4, -55.1, 37.7, -58.4], lA: [-50.8, 59.3, -25.3, -44.8], body: [0, 2, -3, 0, -.05, -.03], head: [6, -3, 4], rL: [-33.5, 2, 8, 68.3], lL: [-12.3, 2, 7.2, 24.3] }],
+    [59, { rA: [-64.4, -55.1, 37.7, -58.4], lA: [-50.8, 59.3, -25.3, -44.8], body: [0, 0, -3, 0, -.05, -.02], head: [3, -4, 4], rL: [-14.7, 0, 7.2, 29.4], lL: [-10, 0, 7.1, 20.1] }],
+    [66, { rA: [-64.4, -55.1, 37.7, -58.4], lA: [-50.8, 59.3, -25.3, -44.8], body: [0, 2, -3, 0, -.05, -.03], head: [3, -6, 4], rL: [-33.5, 2, 8, 68.3], lL: [-12.3, 2, 7.1, 24.3] }],
+    [71, { rA: [-64.4, -55.1, 37.7, -58.4], lA: [-50.8, 59.3, -25.3, -44.8], body: [0, 0, -3, 0, -.05, -.02], head: [3, -7, 4], rL: [-14.7, 0, 7.2, 29.4], lL: [-10.1, 0, 7.1, 20.1] }],
+    [84, { rA: [0, 0, 4, -8], lA: [0, 0, -4, -8], body: [0, 0, 0, 0, 0, 0], head: [0, 0, 0], rL: [-.8, 0, -0, 1.6], lL: [-.7, 0, 0, 1.5] }],
+  ] },
+};
 const EMOTE_REST = { rightArm: { x: -5, y: 2, z: 0 }, leftArm: { x: 5, y: 2, z: 0 }, rightLeg: { x: -1.9, y: 12, z: .1 }, leftLeg: { x: 1.9, y: 12, z: -.1 } }; // everything else rests at 0
 const EMOTE_PARTS = ['head', 'torso', 'rightArm', 'leftArm', 'rightLeg', 'leftLeg'], EMOTE_AXES = ['pitch', 'yaw', 'roll', 'bend', 'x', 'y', 'z'];
 const EMOTE_LIMBS = [['rightArm', 'rArm'], ['leftArm', 'lArm'], ['rightLeg', 'rLeg'], ['leftLeg', 'lLeg']];
@@ -2081,16 +2156,18 @@ function presetEmote({ end, stop, loopFrom, keys }) {
   const moves = keys.flatMap(([tick, parts]) => Object.entries(parts).map(([p, v]) => ({ tick, easing: 'EASEINOUTQUAD', [names[p]]: Object.fromEntries(v.map((x, i) => [EMOTE_AXES[i], x])) })));
   return readEmote({ emote: { endTick: end, stopTick: stop, isLoop: loopFrom !== undefined, returnTick: loopFrom, degrees: true, moves } });
 }
-const gestures = Object.fromEntries(Object.entries(GESTURES).map(([n, g]) => ['g' + n[0].toUpperCase() + n.slice(1), presetEmote(g)])); // id -> emote; the user's own are added at the start
-let playing = null, poseBlend = null; // playing: { id, E, since }; poseBlend: { from, since }, easing away from the pose at the last change
+const presets = (list, letter) => Object.fromEntries(Object.entries(list).map(([n, g]) => [letter + n[0].toUpperCase() + n.slice(1), presetEmote(g)]));
+const gestures = { ...presets(GESTURES, 'g'), ...presets(IDLE_MOVES, 'i') }; // id -> emote; the user's own are added at the start
+let playing = null, poseBlend = null; // playing: { id, E, since, idle }, idle: it began by itself; poseBlend: { from, since }, easing away from the pose at the last change
 const GESTURE_BLEND = 250; // ms
-function playGesture(id) { // the same looping gesture again, or null: stop
+function playGesture(id, idle = false) { // the same looping gesture again, or null: stop
+  if (!idle) lastActive = performance.now();
   const E = id && gestures[id];
   if (id && !E) { toast(t('“{0}” is no longer stored here. Delete it and add its file again.', state.gestures.find(g => g.id === id)?.name || id)); return; }
   if (!id && !playing) return;
-  const stop = !id || playing?.id === id && E.loop;
+  const stop = !id || playing?.id === id && E.loop && !playing.idle;
   poseBlend = avatar && { from: takePose(avatar), since: performance.now() };
-  playing = stop ? null : { id, E, since: performance.now() };
+  playing = stop ? null : { id, E, since: performance.now(), idle };
   refreshGestureUI();
 }
 const poseNodes = A => [A.hop, A.torso, A.head, A.rArm, A.lArm, A.rLeg, A.lLeg];
@@ -2125,8 +2202,11 @@ function gesturePose(A, now) {
   if (!playing && !poseBlend) return;
   EMOTE_LIMBS.forEach(([, limb]) => { if (!arms[limb]?.w) setBend(limb, +$(limb.endsWith('Arm') ? '#bendArms' : '#bendLegs').value); }); // elbows and knees as they are without a gesture
   if (playing) {
-    const tick = (now - playing.since) / TICK, { E } = playing;
-    if (!E.loop && tick >= E.stop) { const plain = takePose(A); emotePose(A, E, E.stop); poseBlend = { from: takePose(A), since: now }; putPose(A, plain); playing = null; refreshGestureUI(); }
+    const tick = (now - playing.since) / TICK, { E, idle } = playing, over = !E.loop ? E.stop : idle ? E.end : Infinity; // a loop that began by itself plays one round
+    if (tick >= over) {
+      const plain = takePose(A); emotePose(A, E, over); poseBlend = { from: takePose(A), since: now }; putPose(A, plain); playing = null; refreshGestureUI();
+      if (idle) idleNext = now + idleGap.min + Math.random() * idleGap.spread;
+    }
     else emotePose(A, E, Math.max(0, tick));
   }
   if (poseBlend) {
@@ -2137,6 +2217,31 @@ function gesturePose(A, now) {
   }
   const up = Math.max(0, A.hop.position.y); A.shadow.scale.setScalar(1 / (1 + up * .05)); A.shadow.material.opacity = 1 / (1 + up * .06);
 }
+/* ---- idle moves: while the user is still and silent ---- */
+const idleGap = { min: 10000, spread: 10000 }; // ms between two of them
+const STILL_TURN = .14, STILL_SHIFT = 4; // radians and cm the head may move from where it was and still count as still
+let lastActive = performance.now(), idleNext = 0, lastIdle = null, stillAt = null;
+function noteActive() { lastActive = performance.now(); idleNext = 0; if (playing?.idle) playGesture(null, true); }
+function userMoves(now) { // the camera sees the user move, talk or show a hand, or the microphone hears them
+  if (micAnalyser && lastLoud === now) return true;
+  if (state.trackMode !== 'camera' || !camRunning) return false;
+  if (!faceVisible || T.mouth > .2 || state.armsOn && Object.values(arms).some(a => now - a.seen < ARM_LOST_AFTER)) return true;
+  const p = { ...rawHead, ...(neckAt || { x: 0, dist: 0 }) }, o = stillAt;
+  if (o && Math.max(Math.abs(p.yaw - o.yaw), Math.abs(p.pitch - o.pitch), Math.abs(p.roll - o.roll)) < STILL_TURN && Math.hypot(p.x - o.x, p.dist - o.dist) < STILL_SHIFT) return false;
+  stillAt = p; return true;
+}
+function pickIdle() { // at random, never the same twice in a row unless it is the only one
+  const pool = [...Object.keys(IDLE_MOVES).map(n => 'i' + n[0].toUpperCase() + n.slice(1)).filter(id => !state.idleOff.includes(id)), ...state.gestures.filter(g => g.idle && gestures[g.id]).map(g => g.id)];
+  const other = pool.filter(id => id !== lastIdle), from = other.length ? other : pool;
+  return lastIdle = from[Math.floor(Math.random() * from.length)] || null;
+}
+function playIdle() { const id = pickIdle(); if (id) playGesture(id, true); }
+function stepIdle(now) {
+  if (isAway || userMoves(now)) { noteActive(); return; }
+  if (!state.idleOn || playing || now - lastActive < state.idleAfter * 1000 || now < idleNext) return;
+  playIdle();
+}
+for (const e of ['pointerdown', 'keydown', 'wheel']) addEventListener(e, noteActive, { capture: true, passive: true });
 /* the user's own files: the curves in IndexedDB, name and hotkey in the settings */
 const ownGestures = () => Object.fromEntries(state.gestures.filter(g => gestures[g.id]).map(g => [g.id, gestures[g.id]]));
 async function storeGestures() { try { await idb.set('gestures', ownGestures()); } catch { toast(t('Couldn\'t store the gestures: you\'ll need to add them again next time')); } }
@@ -2199,13 +2304,14 @@ function frame(now) {
   const lam = lerp(30, 3, state.smoothing);
   S.yaw = damp(S.yaw, T.yaw, lam, dt); S.pitch = damp(S.pitch, T.pitch, lam, dt); S.roll = damp(S.roll, T.roll, lam, dt);
   const hipsWere = avatar?.torso.position.x || 0;
-  for (const k of ['near', 'side']) S[k] = damp(S[k], state.leanOn && !playing ? T[k] : 0, lerp(14, 3, state.smoothing), dt); // a body is slower than a head
+  for (const k of ['near', 'side']) S[k] = damp(S[k], state.leanOn && (!playing || playing.idle && k === 'near') ? T[k] : 0, lerp(14, 3, state.smoothing), dt); // a body is slower than a head
   S.eyeA = blinkA; S.eyeB = blinkB; S.mouth = damp(S.mouth, srcMouth, 28, dt);
   for (const k of ['gazeX', 'gazeY']) S[k] = damp(S[k], T[k], 18, dt);
   for (const k of ['browA', 'browB']) S[k] = damp(S[k], T[k], 14, dt);
   autoFace = stepAutoFace(state.trackMode === 'camera' && camRunning && faceVisible ? rawFace : null, now);
   const F = composeFace(now);
   F.vowel = stepVowel(state.vowelsOn && !F.mouthForced && state.trackMode === 'camera' && camRunning && faceVisible ? rawFace : null, F.mouth > .2, now);
+  stepIdle(now);
   S.exPitch = damp(S.exPitch, F.pitch, 8, dt); S.exRoll = damp(S.exRoll, F.roll, 8, dt);
   for (let i = 0; i < steps; i++) { stepReactions(h, now); hopSpeed.push(R.vy); }
   if (avatar) {
@@ -3324,6 +3430,7 @@ function readAvatarData(data) {
   const combo = v => typeof v === 'string' && /^[\w+]*$/.test(v), next = {};
   const special = {
     shots: v => Array.isArray(v) && v.length === 3 && v.every(s => s === null || isObj(s) && [s.pos, s.target].every(p => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite))),
+    idleOff: v => Array.isArray(v) && v.every(x => typeof x === 'string'),
     faceMap: v => Array.isArray(v) && v.length === 64 && v.every(c => Number.isInteger(c) && c >= 0 && c <= 5),
     ...Object.fromEntries(BLOB_KEYS.map(k => [k, v => typeof v === 'string' && /^data:image\//.test(v)])),
   };
@@ -3383,9 +3490,10 @@ function renderExprList() {
 }
 // ---- gestures ----
 function renderGestureList() {
-  $('#gestureList').innerHTML = state.gestures.map((g, i) => `<div class="exitem"><input type="text" maxlength="60" value="${esc(g.name)}" data-gname="${i}" aria-label="${esc(t('Name'))}" style="flex:1;min-width:0"><button data-gkey="${i}" title="${esc(t('Hotkey'))}" style="min-width:52px">${g.key ? esc(keyLabel(g.key)) + globalBadge(g.key) : '—'}</button><button data-gplay="${esc(g.id)}" title="${esc(t('Play / stop'))}">▶</button><button class="danger" data-gdel="${i}" title="${esc(t('Delete'))}">✕</button></div>`).join('');
+  $('#gestureList').innerHTML = state.gestures.map((g, i) => `<div class="exitem"><input type="text" maxlength="60" value="${esc(g.name)}" data-gname="${i}" aria-label="${esc(t('Name'))}" style="flex:1;min-width:0"><button data-gkey="${i}" title="${esc(t('Hotkey'))}" style="min-width:52px">${g.key ? esc(keyLabel(g.key)) + globalBadge(g.key) : '—'}</button><label class="physbox" title="${esc(t('Play it while I am still'))}"><input type="checkbox" data-gidle="${i}"${g.idle ? ' checked' : ''}>💤</label><button data-gplay="${esc(g.id)}" title="${esc(t('Play / stop'))}">▶</button><button class="danger" data-gdel="${i}" title="${esc(t('Delete'))}">✕</button></div>`).join('');
   $$('[data-gname]').forEach(el => el.onchange = () => { const g = state.gestures[el.dataset.gname]; g.name = el.value.trim() || g.name; el.value = g.name; save(); });
   $$('[data-gkey]').forEach(b => b.onclick = () => startRecording(c => { state.gestures[b.dataset.gkey].key = c; renderGestureList(); save(); }, b));
+  $$('[data-gidle]').forEach(el => el.onchange = () => { state.gestures[el.dataset.gidle].idle = el.checked; save(); });
   $$('[data-gplay]').forEach(b => b.onclick = () => playGesture(b.dataset.gplay));
   $$('[data-gdel]').forEach(b => b.onclick = async () => {
     const g = state.gestures[b.dataset.gdel]; if (playing?.id === g.id) playGesture(null);
@@ -3393,8 +3501,11 @@ function renderGestureList() {
   });
   refreshGestureUI();
 }
-function refreshGestureUI() { $$('[data-gesture],[data-gplay]').forEach(b => b.classList.toggle('on', playing?.id === (b.dataset.gesture || b.dataset.gplay))); }
+function refreshGestureUI() { $$('[data-gesture],[data-gplay]').forEach(b => b.classList.toggle('on', !playing?.idle && playing?.id === (b.dataset.gesture || b.dataset.gplay))); }
 $$('[data-gesture]').forEach(b => b.onclick = () => playGesture(b.dataset.gesture));
+bind('idleOn', 'idleOn', noteActive); bind('idleAfter', 'idleAfter');
+$$('[data-idle]').forEach(el => { const id = el.dataset.idle; el.checked = !state.idleOff.includes(id); el.onchange = () => { state.idleOff = state.idleOff.filter(x => x !== id).concat(el.checked ? [] : id); save(); }; });
+$('#btnTryIdle').onclick = playIdle;
 $('#btnAddGesture').onclick = () => $('#gestureFiles').click();
 $('#gestureFiles').onchange = async e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) await addGestureFiles(fs); };
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
@@ -3570,7 +3681,7 @@ try { const ff = await idb.get('figura'); if (ff?.length) await setFigura(ff, fa
 if (params.has('stage')) { setStageMode(true); if (state.trackMode === 'camera') startCamera(); }
 requestAnimationFrame(frame);
 connectDesktop();
-window.__cubecast = { state, doAction, playGesture, setBend, triggerExpr, composeFace, applyCubeCastFace, appEffects, globalKey, syncGlobalHotkeys, get avatar() { return avatar; }, get figura() { return figura; }, _dbg: { get vowel() { return vowelMem.vowel; }, collisionBoxes, boxDepth, THREE, DEFAULTS, TH, readAvatarData, readSettings, makePacer, renderer, camera, controls, readEmote, emoteAt, avatarData, gesture: () => playing, storedGestures: () => idb.get('gestures'),
+window.__cubecast = { state, doAction, playGesture, setBend, triggerExpr, composeFace, applyCubeCastFace, appEffects, globalKey, syncGlobalHotkeys, get avatar() { return avatar; }, get figura() { return figura; }, _dbg: { get vowel() { return vowelMem.vowel; }, collisionBoxes, boxDepth, THREE, DEFAULTS, TH, readAvatarData, readSettings, makePacer, renderer, camera, controls, readEmote, emoteAt, avatarData, idleGap, pickIdle, gesture: () => playing, storedGestures: () => idb.get('gestures'),
   tryEmote(data) { gestures.try = readEmote(data); playGesture('try'); return 'try'; },
   // checks only: stand-ins for the tracker and the camera, so made-up results run through the real code; null = camera off again
   useTracker(fake) {

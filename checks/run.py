@@ -30,6 +30,7 @@ const file = new URLSearchParams(location.search).get('check'), send = d => fetc
 if (file) try {
   for (let i = 0; i < 300 && !window.__cubecast; i++) await new Promise(r => setTimeout(r, 100));
   if (sessionStorage.started) throw new Error('the page reloaded during the checks');
+  __cubecast.state.idleOn = false; // an idle move could begin in the middle of a check
   sessionStorage.started = 1; await new Promise(r => setTimeout(r, 500));
   const fps = await new Promise(r => { let n = 0; const t0 = performance.now(), f = () => { n++; const d = performance.now() - t0; d > 1000 ? r(Math.round(n * 1000 / d)) : requestAnimationFrame(f); }; f(); });
   const results = await (0, eval)(await (await fetch(file, { cache: 'no-store' })).text());
