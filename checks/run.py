@@ -79,7 +79,7 @@ def find_edge():
 def close_edge(profile):
     """End the Edge that uses this profile. msedge.exe hands over to a new process and exits, so its own process id
     is no use: look for the profile folder in the command lines instead."""
-    script = '''for ($i = 0; $i -lt 20; $i++) {
+    script = '''for ($i = 0; $i -lt 40; $i++) {
       $p = @(Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | Where-Object { $_.CommandLine -and $_.CommandLine.Contains($env:CHECK_PROFILE) })
       if (!$p) { exit 0 }
       $p | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }

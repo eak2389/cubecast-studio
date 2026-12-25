@@ -162,6 +162,7 @@ body.stage-mode main{cursor:none}
     <button data-tab="track"><span class="ic">📷</span>Camera/mic</button>
     <button data-tab="expr"><span class="ic">😊</span>Expressions</button>
     <button data-tab="acc"><span class="ic">🦊</span>Ears/tail</button>
+    <button data-tab="items"><span class="ic">🎩</span>Items/outfits</button>
     <button data-tab="stage"><span class="ic">🎬</span>Scene/OBS</button>
     <button data-tab="keys"><span class="ic">⌨️</span>Hotkeys</button>
     <button data-tab="export"><span class="ic">💾</span>Save</button>
@@ -422,6 +423,31 @@ body.stage-mode main{cursor:none}
     <p class="hint" data-swingoff style="display:none">Swinging is switched off under Performance in the Camera/mic tab.</p>
   </section>
 
+  <!-- ITEMS -->
+  <section class="tab" id="tab-items">
+    <h3>Outfits</h3>
+    <div class="exlist" id="outfitList"></div>
+    <div class="row"><button id="btnSaveOutfit" style="flex:1">+ Save what I'm wearing now</button></div>
+    <p class="hint">Keeps the skin, 3D model, face, ears, tail and the items that are on. A hotkey changes into it.</p>
+    <h3>Items on the avatar</h3>
+    <div class="exlist" id="itemList"></div>
+    <div class="row"><button id="btnAddItem" style="flex:1">+ Add my own (.png / .bbmodel)…</button></div>
+    <input type="file" id="itemFiles" accept=".png,.bbmodel" multiple hidden>
+    <p class="hint">A picture becomes a block one pixel thick, like an item in the game. A model with a group named Head, Body or RightArm is worn where you drew it.</p>
+    <div class="card" id="itemEditor">
+      <div class="row"><label>Name</label><input type="text" id="itName" maxlength="60" style="width:170px"></div>
+      <div class="row"><label>Where</label><select id="itSlot"><option value="head">On the head</option><option value="face">On the face</option><option value="body">On the chest</option><option value="back">On the back</option><option value="rHand">Right hand</option><option value="lHand">Left hand</option></select></div>
+      <div class="row"><label>Left / right</label><input type="range" id="itX" min="-16" max="16" step="0.1"><output></output></div>
+      <div class="row"><label>Down / up</label><input type="range" id="itY" min="-16" max="16" step="0.1"><output></output></div>
+      <div class="row"><label>Back / front</label><input type="range" id="itZ" min="-16" max="16" step="0.1"><output></output></div>
+      <div class="row"><label>Tip forward</label><input type="range" id="itRX" min="-180" max="180" step="5"><output></output></div>
+      <div class="row"><label>Turn</label><input type="range" id="itRY" min="-180" max="180" step="5"><output></output></div>
+      <div class="row"><label>Tilt</label><input type="range" id="itRZ" min="-180" max="180" step="5"><output></output></div>
+      <div class="row"><label>Size</label><input type="range" id="itSize" min="0.2" max="4" step="0.05"><output></output></div>
+      <div class="grid2"><button id="btnItemReset">Back to the start place</button><button id="btnItemDel" class="danger">Delete this item</button></div>
+    </div>
+  </section>
+
   <!-- STAGE -->
   <section class="tab" id="tab-stage">
     <h3>Background</h3>
@@ -545,6 +571,8 @@ const DEFAULT_EXPRS = () => [
 // saved expressions from before the face shape existed: the built-in ones get theirs, others stay 'none'
 const withFace = e => ({ ...EXPR_BASE, face: DEFAULT_EXPRS().find(d => d.id === e.id)?.face ?? 'none', ...e });
 // Performance presets: drawn frames, face and arm tracking per second (0 = no limit) and the picture's sharpness
+const DEFAULT_ITEMS = () => [['headphones', 'Headphones', 'head'], ['glasses', 'Glasses', 'face'], ['cap', 'Cap', 'head'], ['crown', 'Crown', 'head'], ['mug', 'Mug', 'rHand'], ['sword', 'Sword', 'rHand']]
+  .map(([id, name, slot]) => ({ id, name, key: '', on: false, slot, pos: [0, 0, 0], rot: [id === 'sword' ? -25 : 0, 0, 0], size: 1 }));
 const PERF = {
   smooth: { fpsCap: 0, faceRate: 0, armsRate: 30, renderScale: 1 },
   balanced: { fpsCap: 60, faceRate: 20, armsRate: 15, renderScale: 1 },
@@ -562,7 +590,7 @@ const DEFAULTS = {
   ears: 'none', tail: 'none', accMatchHair: false, accColor: '#e0823d', accInner: '#f7d4c2', accTip: '#ffffff',
   earSize: 1, earSpread: 1, tailLen: 1, physics: 1,
   bgMode: 'transparent', bgColor: '#00b140', bgImage: null, light: 'studio', lightStrength: 1, lightAngle: 35, shadow: true,
-  view: null, shots: [null, null, null], glideTime: .8, gestures: [], idleOn: true, idleAfter: 15, idleOff: [], hotkeys: { ...DEFAULT_HOTKEYS }, expressions: DEFAULT_EXPRS(), lang: null,
+  view: null, shots: [null, null, null], glideTime: .8, gestures: [], items: DEFAULT_ITEMS(), outfits: [], effects: [], ccKeys: [], idleOn: true, idleAfter: 15, idleOff: [], hotkeys: { ...DEFAULT_HOTKEYS }, expressions: DEFAULT_EXPRS(), lang: null,
 };
 function loadState() {
   try { return readSettings(JSON.parse(localStorage.getItem(LS_KEY) || '{}')); } catch { return structuredClone(DEFAULTS); }
@@ -572,7 +600,7 @@ function readSettings(s) {
   if (s.fpsCap === undefined) Object.assign(st, PERF.balanced); // saved before performance mode: its arm rate alone would look like the user's own mix
   if (s.leanOn === undefined) st.invertYaw = false; // saved while the head still turned the wrong way in mirror mode: the tick was there to repair that
   st.expressions = (s.expressions || DEFAULT_EXPRS()).map(withFace);
-  st.hotkeys = fillHotkeys(s.hotkeys || {}, [...st.expressions, ...st.gestures]);
+  st.hotkeys = fillHotkeys(s.hotkeys || {}, [...st.expressions, ...st.gestures, ...st.items, ...st.outfits, ...st.effects, ...st.ccKeys]);
   if (s.figuraMode === undefined && s.useFigura !== undefined) st.figuraMode = s.useFigura ? 'replace' : 'off';
   delete st.useFigura;
   return dropWideMouth(st);
@@ -713,6 +741,41 @@ const TH = {
   "Stops as soon as you move, talk or press a key. Tick 💤 beside one of my gestures to add it.": "หยุดทันทีที่คุณขยับ พูด หรือกดปุ่ม ติ๊ก 💤 ข้างท่าของฉันเพื่อให้สุ่มเล่นด้วย",
   "See one now": "ลองดูหนึ่งท่า",
   "Play it while I am still": "ให้เล่นตอนฉันนิ่ง",
+  "Items/outfits": "ไอเทม/ชุด",
+  "Outfits": "ชุด",
+  "+ Save what I'm wearing now": "+ บันทึกชุดที่ใส่อยู่ตอนนี้",
+  "Keeps the skin, 3D model, face, ears, tail and the items that are on. A hotkey changes into it.": "เก็บสกิน โมเดล 3D หน้า หู หาง และไอเทมที่เปิดอยู่ กดปุ่มลัดเพื่อเปลี่ยนชุด",
+  "Outfit {0}": "ชุดที่ {0}",
+  "Wear": "ใส่",
+  "Items on the avatar": "ไอเทมบนตัว",
+  "+ Add my own (.png / .bbmodel)…": "+ เพิ่มของตัวเอง (.png / .bbmodel)…",
+  "A picture becomes a block one pixel thick, like an item in the game. A model with a group named Head, Body or RightArm is worn where you drew it.": "รูปจะกลายเป็นบล็อกหนา 1 พิกเซล เหมือนไอเทมในเกม โมเดลที่มีกลุ่มชื่อ Head, Body หรือ RightArm จะใส่ตรงตำแหน่งที่คุณวาดไว้",
+  "Where": "ตำแหน่ง",
+  "On the head": "บนหัว",
+  "On the face": "บนหน้า",
+  "On the chest": "หน้าอก",
+  "On the back": "ด้านหลัง",
+  "Right hand": "มือขวา",
+  "Left hand": "มือซ้าย",
+  "Left / right": "ซ้าย / ขวา",
+  "Down / up": "ลง / ขึ้น",
+  "Back / front": "หลัง / หน้า",
+  "Tip forward": "ก้มไปหน้า",
+  "Turn": "หมุน",
+  "Tilt": "เอียง",
+  "Size": "ขนาด",
+  "Back to the start place": "กลับตำแหน่งเดิม",
+  "Delete this item": "ลบไอเทมนี้",
+  "Headphones": "หูฟัง",
+  "Glasses": "แว่น",
+  "Cap": "หมวกแก๊ป",
+  "Crown": "มงกุฎ",
+  "Mug": "แก้วกาแฟ",
+  "Sword": "ดาบ",
+  "On": "เปิด",
+  "Off": "ปิด",
+  "Couldn't store that file: you'll need to add it again next time": "เก็บไฟล์นี้ไว้ในเครื่องไม่ได้ ครั้งหน้าต้องเพิ่มใหม่",
+  "The file of “{0}” is no longer stored here. Delete it and add it again.": "ไม่มีไฟล์ของ “{0}” ในเครื่องแล้ว ลบออกแล้วเพิ่มใหม่อีกครั้ง",
   "Camera framing": "มุมกล้อง",
   "My shot 1": "มุมของฉัน 1",
   "My shot 2": "มุมของฉัน 2",
@@ -1236,7 +1299,7 @@ async function setSkin(dataURL, { resetFace = false } = {}) {
   if (liveTex) liveTex.dispose();
   liveTex = new THREE.CanvasTexture(liveCanvas);
   liveTex.magFilter = THREE.NearestFilter; liveTex.minFilter = THREE.NearestFilter; liveTex.generateMipmaps = false; liveTex.colorSpace = THREE.SRGBColorSpace;
-  figura?.skinMats.forEach(m => { m.map = liveTex; m.needsUpdate = true; });
+  for (const m of [...(figura?.skinMats || []), ...ownSkinMats]) { m.map = liveTex; m.needsUpdate = true; }
   state.skin = dataURL;
   if (resetFace || !Array.isArray(state.faceMap) || state.faceMap.length !== 64) { state.faceMap = autoDetectFace(); faceHistory = [state.faceMap.slice()]; faceHistIdx = 0; }
   $('#skinInfo').textContent = t('Skin {0}×{1}', W, H) + (legacy ? t(' (legacy: left arm and leg added)') : '') + (s > 1 ? ` · HD ×${s}` : '') + ' · ' + t(detectedSlim ? 'slim arms (detected)' : 'classic arms (detected)');
@@ -1334,7 +1397,7 @@ function getShadowTex() {
 
 function buildAvatar() {
   if (!skinCanvas) return;
-  if (avatar) { figura?.root.removeFromParent(); scene.remove(avatar.root); disposeTree(avatar.root); }
+  if (avatar) { for (const g of Object.values(avatar.anchors)) g.clear(); figura?.root.removeFromParent(); scene.remove(avatar.root); disposeTree(avatar.root); }
   const slim = state.model === 'slim' || (state.model === 'auto' && detectedSlim);
   const aw = slim ? 3 : 4;
   const baseMat = new THREE.MeshLambertMaterial({ map: liveTex });
@@ -1375,13 +1438,15 @@ function buildAvatar() {
   const stickers = buildStickers(); head.add(stickers.group);
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(22, 22), new THREE.MeshBasicMaterial({ map: getShadowTex(), transparent: true, depthWrite: false }));
   shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.05; root.add(shadow);
-  avatar = { root, hop, torso, body, head, rArm, lArm, rLeg, lLeg, earsGroup, tailPivot, stickers, shadow, ears: [], tailSegs: [], aw, turn: { yaw: 0, pitch: 0, roll: 0 } };
+  avatar = { root, hop, torso, body, head, rArm, lArm, rLeg, lLeg, earsGroup, tailPivot, stickers, shadow, ears: [], tailSegs: [], aw, turn: { yaw: 0, pitch: 0, roll: 0 }, anchors: { head: new THREE.Group(), body: new THREE.Group(), rArm: new THREE.Group(), lArm: new THREE.Group() } };
+  head.add(avatar.anchors.head); body.add(avatar.anchors.body);
+  for (const l of ['rArm', 'lArm']) { root.add(avatar.anchors[l]); avatar.anchors[l].matrixAutoUpdate = false; } // moved by moveHandAnchors
   for (const o of [torso, head, rArm, lArm, rLeg, lLeg]) o.userData.home = o.position.clone();
   poseBlend = null;
   scene.add(root);
   buildEars(); buildTail(); shadow.visible = state.shadow;
   earsGroup.visible = !accHidden.ears; tailPivot.visible = !accHidden.tail;
-  attachFigura();
+  attachFigura(); placeItems();
 }
 
 /* ---------- stickers (3D) ---------- */
@@ -2360,7 +2425,7 @@ function frame(now) {
     if (appFx.anger) A.stickers.anger.scale.setScalar(1 + Math.max(0, Math.sin(t * 8)) * .18);
     const mouthState = F.mouth > .2 ? 1 : 0;
     renderFace(F.eyeA >= .5 ? 1 : 0, F.eyeB >= .5 ? 1 : 0, mouthState, appEffects(F.fx));
-    driveFigura(A, F, mouthState, dt);
+    driveFigura(A, F, mouthState, dt); moveHandAnchors(A);
   }
   moveView(now, dt);
   renderer.render(scene, camera);
@@ -3249,6 +3314,13 @@ function driveFigura(A, F, mouthState, dt) {
   applyFaceMotion(figura.cc);
   stepFiguraPhysics(dt);
 }
+function renderModelItems() { // the Item… groups of a CubeCast model
+  const items = [...new Map(ccTopItems().map(p => [normName(p.name), p.name])).entries()]; // one box per item name
+  $('#figItemsBox').style.display = items.length ? '' : 'none';
+  $('#figItems').innerHTML = items.map(([n, label]) => { const key = state.ccKeys.find(k => k.name === n)?.key; return `<div class="row"><label><input type="checkbox" data-cc-item="${esc(n)}"${state.ccItems?.[n] ? ' checked' : ''}> ${esc(label)}</label><button data-cckey="${esc(n)}" title="${esc(t('Hotkey'))}" style="min-width:52px">${key ? esc(keyLabel(key)) + globalBadge(key) : '—'}</button></div>`; }).join('');
+  $$('[data-cc-item]').forEach(cb => cb.onchange = () => { state.ccItems = { ...state.ccItems, [cb.dataset.ccItem]: cb.checked }; save(); attachFigura(); });
+  $$('[data-cckey]').forEach(b => b.onclick = () => startRecording(c => { const name = b.dataset.cckey; state.ccKeys = [...state.ccKeys.filter(k => k.name !== name), ...(c ? [{ name, key: c }] : [])]; renderModelItems(); save(); }, b));
+}
 function renderFiguraUI() {
   $('#tab-face').classList.toggle('cc-model', !!figura?.cc); // a CubeCast model has its own face: hide the 8×8 painter
   $('#figBox').style.display = figura ? '' : 'none';
@@ -3262,10 +3334,7 @@ function renderFiguraUI() {
   $$('[data-hide]').forEach(cb => cb.checked = !!state.figuraHideSkin?.[cb.dataset.hide]);
   $('#figCount').textContent = figura.parts.length;
   $('#bendBox').style.display = figura.cc?.bend ? '' : 'none';
-  const items = [...new Map(ccTopItems().map(p => [normName(p.name), p.name])).entries()]; // one box per item name
-  $('#figItemsBox').style.display = items.length ? '' : 'none';
-  $('#figItems').innerHTML = items.map(([n, label]) => `<label class="row"><input type="checkbox" data-cc-item="${esc(n)}"${state.ccItems?.[n] ? ' checked' : ''}> ${esc(label)}</label>`).join('');
-  $$('[data-cc-item]').forEach(cb => cb.onchange = () => { state.ccItems = { ...state.ccItems, [cb.dataset.ccItem]: cb.checked }; save(); attachFigura(); });
+  renderModelItems();
   // physics: the avatar's own Figura script if it came with one, else our chain
   const sw = figura.swing, script = useSwingScript();
   $('#figEngineRow').style.display = sw ? '' : 'none'; $('#figPhysEngine').value = state.figPhysEngine === 'chain' ? 'chain' : 'script';
@@ -3321,9 +3390,12 @@ $$('[data-qs]').forEach(b => b.onclick = () => {
   else if (s === 'calib') calibrate();
   else if (s === 'stage') setStageMode(true);
 });
+const boundControls = [];
+function refreshControls() { boundControls.forEach(f => f()); syncSeg(); drawFaceEditor(); }
 function bind(id, key, onChange) {
   const el = $('#' + id); const out = el.parentElement.querySelector('output');
   const show = () => { if (out) out.textContent = (+el.value).toFixed(el.step && +el.step < 1 ? 2 : 0); };
+  boundControls.push(() => { if (el.type === 'checkbox') el.checked = !!state[key]; else { el.value = state[key]; show(); } });
   if (el.type === 'checkbox') { el.checked = !!state[key]; el.onchange = () => { state[key] = el.checked; save(); onChange?.(); }; }
   else { el.value = state[key]; show(); el.oninput = () => { state[key] = el.type === 'range' ? parseFloat(el.value) : el.value; show(); save(); onChange?.(); }; }
 }
@@ -3418,7 +3490,7 @@ $('#skinFile').onchange = async e => { const f = e.target.files[0]; if (f) await
 async function loadSkinFile(f) { if (await setSkin(await fileToDataURL(f), { resetFace: true })) toast(t('Skin loaded: {0}', f.name)); }
 $('#btnDefaultSkin').onclick = () => setSkin(makeDefaultSkin(), { resetFace: true });
 // left out: what belongs to this computer, and your own gestures (their files are often made by others)
-function avatarData() { const { view, gestures, ...rest } = state; for (const k of COMPUTER_KEYS) delete rest[k]; return rest; }
+function avatarData() { const { view, gestures, ...rest } = state; for (const k of COMPUTER_KEYS) delete rest[k]; return { ...rest, assets: Object.fromEntries(assetIds().map(id => [id, assets[id]])) }; }
 $('#btnSaveAvatar').onclick = () => download(new Blob([JSON.stringify(avatarData())], { type: 'application/json' }), 'avatar.cubecast.json');
 $('#btnLoadAvatar').onclick = () => $('#avatarFile').click();
 $('#avatarFile').onchange = async e => { const f = e.target.files[0]; if (f) await loadAvatarFile(f); e.target.value = ''; };
@@ -3435,7 +3507,7 @@ function readAvatarData(data) {
     ...Object.fromEntries(BLOB_KEYS.map(k => [k, v => typeof v === 'string' && /^data:image\//.test(v)])),
   };
   for (const [k, d] of Object.entries(DEFAULTS)) {
-    if (['hotkeys', 'expressions', 'lang', 'view', 'gestures', ...COMPUTER_KEYS].includes(k) || !Object.hasOwn(data, k)) continue;
+    if (['hotkeys', 'expressions', 'lang', 'view', 'gestures', ...OWN_LISTS, ...COMPUTER_KEYS].includes(k) || !Object.hasOwn(data, k)) continue;
     const v = data[k];
     if (special[k] ? v === null || special[k](v) : v !== null && kind(v) === kind(d)) next[k] = v;
   }
@@ -3449,17 +3521,45 @@ function readAvatarData(data) {
     return ex;
   }) : DEFAULT_EXPRS();
   next.hotkeys = fillHotkeys(Object.fromEntries(Object.entries(isObj(data.hotkeys) ? data.hotkeys : {}).filter(([a, k]) => Object.hasOwn(DEFAULT_HOTKEYS, a) && combo(k))), next.expressions);
+  for (const k of OWN_LISTS) if (Array.isArray(data[k])) next[k] = CLEAN[k](data[k]);
+  next.assets = cleanAssets(data.assets);
   return dropWideMouth(next);
+}
+// The user's own lists in an avatar file: whatever isn't as expected falls back to the default or is left out.
+const OWN_LISTS = ['items', 'outfits', 'ccKeys'];
+const plain = v => !!v && typeof v === 'object' && !Array.isArray(v), str = (v, d = '') => typeof v === 'string' ? v.slice(0, 200) : d, num = (v, d, lo = -1e3, hi = 1e3) => Number.isFinite(v) ? clamp(v, lo, hi) : d;
+const cleanKey = v => typeof v === 'string' && /^[\w+]*$/.test(v) ? v : '', ownId = v => typeof v === 'string' && /^u\w{1,40}$/.test(v), three = v => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite) ? v.slice() : [0, 0, 0];
+const CLEAN = {
+  items: list => {
+    const got = list.filter(i => plain(i) && (ITEM_BOXES[i.id] || ownId(i.id))).map(i => ({ id: i.id, name: str(i.name, itemMade[i.id] || 'Item'), key: cleanKey(i.key), on: i.on === true, slot: Object.hasOwn(SLOTS, i.slot) ? i.slot : ITEM_BOXES[i.id]?.[0] || 'head', pos: three(i.pos), rot: three(i.rot), size: num(i.size, 1, .1, 5) }));
+    return [...DEFAULT_ITEMS().map(d => got.find(i => i.id === d.id) || d), ...got.filter(i => ownId(i.id))];
+  },
+  outfits: list => list.filter(o => plain(o) && ownId(o.id) && typeof o.name === 'string' && plain(o.set)).map(o => ({ id: o.id, name: str(o.name), key: cleanKey(o.key), items: Array.isArray(o.items) ? o.items.filter(x => typeof x === 'string') : [],
+    set: { ...Object.fromEntries(OUTFIT_KEYS.map(k => [k, o.set[k] === null || typeof o.set[k] === typeof (DEFAULTS[k] ?? '') || k === 'faceMap' && Array.isArray(o.set[k]) ? o.set[k] : structuredClone(DEFAULTS[k])])), ...(typeof o.set.figuraModeBeforeCC === 'string' ? { figuraModeBeforeCC: o.set.figuraModeBeforeCC } : {}) } })),
+  ccKeys: list => list.filter(k => plain(k) && typeof k.name === 'string').map(k => ({ name: str(k.name), key: cleanKey(k.key) })),
+};
+function cleanAssets(all) {
+  const img = v => typeof v === 'string' && /^data:image\/[\w+.-]+;base64,/.test(v), imgOr = v => img(v) ? v : null, out = {};
+  const pngs = v => (Array.isArray(v) ? v : []).filter(p => plain(p) && img(p.dataURL)).map(p => ({ name: str(p.name), dataURL: p.dataURL }));
+  for (const [id, a] of Object.entries(plain(all) ? all : {})) {
+    if (!ownId(id) || !plain(a)) continue;
+    if (a.type === 'png' && img(a.data)) out[id] = { type: 'png', data: a.data };
+    else if (a.type === 'bbmodel' && typeof a.data === 'string') out[id] = { type: 'bbmodel', data: a.data, pngs: pngs(a.pngs) };
+    else if (a.type === 'sound' && typeof a.data === 'string' && /^data:(audio|video|application)\/[\w+.-]+;base64,/.test(a.data)) out[id] = { type: 'sound', data: a.data, name: str(a.name) };
+    else if (a.type === 'outfit') out[id] = { type: 'outfit', skin: imgOr(a.skin), talkSkin: imgOr(a.talkSkin), blinkSkin: imgOr(a.blinkSkin), thumb: imgOr(a.thumb), files: Array.isArray(a.files) ? a.files.filter(f => plain(f) && ['bbmodel', 'png', 'lua'].includes(f.kind) && typeof f.data === 'string').map(f => ({ name: str(f.name), kind: f.kind, data: f.data })) : null };
+  }
+  return out;
 }
 async function loadAvatarFile(f) {
   let next = null; try { next = readAvatarData(JSON.parse(await f.text())); } catch {}
   if (!next) { toast(t('That avatar file isn\'t valid')); return; }
-  Object.assign(state, next); await saveNow(); location.reload();
+  const { assets: files, ...settings } = next; for (const [id, a] of Object.entries(files)) await storeAsset(id, a);
+  Object.assign(state, settings); await saveNow(); location.reload();
 }
 $('#btnReset').onclick = async () => {
   if (!confirm(t('Reset all settings, including your skin, expressions and 3D model?'))) return;
   clearTimeout(saveTimer); localStorage.removeItem(LS_KEY);
-  try { await idb.del('blobs'); await idb.del('figura'); await idb.del('gestures'); } catch (e) { console.warn('reset: IndexedDB not cleared', e); }
+  try { await idb.del('blobs'); await idb.del('figura'); await idb.del('gestures'); for (const id of Object.keys(assets)) await idb.del('asset:' + id); await idb.del('assetIds'); } catch (e) { console.warn('reset: IndexedDB not cleared', e); }
   location.reload();
 };
 // drag & drop anywhere
@@ -3488,6 +3588,7 @@ function renderExprList() {
   });
   refreshExprUI();
 }
+function renderOwnLists() { renderGestureList(); renderItems(); renderOutfits(); renderEffects(); renderModelItems(); }
 // ---- gestures ----
 function renderGestureList() {
   $('#gestureList').innerHTML = state.gestures.map((g, i) => `<div class="exitem"><input type="text" maxlength="60" value="${esc(g.name)}" data-gname="${i}" aria-label="${esc(t('Name'))}" style="flex:1;min-width:0"><button data-gkey="${i}" title="${esc(t('Hotkey'))}" style="min-width:52px">${g.key ? esc(keyLabel(g.key)) + globalBadge(g.key) : '—'}</button><label class="physbox" title="${esc(t('Play it while I am still'))}"><input type="checkbox" data-gidle="${i}"${g.idle ? ' checked' : ''}>💤</label><button data-gplay="${esc(g.id)}" title="${esc(t('Play / stop'))}">▶</button><button class="danger" data-gdel="${i}" title="${esc(t('Delete'))}">✕</button></div>`).join('');
@@ -3561,7 +3662,7 @@ addEventListener('keydown', e => {
   if (!hit) return;
   e.preventDefault();
   if (globalStatus.get(c)) return; // Windows hands this combo to globalKey instead, so it would run twice
-  if (hit.action) doAction(hit.action); else if (hit.gesture) playGesture(hit.gesture); else { triggerExpr(hit.ex.id, 'down'); heldExpr.set(e.code, hit.ex.id); }
+  if (hit.action) doAction(hit.action); else if (hit.run) { noteActive(); hit.run(); } else { triggerExpr(hit.ex.id, 'down'); heldExpr.set(e.code, hit.ex.id); }
 });
 // Leaving the window (Alt+Tab, clicking a game): the key-up never arrives here, so end what a held key keeps on;
 // a half-finished recording would also keep the global hotkeys paused.
@@ -3570,13 +3671,13 @@ addEventListener('blur', () => {
   for (const id of heldExpr.values()) if (exprById(id)?.mode === 'hold') triggerExpr(id, 'up');
   heldExpr.clear();
 });
-// what a combo does: an action first, else an expression, else one of the user's own gestures (same order for local and global presses)
+// what a combo does: an action first, else an expression, else something of the user's own (same order for local and global presses)
 function comboTarget(c) {
   for (const [a, k] of Object.entries(state.hotkeys)) if (k && k === c) return { action: a };
   const ex = state.expressions.find(x => x.key && x.key === c);
   if (ex) return { ex };
-  const own = state.gestures.find(g => g.key && g.key === c);
-  return own ? { gesture: own.id } : null;
+  const own = ownKeys().find(([o]) => o.key && o.key === c);
+  return own ? { run: own[1] } : null;
 }
 
 /* ---------- global hotkeys (Windows app only) ---------- */
@@ -3594,18 +3695,18 @@ function globalBadge(c) {
 }
 async function syncGlobalHotkeys() {
   if (!desktopApi) return;
-  const combos = [...new Set([...Object.values(state.hotkeys), ...[...state.expressions, ...state.gestures].map(e => e.key)].filter(isGlobalCombo))];
+  const combos = [...new Set([...Object.values(state.hotkeys), ...[...state.expressions, ...ownKeys().map(x => x[0])].map(e => e.key)].filter(isGlobalCombo))];
   let claimed = {}; const seq = ++syncSeq;
   try { claimed = (await desktopApi.set_hotkeys(combos)) || {}; } catch (e) { console.warn('global hotkeys not claimed', e); }
   if (seq !== syncSeq) return;
   globalStatus.clear(); for (const c of combos) globalStatus.set(c, !!claimed[c]);
-  renderHotkeys(); renderExprList(); renderGestureList();
+  renderHotkeys(); renderExprList(); renderOwnLists();
 }
 // called by the desktop app (desktop/main.py) when a claimed combo is pressed or released
 function globalKey(c, phase) {
   const hit = comboTarget(c);
   if (!hit) return;
-  if (phase === 'down') { if (hit.action) doAction(hit.action); else if (hit.gesture) playGesture(hit.gesture); else triggerExpr(hit.ex.id, 'down'); }
+  if (phase === 'down') { if (hit.action) doAction(hit.action); else if (hit.run) { noteActive(); hit.run(); } else triggerExpr(hit.ex.id, 'down'); }
   else if (hit.ex?.mode === 'hold') triggerExpr(hit.ex.id, 'up');
 }
 function connectDesktop() {
@@ -3619,8 +3720,8 @@ $('#btnGamingKeys').onclick = () => {
     const p = k.split('+'), code = p.pop(); return ['Ctrl', 'Alt', ...(p.includes('Shift') ? ['Shift'] : []), code].join('+');
   };
   for (const a in state.hotkeys) state.hotkeys[a] = gaming(state.hotkeys[a]);
-  for (const x of [...state.expressions, ...state.gestures]) x.key = gaming(x.key);
-  renderHotkeys(); renderExprList(); renderGestureList(); fillExEditor(); save(); syncGlobalHotkeys();
+  for (const x of [...state.expressions, ...ownKeys().map(y => y[0])]) x.key = gaming(x.key);
+  renderHotkeys(); renderExprList(); renderOwnLists(); fillExEditor(); save(); syncGlobalHotkeys();
 };
 addEventListener('keyup', e => { const id = heldExpr.get(e.code); if (id) { heldExpr.delete(e.code); if (exprById(id)?.mode === 'hold') triggerExpr(id, 'up'); } });
 
@@ -3665,12 +3766,276 @@ $('#btnThumb').onclick = () => {
 };
 $('#btnShot').onclick = () => { const r = stageEl.getBoundingClientRect(), k = fullRatio(); download(snapshot(Math.floor(r.width * k), Math.floor(r.height * k), 'view').toDataURL('image/png'), 'avatar_view.png'); };
 
+/* ============================ OWN FILES ============================ */
+// Pictures, models and sounds of the user's items, outfits and effects: { id: { type, data, … } } in memory, each under
+// its own key in IndexedDB. type: 'png' | 'bbmodel' | 'sound' (data = text or data URL) | 'outfit' (images and model files).
+const assets = {};
+const newId = () => 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const assetIds = () => [...state.items, ...state.outfits, ...state.effects].flatMap(x => [x.id, x.soundFile]).filter(id => id && assets[id]);
+async function storeAsset(id, a) {
+  assets[id] = a;
+  try { await idb.set('asset:' + id, a); await idb.set('assetIds', Object.keys(assets)); } catch { toast(t('Couldn\'t store that file: you\'ll need to add it again next time')); }
+}
+async function dropAsset(id) { if (!assets[id]) return; delete assets[id]; looks.delete(id); try { await idb.del('asset:' + id); await idb.set('assetIds', Object.keys(assets)); } catch {} }
+async function loadAssets() {
+  for (const id of await idb.get('assetIds') || []) { const a = await idb.get('asset:' + id); if (a) assets[id] = a; }
+  const used = new Set(assetIds()); for (const id of Object.keys(assets)) if (!used.has(id)) await dropAsset(id);
+}
+const missingFile = name => toast(t('The file of “{0}” is no longer stored here. Delete it and add it again.', name));
+
+/* ============================ BLOCK SHAPES ============================ */
+// Everything the app draws itself is made of small coloured cells in several tones, so it sits well next to a pixel skin.
+const cellNoise = (x, y, z) => { const n = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return n - Math.floor(n); };
+const BLOCK_FACES = [[0, 1], [0, -1], [1, 1], [1, -1], [2, 1], [2, -1]]; // axis, side
+// boxes: [x, y, z, w, h, d, colour]; each face is cut into half-unit cells: lighter to the top, darker to the bottom and the edges
+function blockGeometry(boxes, cell = .5) {
+  const pos = [], nor = [], col = [], c = new THREE.Color();
+  for (const [x, y, z, w, h, d, colour] of boxes) {
+    const at = [x, y, z], size = [w, h, d];
+    for (const [ax, side] of BLOCK_FACES) {
+      const u = (ax + 1) % 3, v = (ax + 2) % 3, nu = Math.max(1, Math.round(size[u] / cell)), nv = Math.max(1, Math.round(size[v] / cell));
+      for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
+        const p = (a, b) => { const q = [0, 0, 0]; q[ax] = at[ax] + (side > 0 ? size[ax] : 0); q[u] = at[u] + size[u] * a / nu; q[v] = at[v] + size[v] * b / nv; return q; };
+        const quad = [p(i, j), p(i + 1, j), p(i + 1, j + 1), p(i, j + 1)], mid = (quad[0][1] + quad[2][1]) / 2, up = h ? (mid - y) / h : 1;
+        const edge = i === 0 || j === 0 || i === nu - 1 || j === nv - 1, tone = .8 + .22 * up + (cellNoise(quad[0][0] + ax, quad[0][1] + side, quad[0][2]) - .5) * .12 - (edge && nu * nv > 6 ? .06 : 0) + (ax === 1 && side > 0 ? .06 : 0);
+        c.set(colour).multiplyScalar(tone ** 2);
+        for (const k of side > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]) { pos.push(...quad[k]); const n = [0, 0, 0]; n[ax] = side; nor.push(...n); col.push(c.r, c.g, c.b); }
+      }
+    }
+  }
+  return colouredGeometry(pos, nor, col);
+}
+function colouredGeometry(pos, nor, col) {
+  const g = new THREE.BufferGeometry();
+  for (const [n, a] of [['position', pos], ['normal', nor], ['color', col]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, 3));
+  return g;
+}
+// a picture as a block one pixel thick, centred, its longer side `size` long; px(x, y) -> [r, g, b] (0..255) or null
+function pictureGeometry(w, h, px, size) {
+  const k = size / Math.max(w, h), pos = [], nor = [], col = [], c = new THREE.Color();
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const p = px(x, y); if (!p) continue; c.setRGB(p[0] / 255, p[1] / 255, p[2] / 255, THREE.SRGBColorSpace);
+    const lo = [(x - w / 2) * k, (h / 2 - y - 1) * k, -k / 2], hi = lo.map(v => v + k);
+    for (const [ax, side] of BLOCK_FACES) {
+      if (ax === 0 && px(x + side, y) || ax === 1 && px(x, y - side)) continue; // hidden between two pixels
+      const u = (ax + 1) % 3, v = (ax + 2) % 3, q = (a, b) => { const r = [0, 0, 0]; r[ax] = side > 0 ? hi[ax] : lo[ax]; r[u] = a ? hi[u] : lo[u]; r[v] = b ? hi[v] : lo[v]; return r; };
+      const quad = [q(0, 0), q(1, 0), q(1, 1), q(0, 1)], n = [0, 0, 0]; n[ax] = side;
+      for (const i of side > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]) { pos.push(...quad[i]); nor.push(...n); col.push(c.r, c.g, c.b); }
+    }
+  }
+  return colouredGeometry(pos, nor, col);
+}
+const BLOCK_MAT = new THREE.MeshLambertMaterial({ vertexColors: true });
+// Joins every mesh under root into one mesh per material (hundreds of cubes would be hundreds of draw calls).
+function joinMeshes(root) {
+  root.updateMatrixWorld(true); const toRoot = root.matrixWorld.clone().invert(), by = new Map();
+  root.traverse(o => {
+    if (!o.isMesh || !o.geometry.attributes.position) return;
+    let g = o.geometry.clone().applyMatrix4(toRoot.clone().multiply(o.matrixWorld)); if (g.index) { const parts = g.groups.map(x => ({ ...x })), n = g.toNonIndexed(); n.groups = parts; g = n; }
+    const mats = [].concat(o.material), parts = g.groups.length ? g.groups : [{ start: 0, count: g.attributes.position.count, materialIndex: 0 }];
+    for (const { start, count, materialIndex } of parts) {
+      const m = mats[materialIndex]; if (!m || !m.visible) continue;
+      if (!by.has(m)) by.set(m, { position: [], normal: [], uv: [] });
+      const to = by.get(m); for (const [n, s] of [['position', 3], ['normal', 3], ['uv', 2]]) { const a = g.attributes[n]?.array; for (let i = start * s; i < (start + count) * s; i++) to[n].push(a ? a[i] : 0); }
+    }
+    g.dispose();
+  });
+  const out = new THREE.Group();
+  for (const [m, a] of by) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(a.position, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(a.normal, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(a.uv, 2)); out.add(new THREE.Mesh(g, m)); }
+  root.traverse(o => o.isMesh && o.geometry.dispose());
+  return out;
+}
+const boundsOf = o => new THREE.Box3().setFromObject(o, true);
+async function modelObject(text, pngs = [], name = 'model') { // a .bbmodel as { object, parts }, turned like the avatar (Blockbench players face north)
+  const r = await buildBBModel(JSON.parse(text), pngs, name, ownSkinMats); r.root.rotation.y = Math.PI;
+  const holder = new THREE.Group(); holder.add(r.root); const object = joinMeshes(holder);
+  if (!object.children.length) throw new Error('nothing to show');
+  return { object, parts: r.parts };
+}
+async function picturePixels(dataURL, max = 64) { // -> { w, h, px }, larger pictures made smaller
+  const img = await loadImage(dataURL), k = Math.min(1, max / Math.max(img.width, img.height)), w = Math.max(1, Math.round(img.width * k)), h = Math.max(1, Math.round(img.height * k));
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingEnabled = k < 1; x.drawImage(img, 0, 0, w, h); const d = x.getImageData(0, 0, w, h).data;
+  return { w, h, px: (a, b) => { if (a < 0 || b < 0 || a >= w || b >= h) return null; const i = (b * w + a) * 4; return d[i + 3] < 110 ? null : [d[i], d[i + 1], d[i + 2]]; } };
+}
+const looks = new Map(); // item or effect id -> promise of what it looks like
+
+/* ============================ ITEMS ON THE AVATAR ============================ */
+// Places: where an item sits, in the frame of the body part it follows (head: from the neck; body: from the hips; hand: from the shoulder)
+const SLOTS = { head: ['head', [0, 7.8, 0]], face: ['head', [0, 4, 4.9]], body: ['body', [0, 6, 2.6]], back: ['body', [0, 6, -2.6]], rHand: ['rArm', [0, -9.5, 1]], lHand: ['lArm', [0, -9.5, 1]] };
+const PART_ORIGIN = { head: [0, 24, 0], body: [0, 12, 0] }; // where that frame starts on a standing avatar; the arms' depend on their width
+const ITEM_BOXES = {
+  headphones: ['head', [[-5.9, 8.9, -.8, 11.8, 1.1, 1.6, '#2b2f3f'], [-6, 5.8, -.7, 1, 3.4, 1.4, '#2b2f3f'], [5, 5.8, -.7, 1, 3.4, 1.4, '#2b2f3f'], [-6.6, 2.2, -2, 1.3, 4, 4, '#3b4260'], [5.3, 2.2, -2, 1.3, 4, 4, '#3b4260'], [-5.4, 2.6, -1.6, .7, 3.2, 3.2, '#15171f'], [4.7, 2.6, -1.6, .7, 3.2, 3.2, '#15171f'], [-6.9, 3.4, -.8, .4, 1.6, 1.6, '#5ad1ff'], [6.5, 3.4, -.8, .4, 1.6, 1.6, '#5ad1ff']]],
+  glasses: ['face', [[-4.1, 5, 4.7, 3.6, .5, .5, '#23202b'], [.5, 5, 4.7, 3.6, .5, .5, '#23202b'], [-4.1, 2.5, 4.7, 3.6, .5, .5, '#23202b'], [.5, 2.5, 4.7, 3.6, .5, .5, '#23202b'], [-4.1, 3, 4.7, .5, 2, .5, '#23202b'], [-1, 3, 4.7, .5, 2, .5, '#23202b'], [.5, 3, 4.7, .5, 2, .5, '#23202b'], [3.6, 3, 4.7, .5, 2, .5, '#23202b'], [-.5, 4, 4.7, 1, .5, .5, '#23202b'], [-4.9, 4.4, -1, .5, .5, 6.2, '#23202b'], [4.4, 4.4, -1, .5, .5, 6.2, '#23202b'], [-4.9, 4.4, 4.7, .9, .5, .5, '#23202b'], [4, 4.4, 4.7, .9, .5, .5, '#23202b']]],
+  cap: ['head', [[-4.9, 6.6, -4.9, 9.8, 1.4, 9.8, '#2f4f9e'], [-4.8, 8, -4.8, 9.6, 1.4, 9.6, '#3c63c4'], [-4, 9.4, -4, 8, .8, 8, '#4a74d8'], [-.6, 10.2, -.6, 1.2, .5, 1.2, '#f2f2f2'], [-4.3, 6.6, 4.9, 8.6, .6, 3.6, '#2f4f9e'], [-1.6, 7.6, 4.8, 3.2, 1.7, .4, '#f2f2f2'], [-.9, 8, 5.2, 1.8, .9, .2, '#e05a5a']]],
+  crown: ['head', [[-4.6, 7.8, 3.8, 9.2, 1.6, .8, '#e8b62e'], [-4.6, 7.8, -4.6, 9.2, 1.6, .8, '#e8b62e'], [-4.6, 7.8, -3.8, .8, 1.6, 7.6, '#e8b62e'], [3.8, 7.8, -3.8, .8, 1.6, 7.6, '#e8b62e'], ...[-4.6, -.7, 3.2].flatMap(x => [[x, 9.4, 3.8, 1.4, 1.3, .8, '#f4cd52'], [x, 9.4, -4.6, 1.4, 1.3, .8, '#f4cd52']]), [-4.6, 9.4, -.7, .8, 1.3, 1.4, '#f4cd52'], [3.8, 9.4, -.7, .8, 1.3, 1.4, '#f4cd52'], [-.6, 8.1, 4.6, 1.2, 1, .3, '#d8404f'], [-3.4, 8.2, 4.6, .8, .8, .3, '#49a0e8'], [2.6, 8.2, 4.6, .8, .8, .3, '#49a0e8']]],
+  mug: ['rHand', [[-1.7, -11.2, 2, 3.4, .5, 3.4, '#d9dbe6'], [-1.7, -10.7, 2, 3.4, 3.3, .5, '#f1f2f7'], [-1.7, -10.7, 4.9, 3.4, 3.3, .5, '#f1f2f7'], [-1.7, -10.7, 2.5, .5, 3.3, 2.4, '#f1f2f7'], [1.2, -10.7, 2.5, .5, 3.3, 2.4, '#f1f2f7'], [-1.2, -8.5, 2.5, 2.4, .4, 2.4, '#6b3f26'], [-.4, -8.6, 1.2, .8, .6, .8, '#d9dbe6'], [-.4, -10.4, 1.2, .8, .6, .8, '#d9dbe6'], [-1.8, -9.8, 3.2, .15, 1.2, 1.2, '#e05a78'], [1.65, -9.8, 3.2, .15, 1.2, 1.2, '#e05a78']]],
+  sword: ['rHand', [[-.5, -10, -2.6, 1, 1, 4.2, '#6b4630'], [-.7, -10.2, -3.4, 1.4, 1.4, .9, '#d6a83a'], [-.7, -12, 1.6, 1.4, 5, 1, '#d6a83a'], [-.35, -10.5, 2.6, .7, 2, 11, '#c9d6e6'], [-.45, -9.8, 2.6, .9, .6, 10.4, '#eef5fd'], [-.35, -10.1, 13.6, .7, 1.2, 1.2, '#dfe9f4'], [-.35, -9.8, 14.8, .7, .6, .8, '#eef5fd']]],
+};
+const itemMade = { headphones: 'Headphones', glasses: 'Glasses', cap: 'Cap', crown: 'Crown', mug: 'Mug', sword: 'Sword' };
+const itemName = i => itemMade[i.id] && i.name === itemMade[i.id] ? t(i.name) : i.name;
+let ownSkinMats = []; // materials of items and scenes that show the avatar's own skin
+// -> { object, inPlace }: inPlace = already drawn where it belongs in its place's frame, else centred
+async function itemLook(i) {
+  const made = ITEM_BOXES[i.id]; if (made) { const o = new THREE.Group(); o.add(new THREE.Mesh(blockGeometry(made[1]), BLOCK_MAT)); return { object: o, inPlace: true }; }
+  const a = assets[i.id];
+  if (a.type === 'png') { const { w, h, px } = await picturePixels(a.data), g = pictureGeometry(w, h, px, 13), o = new THREE.Group(); o.add(new THREE.Mesh(g, BLOCK_MAT)); return { object: o, picture: true }; }
+  const { object, parts } = await modelObject(a.data, a.pngs), worn = parts.find(p => ['head', 'body', 'rArm', 'lArm'].includes(p.auto));
+  if (worn) return { object, inPlace: true, model: true };
+  const b = boundsOf(object), s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()), big = Math.max(s.x, s.y, s.z), k = big > 20 ? 16 / big : 1;
+  for (const m of object.children) m.geometry.translate(-c.x, -c.y, -c.z).scale(k, k, k);
+  return { object, low: s.y * k / 2, deep: s.z * k / 2 };
+}
+const wornSlot = parts => ({ head: 'head', body: 'body', rArm: 'rHand', lArm: 'lHand' })[parts.find(p => ['head', 'body', 'rArm', 'lArm'].includes(p.auto))?.auto];
+const partOrigin = part => PART_ORIGIN[part] || [(part === 'rArm' ? -1 : 1) * (4 + (avatar?.aw || 4) / 2), 22, 0];
+// how high the eyes are above the neck: from the model's own eyes, else from the eye cells of the skin's face map
+function eyeHeight() {
+  const cc = state.figuraMode !== 'off' && figura?.cc, eye = cc && (cc.eyes.right.back || cc.eyes.right.pupil || cc.eyes.left.back || cc.eyes.left.pupil);
+  if (eye && eye.group && cc.head?.rest) { // measured in the head's own frame, so the pose of the moment doesn't matter
+    eye.group.updateWorldMatrix(true, true); cc.head.group.updateWorldMatrix(true, false);
+    const toRig = cc.head.rest.clone().multiply(cc.head.group.matrixWorld.clone().invert()), b = new THREE.Box3();
+    eye.group.traverse(o => { if (o.isMesh) { o.geometry.computeBoundingBox(); b.union(o.geometry.boundingBox.clone().applyMatrix4(toRig.clone().multiply(o.matrixWorld))); } });
+    if (!b.isEmpty()) return (b.min.y + b.max.y) / 2;
+  }
+  const rows = (state.faceMap || []).flatMap((c, i) => c === 1 || c === 2 ? [Math.floor(i / 8)] : []);
+  return rows.length ? 7.5 - rows.reduce((a, b) => a + b) / rows.length : 3.5;
+}
+let itemPlacing = 0;
+async function placeItems() {
+  const mine = ++itemPlacing, on = state.items.filter(i => i.on && (ITEM_BOXES[i.id] || assets[i.id]));
+  const got = await Promise.all(on.map(i => { if (!looks.has(i.id)) looks.set(i.id, itemLook(i)); return looks.get(i.id).catch(e => { console.warn('item not shown', i.name, e); return null; }); }));
+  if (mine !== itemPlacing || !avatar) return;
+  for (const g of Object.values(avatar.anchors)) g.clear();
+  on.forEach((i, n) => {
+    const look = got[n]; if (!look) return;
+    const [part, at] = SLOTS[i.slot], origin = look.model ? partOrigin(part) : [0, 0, 0], hand = part === 'rArm' || part === 'lArm';
+    const base = new THREE.Vector3(...at), eyes = i.slot === 'face' && !look.model ? eyeHeight() - 3.9 : 0, node = new THREE.Group(), body = look.object.clone();
+    if (look.inPlace) { const from = look.model ? base.clone().add(new THREE.Vector3(...origin)) : base; body.position.copy(from).negate(); }
+    else if (look.picture && hand) { body.rotation.y = -Math.PI / 2; body.position.set(0, 3.6, 3.6); } // held like in the game: the lower left corner in the hand, the rest forward and up
+    else if (i.slot === 'head') body.position.y = look.low ?? 6.5;
+    else if (i.slot === 'body' || i.slot === 'face') body.position.z = look.deep ?? .5;
+    else if (i.slot === 'back') body.position.z = -(look.deep ?? .5);
+    body.position.y += eyes;
+    node.userData.item = i.id; node.add(body); avatar.anchors[part].add(node); poseItem(node, i, base);
+  });
+  markShadows();
+}
+function poseItem(node, i, base = new THREE.Vector3(...SLOTS[i.slot][1])) { node.position.copy(base).add(new THREE.Vector3(...i.pos)); node.rotation.set(...i.rot.map(deg)); node.scale.setScalar(i.size); }
+const itemNode = id => { let n = null; avatar?.root.traverse(o => { if (o.userData.item === id) n = o; }); return n; };
+// The hands: the part of the arm below the elbow. After the model has been posed, once a frame.
+const _am = new THREE.Matrix4();
+function moveHandAnchors(A) {
+  for (const limb of ['rArm', 'lArm']) {
+    const g = A.anchors[limb]; if (!g.children.length) continue;
+    const r = state.figuraMode !== 'off' && figura?.cc?.bend?.[limb], part = r && figura.cc.limbs[limb];
+    A.root.updateWorldMatrix(true, false); A[limb].updateWorldMatrix(true, false);
+    if (r && part.rest) { r.lower.updateWorldMatrix(true, false); _am.copy(part.rest).multiply(new THREE.Matrix4().makeTranslation(r.bend.x, r.bend.y, r.bend.z)).invert().premultiply(r.lower.matrixWorld); } // in rest pose this is the arm's own frame
+    else _am.copy(A[limb].matrixWorld);
+    g.matrix.copy(A.root.matrixWorld).invert().multiply(_am); g.matrixWorldNeedsUpdate = true;
+  }
+}
+function toggleItem(id, on) {
+  const i = state.items.find(x => x.id === id); if (!i) return;
+  if (!ITEM_BOXES[id] && !assets[id]) { missingFile(i.name); return; }
+  i.on = on ?? !i.on; save(); renderItems(); placeItems();
+}
+const newItem = (id, name, slot) => ({ id, name, key: '', on: false, slot, pos: [0, 0, 0], rot: [0, 0, 0], size: 1 });
+async function readOwnLook(f, pngs) { // a .png or .bbmodel file as an asset, or null when it can't be shown
+  try {
+    if (/\.png$/i.test(f.name)) { const a = { type: 'png', data: await fileToDataURL(f) }; await picturePixels(a.data); return { a }; }
+    if (/\.bbmodel$/i.test(f.name)) { const a = { type: 'bbmodel', data: await f.text(), pngs }, m = await modelObject(a.data, pngs); m.object.children.forEach(o => o.geometry.dispose()); return { a, slot: wornSlot(m.parts) }; }
+  } catch (e) { console.warn('file not read', f.name, e); }
+  return null;
+}
+async function addOwnLooks(files, add) { // pictures picked together with a model are its textures
+  const models = files.some(f => /\.bbmodel$/i.test(f.name)), pngs = models ? await Promise.all(files.filter(f => /\.png$/i.test(f.name)).map(async f => ({ name: f.name, dataURL: await fileToDataURL(f) }))) : [], bad = [];
+  for (const f of files) {
+    if (models && /\.png$/i.test(f.name)) continue;
+    const r = await readOwnLook(f, pngs); if (!r) { bad.push(f.name); continue; }
+    const id = newId(); await storeAsset(id, r.a); add(id, f.name.replace(/\.\w+$/, '').slice(0, 60), r);
+  }
+  if (bad.length) toast(t('Couldn\'t read {0}', bad.join(', ')), 5000);
+}
+const fileList = (sel, fn) => { $(sel).onchange = async e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) await fn(fs); }; };
+
+/* ---------- rows with a name, a hotkey and buttons, shared by items, outfits and effects ---------- */
+const keyButton = (list, i, key) => `<button data-listkey="${list}:${i}" title="${esc(t('Hotkey'))}" style="min-width:52px">${key ? esc(keyLabel(key)) + globalBadge(key) : '—'}</button>`;
+const KEYED = { items: () => state.items, outfits: () => state.outfits, effects: () => state.effects };
+const RENDER = { items: () => renderItems(), outfits: () => renderOutfits(), effects: () => renderEffects() };
+function wireKeys(box) { box.querySelectorAll('[data-listkey]').forEach(b => b.onclick = () => { const [list, i] = b.dataset.listkey.split(':'); startRecording(c => { KEYED[list]()[i].key = c; RENDER[list](); save(); }, b); }); }
+// everything of the user's own that has a hotkey, with what it does
+const ownKeys = () => [...state.gestures.map(g => [g, () => playGesture(g.id)]), ...state.items.map(i => [i, () => toggleItem(i.id)]), ...state.outfits.map(o => [o, () => wear(o.id)]),
+  ...state.effects.map(e => [e, () => playEffect(e.id)]), ...state.ccKeys.map(k => [k, () => toggleModelItem(k.name)])];
+function toggleModelItem(name) { state.ccItems = { ...state.ccItems, [name]: !state.ccItems?.[name] }; save(); attachFigura(); renderFiguraUI(); }
+
+let selItem = 'headphones';
+function renderItems() {
+  if (!state.items.some(i => i.id === selItem)) selItem = state.items[0]?.id;
+  $('#itemList').innerHTML = state.items.map((i, n) => `<div class="exitem"><button class="name${i.id === selItem ? ' on' : ''}" data-itemsel="${esc(i.id)}">${esc(itemName(i))}</button>${keyButton('items', n, i.key)}<button class="trig${i.on ? ' on' : ''}" data-itemon="${esc(i.id)}">${t(i.on ? 'On' : 'Off')}</button></div>`).join('');
+  wireKeys($('#itemList')); $$('[data-itemsel]').forEach(b => b.onclick = () => { selItem = b.dataset.itemsel; renderItems(); }); $$('[data-itemon]').forEach(b => b.onclick = () => toggleItem(b.dataset.itemon));
+  const i = state.items.find(x => x.id === selItem); if (!i) return;
+  $('#itName').value = itemName(i); $('#itSlot').value = i.slot; $('#btnItemDel').style.display = ITEM_BOXES[i.id] ? 'none' : '';
+  for (const [id, get] of ITEM_SLIDERS) { const el = $('#' + id); el.value = get(i); el.nextElementSibling.textContent = (+get(i)).toFixed(id === 'itSize' ? 2 : id[2] === 'R' ? 0 : 1); }
+}
+const ITEM_SLIDERS = [['itX', i => i.pos[0], (i, v) => i.pos[0] = v], ['itY', i => i.pos[1], (i, v) => i.pos[1] = v], ['itZ', i => i.pos[2], (i, v) => i.pos[2] = v], ['itRX', i => i.rot[0], (i, v) => i.rot[0] = v], ['itRY', i => i.rot[1], (i, v) => i.rot[1] = v], ['itRZ', i => i.rot[2], (i, v) => i.rot[2] = v], ['itSize', i => i.size, (i, v) => i.size = v]];
+const curItem = () => state.items.find(x => x.id === selItem);
+for (const [id, , put] of ITEM_SLIDERS) $('#' + id).oninput = e => { const i = curItem(); if (!i) return; put(i, +e.target.value); e.target.nextElementSibling.textContent = (+e.target.value).toFixed(id === 'itSize' ? 2 : id[2] === 'R' ? 0 : 1); const n = itemNode(i.id); if (n) poseItem(n, i); save(); };
+$('#itName').onchange = e => { const i = curItem(); if (!i) return; const v = e.target.value.trim(); if (v && v !== itemName(i)) i.name = v.slice(0, 60); save(); renderItems(); };
+$('#itSlot').onchange = e => { const i = curItem(); if (!i) return; i.slot = e.target.value; save(); placeItems(); };
+$('#btnItemReset').onclick = () => { const i = curItem(); if (!i) return; const d = DEFAULT_ITEMS().find(x => x.id === i.id); Object.assign(i, d ? { pos: d.pos, rot: d.rot, size: 1, slot: d.slot } : { pos: [0, 0, 0], rot: [0, 0, 0], size: 1 }); save(); renderItems(); placeItems(); };
+$('#btnItemDel').onclick = async () => { const i = curItem(); if (!i || ITEM_BOXES[i.id]) return; state.items = state.items.filter(x => x !== i); state.outfits.forEach(o => { o.items = o.items.filter(x => x !== i.id); }); save(); renderItems(); placeItems(); syncGlobalHotkeys(); await dropAsset(i.id); };
+$('#btnAddItem').onclick = () => $('#itemFiles').click();
+fileList('#itemFiles', async fs => { await addOwnLooks(fs, (id, name, r) => { state.items = [...state.items, { ...newItem(id, name, r.slot || (r.a.type === 'png' ? 'rHand' : 'head')), on: true }]; selItem = id; }); save(); renderItems(); await placeItems(); });
+
+/* ============================ OUTFITS ============================ */
+const OUTFIT_KEYS = ['model', 'layerMode', 'faceMap', 'mouthColor', 'lidAuto', 'lidColor', 'talkScope', 'figuraMode', 'figuraHideSkin', 'figuraFlip', 'figuraRoles', 'figuraPhys', 'figuraOffsets', 'ccItems', 'figPhysOn', 'figPhysCollide', 'figPhysSoft', 'figPhysTip', 'figPhysIdle', 'figPhysStiff', 'figPhysInertia', 'figPhysGravity', 'figPhysEngine',
+  'ears', 'tail', 'accMatchHair', 'accColor', 'accInner', 'accTip', 'earSize', 'earSpread', 'tailLen'];
+async function saveOutfit() {
+  const id = newId(), set = structuredClone(Object.fromEntries(OUTFIT_KEYS.map(k => [k, state[k]]))); if (state.figuraModeBeforeCC !== undefined) set.figuraModeBeforeCC = state.figuraModeBeforeCC;
+  const thumb = canvasTo(snapshot(96, 96, 'head'), 48);
+  await storeAsset(id, { type: 'outfit', skin: state.skin, talkSkin: state.talkSkin, blinkSkin: state.blinkSkin, files: figura?.files || null, thumb });
+  state.outfits = [...state.outfits, { id, name: t('Outfit {0}', state.outfits.length + 1), key: '', set, items: state.items.filter(i => i.on).map(i => i.id) }];
+  save(); renderOutfits();
+}
+let wearing = 0, wearQueue = Promise.resolve();
+const sameFiles = (a, b) => (a?.length || 0) === (b?.length || 0) && (a || []).every((f, i) => f === b[i] || f.name === b[i].name && f.data === b[i].data);
+function wear(id) { // one after the other; of several asked for quickly only the last is put on
+  const o = state.outfits.find(x => x.id === id), a = assets[id]; if (!o) return Promise.resolve();
+  if (!a) { missingFile(o.name); return Promise.resolve(); }
+  const mine = ++wearing;
+  return wearQueue = wearQueue.then(async () => {
+    if (mine !== wearing) return;
+    const set = structuredClone(o.set), files = a.files || null, change = !sameFiles(files, figura?.files);
+    delete state.figuraModeBeforeCC; Object.assign(state, set, { talkSkin: a.talkSkin ?? null, blinkSkin: a.blinkSkin ?? null }); for (const i of state.items) i.on = o.items.includes(i.id);
+    if (change && !files) { figLoad++; disposeFigura(); }
+    faceHistory = Array.isArray(set.faceMap) ? [set.faceMap.slice()] : []; faceHistIdx = faceHistory.length - 1;
+    await setSkin(a.skin || makeDefaultSkin());
+    if (change && files) await setFigura(files, false); else { attachFigura(); renderFiguraUI(); }
+    await placeItems(); showAcc('ears', true); showAcc('tail', true); refreshControls(); renderItems(); save(); R.sqv -= 4;
+    if (change) try { await (files ? idb.set('figura', files) : idb.del('figura')); } catch {}
+  }).catch(e => console.error('outfit', e));
+}
+function renderOutfits() {
+  $('#outfitList').innerHTML = state.outfits.map((o, n) => `<div class="exitem"><img src="${esc(assets[o.id]?.thumb || '')}" alt="" width="32" height="32" style="image-rendering:pixelated;border-radius:6px;background:var(--panel)"><input type="text" maxlength="60" value="${esc(o.name)}" data-outfitname="${n}" aria-label="${esc(t('Name'))}" style="flex:1;min-width:0">${keyButton('outfits', n, o.key)}<button data-outfitwear="${esc(o.id)}">${t('Wear')}</button><button class="danger" data-outfitdel="${esc(o.id)}" title="${esc(t('Delete'))}">✕</button></div>`).join('');
+  wireKeys($('#outfitList'));
+  $$('[data-outfitname]').forEach(el => el.onchange = () => { const o = state.outfits[el.dataset.outfitname]; o.name = el.value.trim() || o.name; el.value = o.name; save(); });
+  $$('[data-outfitwear]').forEach(b => b.onclick = () => wear(b.dataset.outfitwear));
+  $$('[data-outfitdel]').forEach(b => b.onclick = async () => { const id = b.dataset.outfitdel; state.outfits = state.outfits.filter(o => o.id !== id); save(); renderOutfits(); syncGlobalHotkeys(); await dropAsset(id); });
+}
+$('#btnSaveOutfit').onclick = saveOutfit;
+/* @scene */
+/* @effects */
+function playEffect() {}
+function renderEffects() {}
+function markShadows() {}
+/* @end */
+
 /* ============================ BOOT ============================ */
 // skins and background live in IndexedDB; settings saved before that still carry them in localStorage
 try { const b = await idb.get('blobs'); if (b) { for (const k of BLOB_KEYS) state[k] = b[k] ?? null; savedBlobs = b; } }
 catch (e) { console.warn('skin restore failed', e); }
 try { Object.assign(gestures, await idb.get('gestures') || {}); } catch (e) { console.warn('gestures not restored', e); }
-syncSeg(); applyLight(); applyBackground(); renderHotkeys(); renderExprList(); renderGestureList(); fillExEditor();
+try { await loadAssets(); } catch (e) { console.warn('own files not restored', e); }
+syncSeg(); applyLight(); applyBackground(); renderHotkeys(); renderExprList(); renderOwnLists(); fillExEditor();
 faceHistory = state.faceMap ? [state.faceMap.slice()] : []; faceHistIdx = faceHistory.length - 1;
 if (!(await setSkin(state.skin || makeDefaultSkin()))) {
   await setSkin(makeDefaultSkin()); // the saved skin can't be read: show the sample instead of an empty stage
@@ -3681,7 +4046,7 @@ try { const ff = await idb.get('figura'); if (ff?.length) await setFigura(ff, fa
 if (params.has('stage')) { setStageMode(true); if (state.trackMode === 'camera') startCamera(); }
 requestAnimationFrame(frame);
 connectDesktop();
-window.__cubecast = { state, doAction, playGesture, setBend, triggerExpr, composeFace, applyCubeCastFace, appEffects, globalKey, syncGlobalHotkeys, get avatar() { return avatar; }, get figura() { return figura; }, _dbg: { get vowel() { return vowelMem.vowel; }, collisionBoxes, boxDepth, THREE, DEFAULTS, TH, readAvatarData, readSettings, makePacer, renderer, camera, controls, readEmote, emoteAt, avatarData, idleGap, pickIdle, gesture: () => playing, storedGestures: () => idb.get('gestures'),
+window.__cubecast = { state, doAction, playGesture, setBend, triggerExpr, composeFace, applyCubeCastFace, appEffects, globalKey, syncGlobalHotkeys, get avatar() { return avatar; }, get figura() { return figura; }, _dbg: { get vowel() { return vowelMem.vowel; }, collisionBoxes, boxDepth, THREE, DEFAULTS, TH, readAvatarData, readSettings, makePacer, renderer, camera, controls, readEmote, emoteAt, avatarData, idleGap, pickIdle, itemNode, toggleItem, placeItems, setSkin, wear, saveNow, storedAsset: id => idb.get('asset:' + id), gesture: () => playing, storedGestures: () => idb.get('gestures'),
   tryEmote(data) { gestures.try = readEmote(data); playGesture('try'); return 'try'; },
   // checks only: stand-ins for the tracker and the camera, so made-up results run through the real code; null = camera off again
   useTracker(fake) {
