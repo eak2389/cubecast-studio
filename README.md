@@ -21,6 +21,8 @@ Turn a Minecraft skin into a 3D VTuber avatar that follows your face through a w
 - **Idle moves** (Expressions tab): stay still and silent for a while and the avatar stretches, looks around, rests a leg and so on, until you move or talk. Choose which, add your own gestures, set the time or switch it off.
 - **Items and outfits** (Items/outfits tab): headphones, glasses, cap, crown, mug and sword, or your own `.png` (becomes a pixel-thick block picture) and `.bbmodel`. Move, turn and size them, switch them by hotkey, and save whole outfits (skin, model, face, ears, tail and items) to change into by hotkey.
 - **Effects** (Effects tab): hearts, sparkles, confetti, a rain cloud, music notes, an exclamation mark, or your own picture or model, by hotkey or while an expression is on. Each can have a sound: one of six the app makes itself, or your own MP3 / WAV / OGG.
+- **Virtual camera** (Windows app, Scene/OBS tab): your avatar as a webcam in Discord, Zoom and other apps. OBS has to be installed (its camera driver is used) but not open.
+- **Remote control** (Windows app, Hotkeys tab): press expressions, gestures, effects, items, outfits and views from your phone (scan the QR code, same Wi-Fi) or a Stream Deck. Off until you switch it on; use it on your home network only.
 - **3D scene** (Scene/OBS tab): the avatar stands in a room or house you built in Blockbench (`.bbmodel`), with its real shadow. `Shift+B` switches it.
 - **Camera shots** (Scene/OBS tab): `Shift+1` / `2` / `3` glide to the face, half body or full body, `Shift+4` / `5` / `6` to views you saved, and `Shift+R` goes once around the avatar. The same key again goes back.
 - **Hotkeys while gaming** (Windows app): hotkeys with Ctrl or Alt work even when a game has focus, and the game doesn't receive them; "Use gaming hotkeys" turns the whole set into Ctrl+Alt+… in one click
@@ -78,6 +80,8 @@ The result is `desktop\dist\CubeCast Studio.exe`. The script downloads three.js 
 | `index.html` | The whole app (three.js r170 + MediaPipe Tasks Vision 0.10.14) |
 | `desktop/main.py` | Opens the app in its own window with pywebview (Edge WebView2) |
 | `desktop/hotkeys.py` | Hotkeys that work while a game has focus (Windows `RegisterHotKey`) |
+| `desktop/remote.py`, `desktop/remote.html` | The remote control's small web server and the page a phone gets |
+| `desktop/virtualcam.py` | Hands pictures to OBS's virtual camera driver |
 | `desktop/build.py` | Packs everything into an `.exe` with PyInstaller |
 | `examples/` | The template model to start your own from |
 | `tools/make_cubecast_template.py` | Writes that template |
@@ -87,7 +91,7 @@ The result is `desktop\dist\CubeCast Studio.exe`. The script downloads three.js 
 
 ```powershell
 python checks/run.py
-python -m unittest desktop.test_hotkeys desktop.test_build tools.test_make_cubecast_template
+python -m unittest desktop.test_hotkeys desktop.test_build desktop.test_remote desktop.test_virtualcam tools.test_make_cubecast_template
 ```
 
 The first line runs every page check in a hidden Edge window with an empty profile (about a minute and a half; needs an internet connection). Add part of a file name to run only that one: `python checks/run.py robust`.

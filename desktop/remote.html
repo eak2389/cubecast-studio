@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>CubeCast</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;padding:12px max(12px,env(safe-area-inset-right)) 40px max(12px,env(safe-area-inset-left));background:#0e1015;color:#e8ebf4;font:16px/1.35 system-ui,"Noto Sans Thai","Leelawadee UI",sans-serif;-webkit-user-select:none;user-select:none}
+header{position:sticky;top:0;margin:-12px -12px 4px;padding:10px 16px;background:#0e1015f2;display:flex;align-items:center;gap:10px;font-weight:700;z-index:1}
+#dot{width:10px;height:10px;border-radius:50%;background:#e0a13a}#dot.ok{background:#4cc97a}#dot.bad{background:#e05a5a}
+#msg{font-weight:400;font-size:14px;color:#98a1b8;margin-left:auto;text-align:right}
+h2{font-size:14px;font-weight:600;color:#98a1b8;margin:18px 2px 8px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+button{min-height:62px;padding:8px;border-radius:14px;border:1px solid #2a3044;background:#1a1f2d;color:inherit;font:inherit;font-weight:600;overflow-wrap:anywhere;touch-action:manipulation}
+button.on{background:#2c3a78;border-color:#8aa0ff}button.down{transform:scale(.96);background:#31407f}
+@media (prefers-reduced-motion:reduce){button.down{transform:none}}
+</style></head><body>
+<header><span id="dot"></span><span>CubeCast</span><span id="msg" role="status"></span></header><main id="all"></main>
+<script>
+const key = decodeURIComponent(location.hash.slice(1)), $ = id => document.getElementById(id);
+const TEXT = { th: { ok: 'เชื่อมต่อแล้ว', lost: 'ติดต่อแอปไม่ได้ กำลังลองใหม่…', key: 'รหัสนี้ใช้ไม่ได้แล้ว สแกน QR ใหม่ในแอป', wait: 'ลองผิดหลายครั้ง รอสักครู่', none: 'เปิดหน้านี้ด้วยการสแกน QR ในแอป' }, en: { ok: 'Connected', lost: 'Can’t reach the app, trying again…', key: 'This code no longer works. Scan the QR code in the app again', wait: 'Too many wrong tries, wait a moment', none: 'Open this page by scanning the QR code in the app' } };
+let lang = /^th/i.test(navigator.language) ? 'th' : 'en', shown = '', timer = 0;
+const say = (k, cls) => { $('msg').textContent = TEXT[lang][k]; $('dot').className = cls; };
+const ask = (path, body) => fetch(path, { method: body ? 'POST' : 'GET', headers: { 'X-Key': key }, body: body && JSON.stringify(body), cache: 'no-store' });
+function draw(s) {
+  const layout = JSON.stringify(s.groups.map(g => [g.name, g.buttons.map(b => [b.id, b.name, b.hold])]));
+  if (layout !== shown) { // built from text only: names can hold anything
+    shown = layout; $('all').textContent = '';
+    for (const g of s.groups) {
+      const h = document.createElement('h2'), box = document.createElement('div'); h.textContent = g.name; box.className = 'g';
+      for (const b of g.buttons) {
+        const el = document.createElement('button'); el.textContent = b.name; el.dataset.id = b.id; let down = false;
+        el.onpointerdown = e => { if (down) return; down = true; el.classList.add('down'); if (b.hold) { try { el.setPointerCapture(e.pointerId); } catch {} press(b.id, 'down'); } };
+        const up = e => { if (!down) return; down = false; el.classList.remove('down'); if (b.hold) press(b.id, 'up'); }; el.onpointerup = el.onpointercancel = el.onpointerleave = up;
+        el.onclick = () => { if (!b.hold) press(b.id, 'down'); }; el.oncontextmenu = e => e.preventDefault(); box.append(el);
+      }
+      $('all').append(h, box);
+    }
+  }
+  const on = new Set(s.groups.flatMap(g => g.buttons).filter(b => b.on).map(b => b.id));
+  for (const el of document.querySelectorAll('button')) { el.classList.toggle('on', on.has(el.dataset.id)); el.setAttribute('aria-pressed', on.has(el.dataset.id)); }
+}
+async function press(id, phase) { if (phase === 'down') navigator.vibrate?.(12); try { await ask('/press', { id, phase }); } catch {} clearTimeout(timer); timer = setTimeout(look, 250); }
+async function look() {
+  clearTimeout(timer); let next = 1000;
+  try {
+    const a = await ask('/state');
+    if (a.ok) { const s = await a.json(); if (TEXT[s.lang]) { lang = s.lang; document.documentElement.lang = lang; } draw(s); say('ok', 'ok'); }
+    else { say(a.status === 429 ? 'wait' : 'key', 'bad'); next = 15000; }
+  } catch { say('lost', ''); next = 2500; }
+  if (!document.hidden) timer = setTimeout(look, next);
+}
+addEventListener('visibilitychange', () => { if (!document.hidden && key) look(); });
+if (key) look(); else say('none', 'bad');
+</script></body></html>

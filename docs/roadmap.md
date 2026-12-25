@@ -27,13 +27,12 @@ Sizes: S = small, M = medium, L = large.
 | 6. Items and outfits | Headphones, glasses, cap, crown, mug and sword, or your own `.png` / `.bbmodel`, with hotkeys and sliders; hand items follow the bent elbow. Outfits keep skin, model, face, ears, tail and items; `checks/items_outfits.js` |
 | 6.1 3D scene | One `.bbmodel` room at the avatar's scale, with the avatar's real shadow; what blocks the camera is cut away; `checks/scene.js`. Tried with a room of 18 cubes and a scene of 300, not yet with a large build of the user's |
 | 7. Effects with sound | Hearts, sparkles, confetti, rain cloud, music notes, exclamation mark, or your own `.png` / `.bbmodel`; six motions; by hotkey or with an expression. Six synthesized sounds or your own files, silent until chosen; `checks/effects.js` |
+| 8. Remote control | Windows app: a page with buttons for a phone on the same Wi-Fi (QR code), and an address per button for a Stream Deck. Off until switched on, behind a key; `desktop/test_remote.py`, `checks/remote_camera.js`. Not yet tried with a real phone or Stream Deck |
+| 9. Virtual camera | Windows app: the avatar as a webcam through the camera driver OBS installs, without OBS running; 720p or 1080p, 30 a second (about 23 while minimised); `desktop/test_virtualcam.py`. Read back with ffmpeg, not yet tried in Discord or Zoom |
 
 ## Next, in order
 
-| # | Feature | Size | What it means | Why this position |
-|---|---|---|---|---|
-| 8 | **Remote control (Stream Deck / phone)** | M | Trigger actions from a Stream Deck or a page on your phone. Global hotkeys already cover Stream Deck key-presses; this adds a phone/remote page. | Nice once there are many actions (#5–#7). |
-| 9 | **Virtual camera** | L | Use the avatar as a webcam in Discord / Zoom without OBS. OBS Virtual Camera already works as a stand-in. | Lowest priority: a workaround exists. |
+Nothing: every item of the plan is built. What is left is trying it all with a real camera, a real phone and a real game (below).
 
 ## Later / only if the camera allows
 

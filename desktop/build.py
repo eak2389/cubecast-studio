@@ -89,6 +89,7 @@ def make_page():
     os.makedirs(APP)
     with open(os.path.join(APP, 'index.html'), 'w', encoding='utf-8') as f:
         f.write(html)
+    shutil.copy(os.path.join(HERE, 'remote.html'), APP)  # the page a phone gets
     shutil.copytree(VENDOR, os.path.join(APP, 'vendor'))
 
 

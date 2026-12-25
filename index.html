@@ -511,6 +511,14 @@ body.stage-mode main{cursor:none}
     <div class="row"><label>Light strength</label><input type="range" id="lightStrength" min="0.3" max="2" step="0.05"><output></output></div>
     <div class="row"><label>Light direction</label><input type="range" id="lightAngle" min="-180" max="180" step="5"><output></output></div>
     <div class="row"><label><input type="checkbox" id="shadow"> Shadow under feet</label></div>
+    <h3>Virtual camera</h3>
+    <p class="hint" id="vcamNote" style="margin-top:0">The virtual camera is part of the Windows app.</p>
+    <div class="card" id="vcamBox" style="display:none">
+      <div class="row"><button id="btnVcam" class="primary" style="flex:1">Start virtual camera</button></div>
+      <p class="hint" id="vcamStatus"></p>
+      <div class="row"><label>Picture size</label><select id="vcamSize"><option value="1280x720">1280×720</option><option value="1920x1080">1920×1080</option></select></div>
+      <p class="hint">Shows your avatar as a webcam in Discord, Zoom and other apps. OBS has to be installed, but not open. A transparent background becomes the background color.</p>
+    </div>
     <h3>Send to OBS</h3>
     <div class="row"><button id="btnStage" class="primary" style="flex:1">Enter stage mode (hide menus)</button></div>
     <p class="hint">Press <kbd>Esc</kbd> or double-click to leave.<br>
@@ -530,6 +538,25 @@ body.stage-mode main{cursor:none}
     </div>
     <table class="hk" id="hkTable"></table>
     <div class="row"><button id="btnResetKeys" style="flex:1">Restore default hotkeys</button></div>
+    <h3>Remote control</h3>
+    <p class="hint" id="remoteNote">The remote control for phones and Stream Deck is part of the Windows app.</p>
+    <div class="card" id="remoteBox" style="display:none">
+      <div class="row"><label><input type="checkbox" id="remoteOn"> Switch on the remote control</label></div>
+      <div id="remoteMore" style="display:none">
+        <div class="row"><label><input type="checkbox" id="remoteLan"> Phones on my Wi-Fi too</label></div>
+        <div id="remotePhone">
+          <p class="hint">Scan this with your phone. It has to be on the same Wi-Fi as this computer.</p>
+          <canvas id="remoteQr" style="display:none;width:190px;height:190px;margin:8px auto;border-radius:8px"></canvas>
+          <p class="hint" id="remoteUrl" style="text-align:center;overflow-wrap:anywhere;user-select:text"></p>
+          <p class="hint">The first time, Windows asks whether other devices may connect: allow it for private networks. Use this at home only, not on public Wi-Fi.</p>
+        </div>
+        <h3>Stream Deck</h3>
+        <p class="hint" style="margin-top:0">Choose a button and copy its address. In Stream Deck use the action “Website”, paste it, and tick “GET request in background”.</p>
+        <div class="row"><select id="remoteAction" style="flex:1;min-width:0"></select><button id="btnRemoteCopy">Copy address</button></div>
+        <div class="row"><input type="text" id="remoteDeck" readonly style="flex:1;min-width:0;font-size:11px"></div>
+        <div class="row"><button id="btnRemoteNew" style="flex:1">New code (old links stop working)</button></div>
+      </div>
+    </div>
   </section>
 
   <!-- SAVE / EXPORT -->
@@ -623,14 +650,14 @@ const PERF = {
   balanced: { fpsCap: 60, faceRate: 20, armsRate: 15, renderScale: 1 },
   light: { fpsCap: 30, faceRate: 15, armsRate: 15, renderScale: .75 },
 };
-const PERF_KEYS = Object.keys(PERF.balanced), COMPUTER_KEYS = [...PERF_KEYS, 'swingOn', 'trackOn']; // these belong to the computer, not to the avatar: left out of avatar files
+const PERF_KEYS = Object.keys(PERF.balanced), COMPUTER_KEYS = [...PERF_KEYS, 'swingOn', 'trackOn', 'vcamSize', 'remote']; // these belong to the computer, not to the avatar: left out of avatar files
 const DEFAULTS = {
   skin: null, model: 'auto', layerMode: 'flat', faceMap: null,
   mouthColor: '#3a1c24', lidAuto: true, lidColor: '#d9a27e', talkSkin: null, blinkSkin: null, talkScope: 'face', figuraMode: 'combine', figuraHideSkin: {}, figuraFlip: false, figuraRoles: {},
   figuraPhys: {}, figuraOffsets: {}, ccItems: {}, figPhysOn: true, figPhysCollide: true, figPhysSoft: true, figPhysTip: .4, figPhysIdle: .7, figPhysStiff: 1, figPhysInertia: 1, figPhysGravity: .8, figPhysEngine: 'script',
   trackMode: 'demo', camId: '', mirror: true, invertYaw: false, invertPitch: false, sensitivity: 1, smoothing: 0.55, autoBlink: true,
   gazeOn: true, gazeAmount: 1, browsOn: true, autoSmile: true, autoSurprised: true, autoAngry: false, autoSad: false, autoSens: .5, vowelsOn: true, vowelSens: .5,
-  armsOn: false, leanOn: true, leanAmount: 1, ...PERF.balanced, swingOn: true, trackOn: 'gpu',
+  armsOn: false, leanOn: true, leanAmount: 1, ...PERF.balanced, swingOn: true, trackOn: 'gpu', vcamSize: '1280x720', remote: { on: false, lan: false, key: '' },
   micMouth: true, micThreshold: 0.03, voiceHop: false, awayEnabled: true, awaySeconds: 8,
   ears: 'none', tail: 'none', accMatchHair: false, accColor: '#e0823d', accInner: '#f7d4c2', accTip: '#ffffff',
   earSize: 1, earSpread: 1, tailLen: 1, physics: 1,
@@ -646,6 +673,7 @@ function readSettings(s) {
   if (s.leanOn === undefined) st.invertYaw = false; // saved while the head still turned the wrong way in mirror mode: the tick was there to repair that
   st.expressions = (s.expressions || DEFAULT_EXPRS()).map(withFace);
   if (!s.effects) { const used = new Set([...Object.values(s.hotkeys || {}), ...[...st.expressions, ...st.gestures, ...st.items, ...st.outfits].map(x => x.key)]); for (const e of st.effects) if (used.has(e.key)) e.key = ''; } // from before effects existed
+  st.remote = { ...DEFAULTS.remote, ...s.remote };
   st.scene = { ...structuredClone(DEFAULTS.scene), ...s.scene };
   st.hotkeys = fillHotkeys(s.hotkeys || {}, [...st.expressions, ...st.gestures, ...st.items, ...st.outfits, ...st.effects, ...st.ccKeys]);
   if (s.figuraMode === undefined && s.useFigura !== undefined) st.figuraMode = s.useFigura ? 'replace' : 'off';
@@ -871,6 +899,31 @@ const TH = {
   "Effect sounds on/off": "เปิด/ปิดเสียงเอฟเฟกต์",
   "Effect sounds off": "ปิดเสียงเอฟเฟกต์แล้ว",
   "Effect sounds on": "เปิดเสียงเอฟเฟกต์แล้ว",
+  "Remote control": "รีโมต",
+  "Switch on the remote control": "เปิดรีโมต",
+  "Phones on my Wi-Fi too": "ใช้จากมือถือใน Wi-Fi เดียวกันด้วย",
+  "Scan this with your phone. It has to be on the same Wi-Fi as this computer.": "สแกนด้วยมือถือ โดยมือถือต้องต่อ Wi-Fi เดียวกับคอมเครื่องนี้",
+  "The first time, Windows asks whether other devices may connect: allow it for private networks. Use this at home only, not on public Wi-Fi.": "ครั้งแรก Windows จะถามว่าให้อุปกรณ์อื่นเชื่อมต่อได้ไหม ให้อนุญาตเฉพาะเครือข่ายส่วนตัว ใช้ที่บ้านเท่านั้น อย่าใช้บน Wi-Fi สาธารณะ",
+  "New code (old links stop working)": "เปลี่ยนรหัสใหม่ (ลิงก์เก่าจะใช้ไม่ได้)",
+  "Stream Deck": "Stream Deck",
+  "Choose a button and copy its address. In Stream Deck use the action “Website”, paste it, and tick “GET request in background”.": "เลือกปุ่มแล้วคัดลอกที่อยู่ ในโปรแกรม Stream Deck ให้ใช้คำสั่ง “Website” วางที่อยู่ลงไป แล้วติ๊ก “GET request in background”",
+  "Copy address": "คัดลอกที่อยู่",
+  "Address copied": "คัดลอกแล้ว",
+  "No home network found. Connect this computer to the same Wi-Fi as your phone.": "ไม่พบเครือข่ายในบ้าน ต่อคอมเครื่องนี้กับ Wi-Fi เดียวกับมือถือก่อน",
+  "The remote control could not start: no free port": "เปิดรีโมตไม่ได้: ไม่มีพอร์ตว่าง",
+  "The remote control for phones and Stream Deck is part of the Windows app.": "รีโมตสำหรับมือถือและ Stream Deck มีเฉพาะในแอป Windows (.exe)",
+  "Reactions": "ท่าสั้น ๆ",
+  "Virtual camera": "กล้องเสมือน",
+  "Start virtual camera": "เปิดกล้องเสมือน",
+  "Stop virtual camera": "ปิดกล้องเสมือน",
+  "Picture size": "ขนาดภาพ",
+  "Shows your avatar as a webcam in Discord, Zoom and other apps. OBS has to be installed, but not open. A transparent background becomes the background color.": "ให้ Discord, Zoom และแอปอื่นเห็นตัวละครเป็นเว็บแคม ต้องเคยลง OBS ไว้ แต่ไม่ต้องเปิด ถ้าพื้นหลังโปร่งใสจะใช้สีพื้นหลังแทน",
+  "The virtual camera is part of the Windows app.": "กล้องเสมือนมีเฉพาะในแอป Windows (.exe)",
+  "On. In Discord or Zoom choose the camera “OBS Virtual Camera”.": "เปิดอยู่ ใน Discord หรือ Zoom ให้เลือกกล้องชื่อ “OBS Virtual Camera”",
+  "OBS isn't installed on this computer. Install OBS once: its camera driver is what other apps see. It doesn't have to be open.": "เครื่องนี้ยังไม่มี OBS ให้ลง OBS ไว้ครั้งเดียว เพราะแอปอื่นมองเห็นกล้องผ่านไดรเวอร์ของ OBS ตอนใช้ไม่ต้องเปิด",
+  "OBS is using its virtual camera itself. Stop it there first (Stop Virtual Camera).": "OBS กำลังใช้กล้องเสมือนอยู่ ไปกดหยุดใน OBS ก่อน (Stop Virtual Camera)",
+  "The virtual camera could not start.": "เปิดกล้องเสมือนไม่ได้",
+  "The virtual camera stopped. Start it again.": "กล้องเสมือนหยุดทำงาน กดเปิดใหม่อีกครั้ง",
   "Camera framing": "มุมกล้อง",
   "My shot 1": "มุมของฉัน 1",
   "My shot 2": "มุมของฉัน 2",
@@ -2440,11 +2493,11 @@ function leanPose(A) {
 // Movement must look the same at every frame rate: springs run in steps of at most 1/120 s, and everything that fades does
 // so per second. The numbers give what the app looked like at 144 frames a second before there was a limit.
 const SPRING_STEP = 1 / 120, DRIFT_BACK = 2.9, MIC_FALL = 41, VIEW_GLIDE = 18.4, TAIL_KICK = .576, TAIL_DRAG = .025;
-let isAway = false, tPrev = performance.now(), uiTick = 0, fpsFrames = 0, fpsSince = performance.now();
+let remoteLooked = 0, isAway = false, tPrev = performance.now(), uiTick = 0, fpsFrames = 0, fpsSince = performance.now();
 const drawPace = makePacer();
-function frame(now) {
-  requestAnimationFrame(frame);
-  if (!drawPace(now, state.fpsCap)) return;
+function frame(now) { requestAnimationFrame(frame); lastFrameAt = performance.now(); drawFrame(now); }
+function drawFrame(now, minimised = false) {
+  if (!minimised && !drawPace(now, state.fpsCap)) return;
   const dt = Math.min(.05, (now - tPrev) / 1000); tPrev = now; const t = now / 1000;
   const steps = Math.max(1, Math.ceil(dt / SPRING_STEP - 1e-6)), h = dt / steps, hopSpeed = []; // hopSpeed: R.vy in each step
   readMic(now, dt);
@@ -2526,7 +2579,9 @@ function frame(now) {
   }
   moveView(now, dt); moveCut(camera); stepEffects(now);
   renderer.render(scene, camera);
+  stepVcam(now, minimised);
   if (++uiTick % 6 === 0) updateStatusUI();
+  if (now - remoteLooked > 250) { remoteLooked = now; pushRemote(); }
   fpsFrames++; if (now - fpsSince >= 1000) { $('#perfFps').textContent = Math.round(fpsFrames * 1000 / (now - fpsSince)) + ' fps'; fpsFrames = 0; fpsSince = now; }
 }
 
@@ -3813,6 +3868,10 @@ function globalKey(c, phase) {
 function connectDesktop() {
   if (desktopApi || !window.pywebview?.api?.set_hotkeys) return;
   desktopApi = window.pywebview.api; $('#hkGlobalBox').style.display = ''; syncGlobalHotkeys();
+  if (!desktopApi.start_remote) return;
+  for (const b of ['remote', 'vcam']) { $(`#${b}Box`).style.display = ''; $(`#${b}Note`).style.display = 'none'; }
+  desktopApi.vcam_stop(); // still on from before a reload
+  refreshRemoteUI(null); state.remote.on ? startRemote() : desktopApi.stop_remote();
 }
 addEventListener('pywebviewready', connectDesktop);
 $('#btnGamingKeys').onclick = () => {
@@ -4332,6 +4391,153 @@ $('#btnAddFx').onclick = () => $('#fxFiles').click();
 fileList('#fxFiles', async fs => { await addOwnLooks(fs, (id, name) => { state.effects = [...state.effects, { ...structuredClone(FX_MADE.hearts), id, name, key: '', expr: '' }]; selFx = id; }); save(); renderEffects(); });
 bind('fxVolume', 'fxVolume'); bind('fxMute', 'fxMute');
 
+/* ============================ REMOTE CONTROL ============================ */
+// The Windows app runs a small server (desktop/remote.py) for a phone and a Stream Deck. The page tells it which buttons there
+// are and gets the presses back; only what is in this list can be pressed.
+const SHORT_NAMES = { gWave: 'Wave', gClap: 'Clap', gPhoto: 'Photo pose', gWai: 'Wai', gCheer: 'Cheer', gDance: 'Dance', viewFace: 'Face', viewBust: 'Half body', viewFull: 'Full body', shot1: 'My shot 1', shot2: 'My shot 2', shot3: 'My shot 3' };
+function remoteGroups() { // [{ name, buttons: [{ id, name, on, hold, run(phase) }] }]
+  const act = (a, on) => ({ id: 'a:' + a, name: t(SHORT_NAMES[a] || ACTION_NAMES[a]), on: !!on, run: () => doAction(a) }), own = (id, name, on, run) => ({ id, name, on: !!on, run }), plays = id => !!playing && !playing.idle && playing.id === id;
+  const items = [...new Map(ccTopItems().map(p => [normName(p.name), p.name])).entries()];
+  return [
+    { name: t('Expressions'), buttons: [...state.expressions.map(e => ({ id: 'x:' + e.id, name: exName(e), on: activeEx.has(e.id), hold: e.mode === 'hold', run: phase => triggerExpr(e.id, phase) })), act('clearExpr')] },
+    { name: t('Reactions'), buttons: ['hop', 'bighop', 'tiltL', 'tiltR', 'nod', 'squash', 'calibrate'].map(a => act(a)) },
+    { name: t('Gestures'), buttons: [...['gWave', 'gClap', 'gPhoto', 'gWai', 'gCheer', 'gDance'].map(a => act(a, plays(a))), ...state.gestures.map(g => own('g:' + g.id, g.name, plays(g.id), () => playGesture(g.id)))] },
+    { name: t('Effects'), buttons: [...state.effects.map(e => own('f:' + e.id, fxName(e), fxRuns.some(r => r.id === e.id), () => playEffect(e.id))), act('toggleFxMute', !state.fxMute)] },
+    { name: t('Items'), buttons: [...state.items.map(i => own('i:' + i.id, itemName(i), i.on, () => toggleItem(i.id))), ...items.map(([n, label]) => own('c:' + n, label, state.ccItems?.[n], () => toggleModelItem(n)))] },
+    { name: t('Outfits'), buttons: state.outfits.map(o => own('o:' + o.id, o.name, false, () => wear(o.id))) },
+    { name: t('Camera framing'), buttons: [...['viewFace', 'viewBust', 'viewFull'].map(a => act(a, shotNow.id === a)), ...[0, 1, 2].filter(i => state.shots[i]).map(i => act('shot' + (i + 1), shotNow.id === 'shot' + (i + 1))), act('turnAround', turnSince), ...(stageSet ? [act('toggleScene', state.scene.on)] : [])] },
+  ].filter(g => g.buttons.length);
+}
+function remotePress(id, phase) { // phase: 'down', 'up' or 'tap' (Stream Deck: only one signal)
+  const b = remoteGroups().flatMap(g => g.buttons).find(x => x.id === id); if (!b || !['down', 'up', 'tap'].includes(phase)) return false;
+  noteActive();
+  if (b.hold) { b.run(phase === 'up' ? 'up' : 'down'); if (phase === 'tap') setTimeout(() => triggerExpr(id.slice(2), 'up'), 1500); }
+  else if (phase !== 'up') b.run('down');
+  return true;
+}
+let remoteLive = false, remoteSent = '', remotePort = 0, remoteTurn = 0;
+const newRemoteKey = () => [...crypto.getRandomValues(new Uint8Array(12))].map(b => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'[b & 31]).join('');
+async function startRemote() {
+  const mine = ++remoteTurn; remoteLive = false; if (!state.remote.key) state.remote.key = newRemoteKey(); save();
+  let a = null; try { a = await desktopApi.start_remote(state.remote.key, state.remote.lan); } catch (e) { console.warn('remote', e); }
+  if (mine !== remoteTurn) return;
+  if (!a?.ok) { state.remote.on = false; save(); toast(t('The remote control could not start: no free port'), 5000); refreshRemoteUI(null); return; }
+  remotePort = a.port; remoteLive = true; remoteSent = ''; refreshRemoteUI(a.urls[0]); pushRemote();
+}
+async function stopRemote() { remoteTurn++; remoteLive = false; refreshRemoteUI(null); try { await desktopApi.stop_remote(); } catch {} }
+function pushRemote() { // several times a second, but only when something changed
+  if (!remoteLive) return;
+  const data = { lang: state.lang, groups: remoteGroups().map(g => ({ name: g.name, buttons: g.buttons.map(({ id, name, on, hold }) => ({ id, name, on, hold: !!hold })) })) }, s = JSON.stringify(data);
+  if (s === remoteSent) return; remoteSent = s; desktopApi.set_remote(data)?.catch?.(() => { remoteSent = ''; });
+  const el = $('#remoteAction'), was = el.value, list = data.groups.map(g => `<optgroup label="${esc(g.name)}">${g.buttons.map(b => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('')}</optgroup>`).join('');
+  if (el._list !== list) { el._list = list; el.innerHTML = list; if (was) el.value = was; showDeckAddress(); }
+}
+function showDeckAddress() { $('#remoteDeck').value = remoteLive && $('#remoteAction').value ? `http://127.0.0.1:${remotePort}/press/${encodeURIComponent($('#remoteAction').value)}?k=${state.remote.key}` : ''; }
+function refreshRemoteUI(url) {
+  $('#remoteOn').checked = state.remote.on; $('#remoteLan').checked = state.remote.lan; $('#remoteMore').style.display = state.remote.on ? '' : 'none';
+  const full = url && url + '#' + state.remote.key, qr = full && qrMatrix(full); $('#remotePhone').style.display = state.remote.lan ? '' : 'none';
+  $('#remoteUrl').textContent = full || t('No home network found. Connect this computer to the same Wi-Fi as your phone.'); $('#remoteQr').style.display = qr ? '' : 'none'; if (qr) drawQr($('#remoteQr'), qr);
+  showDeckAddress();
+}
+$('#remoteOn').onchange = e => { state.remote.on = e.target.checked; save(); state.remote.on ? startRemote() : stopRemote(); };
+$('#remoteLan').onchange = e => { state.remote.lan = e.target.checked; save(); if (state.remote.on) startRemote(); };
+$('#btnRemoteNew').onclick = () => { state.remote.key = newRemoteKey(); save(); if (state.remote.on) startRemote(); };
+$('#remoteAction').onchange = showDeckAddress;
+$('#btnRemoteCopy').onclick = async () => { const el = $('#remoteDeck'); if (!el.value) return; try { await navigator.clipboard.writeText(el.value); } catch { el.select(); document.execCommand('copy'); } toast(t('Address copied')); };
+
+/* ---------- QR code: always version 4, error correction M (33 x 33, up to 62 bytes) ---------- */
+function qrMatrix(text) {
+  const bytes = new TextEncoder().encode(text); if (bytes.length > 62) return null;
+  const bits = []; const put = (v, n) => { for (let i = n - 1; i >= 0; i--) bits.push(v >> i & 1); };
+  put(4, 4); put(bytes.length, 8); bytes.forEach(b => put(b, 8)); put(0, Math.min(4, 512 - bits.length)); while (bits.length % 8) bits.push(0);
+  const data = []; for (let i = 0; i < bits.length; i += 8) data.push(parseInt(bits.slice(i, i + 8).join(''), 2)); for (let i = 0; data.length < 64; i++) data.push(i % 2 ? 0x11 : 0xEC);
+  const exp = [], log = []; for (let i = 0, x = 1; i < 255; i++) { exp[i] = x; log[x] = i; x <<= 1; if (x & 256) x ^= 0x11d; } const mul = (a, b) => a && b ? exp[(log[a] + log[b]) % 255] : 0;
+  let gen = [1]; for (let i = 0; i < 18; i++) { const n = [...gen, 0]; gen.forEach((g, j) => { n[j + 1] ^= mul(g, exp[i]); }); gen = n; }
+  const check = d => { const r = [...d, ...Array(18).fill(0)]; for (let i = 0; i < d.length; i++) { const k = r[i]; if (k) gen.forEach((g, j) => { r[i + j] ^= mul(g, k); }); } return r.slice(-18); };
+  const blocks = [data.slice(0, 32), data.slice(32)], checks = blocks.map(check), stream = [];
+  for (let i = 0; i < 32; i++) stream.push(blocks[0][i], blocks[1][i]); for (let i = 0; i < 18; i++) stream.push(checks[0][i], checks[1][i]);
+  const N = 33, base = Array.from({ length: N }, () => Array(N).fill(null)), set = (x, y, v) => { if (x >= 0 && y >= 0 && x < N && y < N) base[y][x] = !!v; };
+  for (const [cx, cy] of [[3, 3], [N - 4, 3], [3, N - 4]]) for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) { const d = Math.max(Math.abs(x), Math.abs(y)); set(cx + x, cy + y, d <= 1 || d === 3); }
+  for (let i = 8; i < N - 8; i++) { set(i, 6, i % 2 === 0); set(6, i, i % 2 === 0); }
+  for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) set(26 + x, 26 + y, Math.max(Math.abs(x), Math.abs(y)) !== 1);
+  const format = mask => { let v = mask << 10; const d = mask; let r = d << 10; for (let i = 4; i >= 0; i--) if (r >> (i + 10) & 1) r ^= 0x537 << i; v = (d << 10 | r) ^ 0x5412; return v; }; // M = 00
+  const putFormat = (m, mask) => { const f = format(mask), b = i => !!(f >> i & 1); for (let i = 0; i < 6; i++) { m[i][8] = b(i); m[8][5 - i] = b(9 + i); } m[7][8] = b(6); m[8][8] = b(7); m[8][7] = b(8); for (let i = 0; i < 8; i++) m[8][N - 1 - i] = b(i); for (let i = 0; i < 7; i++) m[N - 7 + i][8] = b(8 + i); m[N - 8][8] = true; };
+  putFormat(base, 0); // keeps those places free
+  const MASKS = [(x, y) => (x + y) % 2, (x, y) => y % 2, x => x % 3, (x, y) => (x + y) % 3, (x, y) => ((y >> 1) + Math.floor(x / 3)) % 2, (x, y) => x * y % 2 + x * y % 3, (x, y) => (x * y % 2 + x * y % 3) % 2, (x, y) => ((x + y) % 2 + x * y % 3) % 2];
+  let best = null;
+  MASKS.forEach((mask, n) => {
+    const m = base.map(r => [...r]); let i = 0;
+    for (let right = N - 1, up = true; right > 0; right -= 2, up = !up) { if (right === 6) right--; for (let k = 0; k < N; k++) { const y = up ? N - 1 - k : k; for (const x of [right, right - 1]) if (base[y][x] === null) { const bit = i < 800 && stream[i >> 3] >> (7 - i % 8) & 1; i++; m[y][x] = !!bit !== (mask(x, y) === 0); } } }
+    putFormat(m, n); let bad = 0, dark = 0; const line = get => { let run = 0, last = null; for (let k = 0; k < N; k++) { const v = get(k); run = v === last ? run + 1 : 1; last = v; if (run === 5) bad += 3; else if (run > 5) bad++; } };
+    for (let k = 0; k < N; k++) { line(j => m[k][j]); line(j => m[j][k]); for (let j = 0; j < N; j++) { dark += m[k][j]; if (k && j && m[k][j] === m[k - 1][j] && m[k][j] === m[k][j - 1] && m[k][j] === m[k - 1][j - 1]) bad += 3; } }
+    bad += Math.floor(Math.abs(dark / N / N - .5) * 20) * 10; if (!best || bad < best.bad) best = { bad, m };
+  });
+  return best.m;
+}
+function drawQr(canvas, m) { const s = 6, q = 4; canvas.width = canvas.height = (m.length + 2 * q) * s; const x = canvas.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, canvas.width, canvas.height); x.fillStyle = '#000'; m.forEach((r, j) => r.forEach((v, i) => v && x.fillRect((i + q) * s, (j + q) * s, s, s))); }
+
+/* ============================ VIRTUAL CAMERA ============================ */
+// The stage once more, 16:9 with a background, turned into the camera driver's format by the graphics card and handed to the
+// Windows app (desktop/virtualcam.py).
+const VCAM_FPS = 30; let vcam = null; // { line, w, h, picture, pace, slots: [{ packed, bytes, busy }] }; two slots, so one slow read doesn't cost a picture
+let lastFrameAt = 0; // a minimised window gets no frames any more; while the camera is on, a worker's clock (page clocks sleep too) keeps the picture moving
+const vcamClock = new Worker(URL.createObjectURL(new Blob(['let t = 0; onmessage = e => { clearInterval(t); if (e.data) t = setInterval(() => postMessage(0), e.data); }'], { type: 'text/javascript' })));
+vcamClock.onmessage = () => { const now = performance.now(); if (vcam && now - lastFrameAt > 100) drawFrame(now, true); };
+const nv12Mat = new THREE.ShaderMaterial({
+  uniforms: { pic: { value: null }, bg: { value: null }, size: { value: new THREE.Vector2() }, color: { value: new THREE.Vector3() }, useBg: { value: 0 }, bgScale: { value: new THREE.Vector2(1, 1) } }, depthTest: false, depthWrite: false, blending: THREE.NoBlending, toneMapped: false,
+  vertexShader: 'void main() { gl_Position = vec4(position.xy, 0., 1.); }',
+  fragmentShader: `uniform sampler2D pic, bg; uniform vec2 size, bgScale; uniform vec3 color; uniform float useBg;
+    vec3 toLinear(vec3 c) { return mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c)); }
+    vec3 toScreen(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - .055, step(.0031308, c)); }
+    vec3 at(vec2 p) { // p counts pixels from the upper left
+      vec2 uv = vec2(p.x / size.x, 1. - p.y / size.y); vec4 c = texture2D(pic, uv); vec3 back = useBg > .5 ? texture2D(bg, (uv - .5) * bgScale + .5).rgb : color;
+      return toScreen(clamp(c.rgb + toLinear(back) * (1. - c.a), 0., 1.)); }
+    float luma(vec3 c) { return dot(c, vec3(.2126, .7152, .0722)); } // BT.709, limited range
+    float Y(vec3 c) { return (16. + 219. * luma(c)) / 255.; }
+    vec2 UV(vec3 c) { return (128. + 224. * vec2((c.b - luma(c)) / 1.8556, (c.r - luma(c)) / 1.5748)) / 255.; }
+    void main() { // four bytes in each pixel: first the brightness of every pixel, then colour for every 2 x 2
+      vec2 f = floor(gl_FragCoord.xy); float x = f.x * 4.;
+      if (f.y < size.y) gl_FragColor = vec4(Y(at(vec2(x + .5, f.y + .5))), Y(at(vec2(x + 1.5, f.y + .5))), Y(at(vec2(x + 2.5, f.y + .5))), Y(at(vec2(x + 3.5, f.y + .5))));
+      else { float y = (f.y - size.y) * 2. + 1.; gl_FragColor = vec4(UV(at(vec2(x + 1., y))), UV(at(vec2(x + 3., y)))); } }`,
+});
+const nv12Scene = new THREE.Scene(), nv12Quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), nv12Mat), vcamView = new THREE.PerspectiveCamera(), flatView = new THREE.Camera(); nv12Quad.frustumCulled = false; nv12Scene.add(nv12Quad);
+let vcamBg = { src: null, map: null, ratio: 1 };
+function vcamBackground(w, h) {
+  const u = nv12Mat.uniforms, c = new THREE.Color().set(state.bgColor).convertLinearToSRGB(); u.color.value.set(c.r, c.g, c.b);
+  const src = state.bgMode === 'image' ? state.bgImage : null;
+  if (src !== vcamBg.src) { vcamBg.map?.dispose(); const mine = vcamBg = { src, map: null, ratio: 1 }; if (src) loadImage(src).then(img => { if (vcamBg !== mine) return; mine.map = new THREE.Texture(img); mine.map.colorSpace = THREE.NoColorSpace; mine.map.generateMipmaps = false; mine.map.minFilter = THREE.LinearFilter; mine.map.needsUpdate = true; mine.ratio = img.width / img.height; }).catch(() => {}); }
+  u.useBg.value = vcamBg.map ? 1 : 0; u.bg.value = vcamBg.map; const k = vcamBg.ratio / (w / h); u.bgScale.value.set(k > 1 ? 1 / k : 1, k > 1 ? 1 : k); // fills the picture, like on the stage
+}
+function stepVcam(now, minimised) {
+  const v = vcam, slot = v?.slots.find(x => !x.busy); if (!slot || v.line.readyState !== 1 || v.line.bufferedAmount || !v.pace(now, VCAM_FPS)) return;
+  vcamView.copy(camera, false); vcamView.aspect = v.w / v.h; vcamView.updateProjectionMatrix(); vcamBackground(v.w, v.h);
+  const shadows = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; // the stage has just drawn them
+  try {
+    renderer.setRenderTarget(v.picture); renderer.clear(); renderer.render(scene, vcamView);
+    nv12Mat.uniforms.pic.value = v.picture.texture; nv12Mat.uniforms.size.value.set(v.w, v.h); renderer.setRenderTarget(slot.packed); renderer.render(nv12Scene, flatView);
+  } finally { renderer.setRenderTarget(null); renderer.shadowMap.autoUpdate = shadows; }
+  if (minimised) { renderer.readRenderTargetPixels(slot.packed, 0, 0, v.w / 4, v.h * 1.5, slot.bytes); v.line.send(slot.bytes); return; } // the other way waits with a page clock, and that one ticks once a second now
+  slot.busy = true;
+  renderer.readRenderTargetPixelsAsync(slot.packed, 0, 0, v.w / 4, v.h * 1.5, slot.bytes).then(() => { if (vcam === v && v.line.readyState === 1) v.line.send(slot.bytes); })
+    .catch(e => console.warn('virtual camera', e)).finally(() => { slot.busy = false; });
+}
+const vcamSay = (msg, cls = '') => { const el = $('#vcamStatus'); el.textContent = msg ? t(msg) : ''; el.style.color = cls === 'bad' ? 'var(--bad)' : cls === 'ok' ? 'var(--ok)' : ''; };
+async function startVcam() {
+  const b = $('#btnVcam'), [w, h] = state.vcamSize.split('x').map(Number); b.disabled = true; let a = null;
+  try { a = await desktopApi.vcam_start(w, h, VCAM_FPS); } catch (e) { console.warn('virtual camera', e); } b.disabled = false;
+  if (!a?.ok) { vcamSay({ missing: 'OBS isn\'t installed on this computer. Install OBS once: its camera driver is what other apps see. It doesn\'t have to be open.', busy: 'OBS is using its virtual camera itself. Stop it there first (Stop Virtual Camera).' }[a?.why] || 'The virtual camera could not start.', 'bad'); return; }
+  const line = new WebSocket(a.url); line.onclose = () => { if (vcam?.line !== line) return; stopVcam(); vcamSay('The virtual camera stopped. Start it again.', 'bad'); };
+  vcam = { line, w, h, pace: makePacer(), picture: new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 }),
+    slots: [0, 1].map(() => ({ busy: false, bytes: new Uint8Array(w * h * 1.5), packed: new THREE.WebGLRenderTarget(w / 4, h * 1.5, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false }) })) };
+  vcamClock.postMessage(1000 / VCAM_FPS); b.textContent = t('Stop virtual camera'); b.classList.remove('primary'); vcamSay('On. In Discord or Zoom choose the camera “OBS Virtual Camera”.', 'ok');
+}
+function stopVcam() {
+  const v = vcam; vcam = null; vcamClock.postMessage(0); v?.line.close(); $('#btnVcam').textContent = t('Start virtual camera'); $('#btnVcam').classList.add('primary'); vcamSay('');
+  if (v) { setTimeout(() => { v.picture.dispose(); v.slots.forEach(x => x.packed.dispose()); }, 1000); } desktopApi?.vcam_stop?.()?.catch?.(() => {});
+}
+$('#btnVcam').onclick = () => vcam ? stopVcam() : startVcam();
+$('#vcamSize').value = state.vcamSize; $('#vcamSize').onchange = async e => { state.vcamSize = e.target.value; save(); if (vcam) { stopVcam(); await startVcam(); } };
+
 /* ============================ BOOT ============================ */
 // skins and background live in IndexedDB; settings saved before that still carry them in localStorage
 try { const b = await idb.get('blobs'); if (b) { for (const k of BLOB_KEYS) state[k] = b[k] ?? null; savedBlobs = b; } }
@@ -4350,7 +4556,7 @@ try { const ff = await idb.get('figura'); if (ff?.length) await setFigura(ff, fa
 if (params.has('stage')) { setStageMode(true); if (state.trackMode === 'camera') startCamera(); }
 requestAnimationFrame(frame);
 connectDesktop();
-window.__cubecast = { state, doAction, playGesture, setBend, triggerExpr, composeFace, applyCubeCastFace, appEffects, globalKey, syncGlobalHotkeys, get avatar() { return avatar; }, get figura() { return figura; }, _dbg: { get vowel() { return vowelMem.vowel; }, collisionBoxes, boxDepth, THREE, DEFAULTS, TH, readAvatarData, readSettings, makePacer, renderer, camera, controls, readEmote, emoteAt, avatarData, idleGap, pickIdle, playEffect, stopEffects, fxRuns: () => fxRuns, fxPlace: (run, i, age) => { fxPlace(run, i, age, 99); return _fp.clone(); }, SOUNDS, synth, soundLog, snapshot, stageSet: () => stageSet, storedScene: () => idb.get('scene'), itemNode, toggleItem, placeItems, setSkin, wear, saveNow, storedAsset: id => idb.get('asset:' + id), gesture: () => playing, storedGestures: () => idb.get('gestures'),
+window.__cubecast = { state, doAction, remotePress, playGesture, setBend, triggerExpr, composeFace, applyCubeCastFace, appEffects, globalKey, syncGlobalHotkeys, get avatar() { return avatar; }, get figura() { return figura; }, _dbg: { get vowel() { return vowelMem.vowel; }, collisionBoxes, boxDepth, THREE, DEFAULTS, TH, readAvatarData, readSettings, makePacer, renderer, camera, controls, readEmote, emoteAt, avatarData, qrMatrix, idleGap, pickIdle, playEffect, stopEffects, fxRuns: () => fxRuns, fxPlace: (run, i, age) => { fxPlace(run, i, age, 99); return _fp.clone(); }, SOUNDS, synth, soundLog, snapshot, stageSet: () => stageSet, storedScene: () => idb.get('scene'), itemNode, toggleItem, placeItems, setSkin, wear, saveNow, storedAsset: id => idb.get('asset:' + id), gesture: () => playing, storedGestures: () => idb.get('gestures'),
   tryEmote(data) { gestures.try = readEmote(data); playGesture('try'); return 'try'; },
   // checks only: stand-ins for the tracker and the camera, so made-up results run through the real code; null = camera off again
   useTracker(fake) {

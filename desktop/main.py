@@ -13,6 +13,8 @@ from ctypes import wintypes
 import webview
 
 from hotkeys import HotkeyManager
+from remote import RemoteServer
+from virtualcam import VirtualCamera
 
 APP_NAME = 'CubeCast Studio'
 # A fixed address: the browser keeps saved data per address, so it must not change between launches.
@@ -67,10 +69,10 @@ def already_running():
 
 
 class Api:
-    """What the page can call as window.pywebview.api.*: claim the hotkeys that work while gaming."""
+    """What the page can call as window.pywebview.api.*: hotkeys that work while gaming, the remote control, the virtual camera."""
 
-    def __init__(self, hotkeys):
-        self._hotkeys = hotkeys
+    def __init__(self, hotkeys, remote, camera):
+        self._hotkeys, self._remote, self._camera = hotkeys, remote, camera
 
     def set_hotkeys(self, combos):
         return self._hotkeys.set_hotkeys(combos)
@@ -80,6 +82,21 @@ class Api:
 
     def resume_hotkeys(self):
         return self._hotkeys.resume()
+
+    def start_remote(self, key, lan):
+        return self._remote.start(key, bool(lan))
+
+    def stop_remote(self):
+        self._remote.stop()
+
+    def set_remote(self, state):
+        self._remote.set_state(state)
+
+    def vcam_start(self, width, height, fps):
+        return self._camera.start(width, height, fps)
+
+    def vcam_stop(self):
+        self._camera.stop()
 
 
 def main():
@@ -97,12 +114,15 @@ def main():
         return lambda combo: window.evaluate_js(f'window.__cubecast?.globalKey({json.dumps(combo)}, {json.dumps(phase)})')
     hotkeys = HotkeyManager(tell_page('down'), tell_page('up'))
     hotkeys.start()
+    remote = RemoteServer(lambda button, phase: window.evaluate_js(f'window.__cubecast?.remotePress({json.dumps(button)}, {json.dumps(phase)})'), resource('app', 'remote.html'))
+    camera = VirtualCamera()
     window = webview.create_window(
-        APP_NAME, resource('app', 'index.html'), js_api=Api(hotkeys),
+        APP_NAME, resource('app', 'index.html'), js_api=Api(hotkeys, remote, camera),
         width=1360, height=860, min_size=(900, 600), background_color='#0e1015', text_select=True,
     )
     window.events.loaded += lambda: allow_camera_and_mic(window)
     window.events.closing += hotkeys.stop
+    window.events.closed += lambda: (remote.stop(), camera.stop())
     webview.start(
         gui='edgechromium', http_server=True, http_port=PORT,
         private_mode=False, storage_path=data_dir, debug='--debug' in sys.argv,
