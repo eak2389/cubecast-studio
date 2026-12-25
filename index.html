@@ -348,30 +348,6 @@ body.stage-mode main{cursor:none}
   <section class="tab" id="tab-expr">
     <p class="hint">Click a name to edit it, click the right button to trigger it. <b>Toggle</b> stays on, <b>Hold</b> works while pressed, <b>Once</b> lasts 1.5 seconds.</p>
     <div class="exlist" id="exList"></div>
-    <div class="card" id="gestureBox">
-      <h3 style="margin-top:0">Gestures</h3>
-      <div class="grid3"><button data-gesture="gWave">Wave</button><button data-gesture="gClap">Clap</button><button data-gesture="gPhoto">Photo pose</button><button data-gesture="gWai">Wai</button><button data-gesture="gCheer">Cheer</button><button data-gesture="gDance">Dance</button></div>
-      <p class="hint">Works without a camera. Dance goes on until you press it again. Keys are in the Hotkeys tab.</p>
-      <h3>My gestures</h3>
-      <div class="exlist" id="gestureList"></div>
-      <div class="row"><button id="btnAddGesture" style="flex:1">+ Add Emotecraft files (.json)…</button></div>
-      <input type="file" id="gestureFiles" accept=".json,application/json" multiple hidden>
-      <p class="hint">They stay on this computer and are not saved in the avatar file.</p>
-    </div>
-    <div class="card" id="idleBox">
-      <h3 style="margin-top:0">Idle moves</h3>
-      <div class="row"><label><input type="checkbox" id="idleOn"> Moves on its own while you are still</label></div>
-      <div class="row"><label>After (seconds)</label><input type="range" id="idleAfter" min="5" max="120" step="5"><output></output></div>
-      <div class="grid2">
-        <label><input type="checkbox" data-idle="iStretch"> Stretch</label>
-        <label><input type="checkbox" data-idle="iLook"> Look around</label>
-        <label><input type="checkbox" data-idle="iWeight"> Rest a leg</label>
-        <label><input type="checkbox" data-idle="iNeck"> Loosen the neck</label>
-        <label><input type="checkbox" data-idle="iTap"> Arms folded</label>
-      </div>
-      <p class="hint">Stops as soon as you move, talk or press a key. Tick 💤 beside one of my gestures to add it.</p>
-      <div class="row"><button id="btnTryIdle" style="flex:1">See one now</button></div>
-    </div>
     <div class="grid2"><button id="btnAddExpr">+ New expression</button><button id="btnClearExpr">Clear active ones</button></div>
     <div class="card" id="autoFaceBox">
       <h3 style="margin-top:0">Automatic, from the camera</h3>
@@ -402,6 +378,30 @@ body.stage-mode main{cursor:none}
       <div class="row"><label>Behavior</label><select id="exMode"><option value="toggle">Toggle</option><option value="hold">Hold</option><option value="once">Once</option></select></div>
       <div class="row"><label>Hotkey</label><button id="exKey" style="min-width:110px">—</button></div>
       <div class="row"><button id="btnDelExpr" class="danger" style="flex:1">Delete this expression</button></div>
+    </div>
+    <div class="card" id="gestureBox">
+      <h3 style="margin-top:0">Gestures</h3>
+      <div class="grid3"><button data-gesture="gWave">Wave</button><button data-gesture="gClap">Clap</button><button data-gesture="gPhoto">Photo pose</button><button data-gesture="gWai">Wai</button><button data-gesture="gCheer">Cheer</button><button data-gesture="gDance">Dance</button></div>
+      <p class="hint">Works without a camera. Dance goes on until you press it again. Keys are in the Hotkeys tab.</p>
+      <h3>My gestures</h3>
+      <div class="exlist" id="gestureList"></div>
+      <div class="row"><button id="btnAddGesture" style="flex:1">+ Add Emotecraft files (.json)…</button></div>
+      <input type="file" id="gestureFiles" accept=".json,application/json" multiple hidden>
+      <p class="hint">They stay on this computer and are not saved in the avatar file.</p>
+    </div>
+    <div class="card" id="idleBox">
+      <h3 style="margin-top:0">Idle moves</h3>
+      <div class="row"><label><input type="checkbox" id="idleOn"> Moves on its own while you are still</label></div>
+      <div class="row"><label>After (seconds)</label><input type="range" id="idleAfter" min="5" max="120" step="5"><output></output></div>
+      <div class="grid2">
+        <label><input type="checkbox" data-idle="iStretch"> Stretch</label>
+        <label><input type="checkbox" data-idle="iLook"> Look around</label>
+        <label><input type="checkbox" data-idle="iWeight"> Rest a leg</label>
+        <label><input type="checkbox" data-idle="iNeck"> Loosen the neck</label>
+        <label><input type="checkbox" data-idle="iTap"> Arms folded</label>
+      </div>
+      <p class="hint">Stops as soon as you move, talk or press a key. Tick 💤 beside one of my gestures to add it.</p>
+      <div class="row"><button id="btnTryIdle" style="flex:1">See one now</button></div>
     </div>
   </section>
 
