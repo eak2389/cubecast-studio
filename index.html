@@ -298,6 +298,10 @@ body.stage-mode main{cursor:none}
     <div class="row"><label><input type="checkbox" id="invertPitch"> Flip looking up/down</label></div>
     <div class="row"><label>Turn sensitivity</label><input type="range" id="sensitivity" min="0.3" max="2" step="0.05"><output></output></div>
     <div class="row"><label>Smoothing</label><input type="range" id="smoothing" min="0" max="0.95" step="0.05"><output></output></div>
+    <h3>Body lean</h3>
+    <p class="hint" style="margin-top:0">Move closer and the avatar comes closer; move sideways and it leans along. “Recenter” also sets where you normally sit.</p>
+    <div class="row"><label><input type="checkbox" id="leanOn"> Body leans with you</label></div>
+    <div class="row"><label>Lean strength</label><input type="range" id="leanAmount" min="0.2" max="2" step="0.1"><output></output></div>
     <h3>Eyes and brows</h3>
     <p class="hint" style="margin-top:0">Needs the camera and a CubeCast .bbmodel (3D model tab).</p>
     <div class="row"><label><input type="checkbox" id="gazeOn"> Pupils follow your eyes</label></div>
@@ -514,7 +518,7 @@ const DEFAULTS = {
   figuraPhys: {}, figuraOffsets: {}, ccItems: {}, figPhysOn: true, figPhysCollide: true, figPhysSoft: true, figPhysTip: .4, figPhysIdle: .7, figPhysStiff: 1, figPhysInertia: 1, figPhysGravity: .8, figPhysEngine: 'script',
   trackMode: 'demo', camId: '', mirror: true, invertYaw: false, invertPitch: false, sensitivity: 1, smoothing: 0.55, autoBlink: true,
   gazeOn: true, gazeAmount: 1, browsOn: true, autoSmile: true, autoSurprised: true, autoAngry: false, autoSad: false, autoSens: .5, vowelsOn: true, vowelSens: .5,
-  armsOn: false, ...PERF.balanced, swingOn: true, trackOn: 'gpu',
+  armsOn: false, leanOn: true, leanAmount: 1, ...PERF.balanced, swingOn: true, trackOn: 'gpu',
   micMouth: true, micThreshold: 0.03, voiceHop: false, awayEnabled: true, awaySeconds: 8,
   ears: 'none', tail: 'none', accMatchHair: false, accColor: '#e0823d', accInner: '#f7d4c2', accTip: '#ffffff',
   earSize: 1, earSpread: 1, tailLen: 1, physics: 1,
@@ -527,6 +531,7 @@ function loadState() {
 function readSettings(s) {
   const st = { ...structuredClone(DEFAULTS), ...s };
   if (s.fpsCap === undefined) Object.assign(st, PERF.balanced); // saved before performance mode: its arm rate alone would look like the user's own mix
+  if (s.leanOn === undefined) st.invertYaw = false; // saved while the head still turned the wrong way in mirror mode: the tick was there to repair that
   st.hotkeys = { ...DEFAULT_HOTKEYS, ...(s.hotkeys || {}) };
   st.expressions = (s.expressions || DEFAULT_EXPRS()).map(withFace);
   if (s.figuraMode === undefined && s.useFigura !== undefined) st.figuraMode = s.useFigura ? 'replace' : 'off';
@@ -759,6 +764,10 @@ const TH = {
   "Mic": "ไมค์",
   "Microphone": "ไมโครโฟน",
   "Mirror left/right while painting": "วาดสะท้อนซ้าย-ขวา",
+  "Body lean": "การเอนตัว",
+  "Move closer and the avatar comes closer; move sideways and it leans along. “Recenter” also sets where you normally sit.": "ขยับเข้าใกล้ ตัวละครก็เข้ามาใกล้ ขยับไปข้าง ๆ ตัวก็เอนตาม ปุ่ม “ปรับศูนย์” จำตำแหน่งที่คุณนั่งปกติด้วย",
+  "Body leans with you": "ตัวเอนตามคุณ",
+  "Lean strength": "เอนแรงแค่ไหน",
   "Mirror mode (like a mirror)": "โหมดกระจก (เหมือนส่องกระจก)",
   "Model and skin": "โมเดลกับสกิน",
   "Model faces backwards → flip front/back": "โมเดลหันผิดด้าน → กลับหน้า-หลัง",
@@ -1227,7 +1236,7 @@ function buildAvatar() {
   const stickers = buildStickers(); head.add(stickers.group);
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(22, 22), new THREE.MeshBasicMaterial({ map: getShadowTex(), transparent: true, depthWrite: false }));
   shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.05; root.add(shadow);
-  avatar = { root, hop, torso, body, head, rArm, lArm, rLeg, lLeg, earsGroup, tailPivot, stickers, shadow, ears: [], tailSegs: [], aw };
+  avatar = { root, hop, torso, body, head, rArm, lArm, rLeg, lLeg, earsGroup, tailPivot, stickers, shadow, ears: [], tailSegs: [], aw, turn: { yaw: 0, pitch: 0 } };
   scene.add(root);
   buildEars(); buildTail(); shadow.visible = state.shadow;
   earsGroup.visible = !accHidden.ears; tailPivot.visible = !accHidden.tail;
@@ -1421,8 +1430,8 @@ $('#btnTestBlink').onclick = () => testBlinkUntil = performance.now() + 900;
 $('#btnTestTalk').onclick = () => testTalkUntil = performance.now() + 2200;
 
 /* ============================ TRACKING ============================ */
-const T = { yaw: 0, pitch: 0, roll: 0, eyeA: 1, eyeB: 1, mouth: 0, gazeX: 0, gazeY: 0, browA: 0, browB: 0 };     // targets from source
-const S = { yaw: 0, pitch: 0, roll: 0, eyeA: 1, eyeB: 1, mouth: 0, exPitch: 0, exRoll: 0, gazeX: 0, gazeY: 0, browA: 0, browB: 0 }; // gaze: -1..1, + = screen right / up; brows: -1..1, A = screen left
+const T = { near: 0, side: 0, yaw: 0, pitch: 0, roll: 0, eyeA: 1, eyeB: 1, mouth: 0, gazeX: 0, gazeY: 0, browA: 0, browB: 0 };     // targets from source
+const S = { near: 0, side: 0, yaw: 0, pitch: 0, roll: 0, eyeA: 1, eyeB: 1, mouth: 0, exPitch: 0, exRoll: 0, gazeX: 0, gazeY: 0, browA: 0, browB: 0 }; // gaze: -1..1, + = screen right / up; brows: -1..1, A = screen left near: + = closer; side: + = screen right
 let faceLandmarker = null, video = null, camStream = null, camRunning = false, lastVideoTime = -1, lastResultAt = -Infinity;
 let faceVisible = false, lastFaceSeen = performance.now(), calib = { yaw: 0, pitch: 0, roll: 0 }, rawHead = { yaw: 0, pitch: 0, roll: 0 };
 const MP_VER = '0.10.14';
@@ -1470,7 +1479,7 @@ async function startCameraOnce() {
       if (camStream !== opened) return;
       stopCamera(); const m = t('The camera was disconnected. Plug it in and press “Start camera”.'); setCamStatus(m, 'bad'); toast(m, 6000);
     });
-    camRunning = true; lastFaceSeen = performance.now(); btn.textContent = t('Stop camera'); btn.classList.remove('primary');
+    camRunning = true; restPos = neckAt = null; lastFaceSeen = performance.now(); btn.textContent = t('Stop camera'); btn.classList.remove('primary');
     setCamStatus(t('Camera on. Look straight ahead and press “Recenter”.'), 'ok');
     listCameras();
     if (state.trackMode !== 'camera') stopCamera(); // switched to Demo or Still while it was starting
@@ -1493,6 +1502,23 @@ async function listCameras() {
 }
 const facePace = makePacer();
 const _m4 = new THREE.Matrix4(), _eu = new THREE.Euler(0, 0, 0, 'YXZ');
+/* ---- where the user sits (cm), for the lean ---- */
+// Taken at the neck, not where the tracker puts the face: turning or tilting only the head then leaves it in place.
+const NECK = new THREE.Vector3(0, -9, -5), REST_LEARN = 1000; // ms of face that make the first resting place
+const LEAN_SIDE = 15, LEAN_NEAR = .22, LEAN_DEAD = .07, LEAN_LIMIT = 1.7; // a full lean = 1: this many cm sideways, this part of the distance closer
+let neckAt = null, restPos = null;
+const _neck = new THREE.Vector3();
+function readLean(now, left) { // left: +1 when the user's own left is screen right
+  _neck.copy(NECK).applyMatrix4(_m4); if (!(_neck.z < -1)) return; // not in front of the camera
+  neckAt = { x: _neck.x, dist: -_neck.z };
+  const r = restPos ||= { ...neckAt, n: 0, until: now + REST_LEARN };
+  if (now < r.until) { r.n++; r.x += (neckAt.x - r.x) / r.n; r.dist += (neckAt.dist - r.dist) / r.n; T.near = T.side = 0; return; }
+  T.near = leanFrom((r.dist - neckAt.dist) / r.dist / LEAN_NEAR); T.side = leanFrom((neckAt.x - r.x) / LEAN_SIDE) * left;
+}
+function leanFrom(v) { // nothing for tiny moves, and easing into a limit for big ones
+  const u = Math.sign(v) * Math.max(0, Math.abs(v) - LEAN_DEAD) * state.leanAmount;
+  return LEAN_LIMIT * Math.tanh(u / LEAN_LIMIT);
+}
 // returns true when it ran the face tracker in this frame
 function readCamera(now) {
   if (!camRunning || !faceLandmarker) return false;
@@ -1509,10 +1535,12 @@ function readCamera(now) {
     // MediaPipe: nose up = negative x turn; our head: positive x turn = looking down — same sign, no flip
     rawHead = { yaw: _eu.y, pitch: _eu.x, roll: _eu.z };
   }
-  const k = state.sensitivity, mir = state.mirror ? 1 : -1, inv = state.invertYaw ? -1 : 1;
-  T.yaw = (rawHead.yaw - calib.yaw) * k * mir * inv;
+  // the tracker's positive turn is toward the user's own left; on our head it is toward screen right
+  const k = state.sensitivity, left = state.mirror === state.invertYaw ? 1 : -1;
+  if (res.facialTransformationMatrixes?.length) readLean(now, left);
+  T.yaw = (rawHead.yaw - calib.yaw) * k * left;
   T.pitch = (rawHead.pitch - calib.pitch) * k * (state.invertPitch ? -1 : 1);
-  T.roll = (rawHead.roll - calib.roll) * k * mir;
+  T.roll = (rawHead.roll - calib.roll) * k * left;
   const open = v => clamp(1 - (v - .25) / .35);
   const userL = open(bs.eyeBlinkLeft || 0), userR = open(bs.eyeBlinkRight || 0);
   // mirror: user's right eye drives the screen-right eye
@@ -1596,6 +1624,7 @@ function stepAutoFace(scores, now) { // scores: null when no face is in view
 let calibrated = false;
 function calibrate() {
   if (!camRunning || !faceVisible) { toast(t(camRunning ? 'No face seen' : 'Camera: not started')); return; } // nothing to recenter on: keep the old centre
+  if (neckAt) restPos = { ...neckAt, until: 0 };
   calib = { ...rawHead }; restFace = { ...rawFace }; calibrated = true; toast(t('Recentered: this pose is now straight ahead'));
 }
 
@@ -1817,10 +1846,27 @@ function composeFace(now) {
   return { eyeA, eyeB, mouth, mouthForced, pitch, roll, face, auto, fx };
 }
 
+/* ---- the body leans with the user ---- */
+// Closer: a step toward the camera with a small bend. Sideways: the hips shift and the body leans, the feet stay.
+// The head keeps the direction it had. Goes on top of the rest pose and before the arms that follow the hands.
+const LEAN = { step: 5, bend: .1, hips: 2, tilt: .13, fullFrom: 45 }, HEAD_REST = new THREE.Vector3(0, 28, 0); // units / radians at a full lean
+const _lq = new THREE.Quaternion();
+function leanPose(A) {
+  const k = Math.min(1, camera.position.distanceTo(HEAD_REST) / LEAN.fullFrom), n = S.near * k, s = S.side * k; // a close view needs less
+  const x = LEAN.hips * s, y = Math.sqrt(144 - x * x), tilt = LEAN.tilt * s, bend = LEAN.bend * n; // y: how high 12 long legs reach when they stand at an angle
+  A.root.position.z = LEAN.step * n;
+  _lq.multiplyQuaternions(A.torso.quaternion, A.head.quaternion);
+  A.torso.position.set(x, y, 0); A.torso.rotation.x += bend; A.torso.rotation.z -= tilt;
+  A.head.quaternion.copy(A.torso.quaternion).invert().multiply(_lq);
+  for (const [leg, side] of [[A.rLeg, -2], [A.lLeg, 2]]) { leg.position.set(side + x, y, 0); leg.rotation.z = -Math.asin(x / 12); }
+  A.rArm.rotation.x -= bend * .8; A.lArm.rotation.x -= bend * .8; // resting arms hang down, but never into the body
+  A.rArm.rotation.z += Math.min(0, tilt * .8); A.lArm.rotation.z += Math.max(0, tilt * .8);
+}
+
 /* ============================ MAIN LOOP ============================ */
 // Movement must look the same at every frame rate: springs run in steps of at most 1/120 s, and everything that fades does
 // so per second. The numbers give what the app looked like at 144 frames a second before there was a limit.
-const SPRING_STEP = 1 / 120, DRIFT_BACK = 2.9, MIC_FALL = 41, VIEW_GLIDE = 18.4, TAIL_KICK = .576;
+const SPRING_STEP = 1 / 120, DRIFT_BACK = 2.9, MIC_FALL = 41, VIEW_GLIDE = 18.4, TAIL_KICK = .576, TAIL_DRAG = .025;
 let isAway = false, tPrev = performance.now(), uiTick = 0, fpsFrames = 0, fpsSince = performance.now();
 const drawPace = makePacer();
 function frame(now) {
@@ -1834,10 +1880,10 @@ function frame(now) {
   if (state.trackMode === 'camera' && camRunning) {
     readPose(now, readCamera(now));
     if (faceVisible) { blinkA = T.eyeA; blinkB = T.eyeB; srcMouth = T.mouth; }
-    else { lookStraight(); for (const k of ['yaw', 'pitch', 'roll']) T[k] = damp(T[k], 0, DRIFT_BACK, dt); blinkA = blinkB = auto; }
+    else { lookStraight(); for (const k of ['yaw', 'pitch', 'roll', 'near', 'side']) T[k] = damp(T[k], 0, DRIFT_BACK, dt); blinkA = blinkB = auto; }
     isAway = state.awayEnabled && now - lastFaceSeen > state.awaySeconds * 1000;
   } else {
-    isAway = false;
+    isAway = false; T.near = T.side = 0;
     if (state.trackMode === 'demo') { readDemo(t); srcMouth = micAnalyser ? 0 : T.demoMouth; }
     else { T.yaw = T.pitch = T.roll = 0; lookStraight(); }
     blinkA = blinkB = auto;
@@ -1846,6 +1892,8 @@ function frame(now) {
   // smoothing
   const lam = lerp(30, 3, state.smoothing);
   S.yaw = damp(S.yaw, T.yaw, lam, dt); S.pitch = damp(S.pitch, T.pitch, lam, dt); S.roll = damp(S.roll, T.roll, lam, dt);
+  const hipsWere = avatar?.torso.position.x || 0;
+  for (const k of ['near', 'side']) S[k] = damp(S[k], state.leanOn ? T[k] : 0, lerp(14, 3, state.smoothing), dt); // a body is slower than a head
   S.eyeA = blinkA; S.eyeB = blinkB; S.mouth = damp(S.mouth, srcMouth, 28, dt);
   for (const k of ['gazeX', 'gazeY']) S[k] = damp(S[k], T[k], 18, dt);
   for (const k of ['browA', 'browB']) S[k] = damp(S[k], T[k], 14, dt);
@@ -1857,8 +1905,8 @@ function frame(now) {
   if (avatar) {
     const A = avatar;
     const yaw = clamp(S.yaw, -1.1, 1.1), pitch = clamp(S.pitch + S.exPitch, -.7, .8), roll = clamp(S.roll + S.exRoll, -.6, .6);
-    const prevYaw = A.head.rotation.y, prevPitch = A.head.rotation.x;
-    A.head.rotation.set(pitch + R.nod * .5, yaw * .8, roll);
+    const was = A.turn;
+    A.head.rotation.set(pitch + R.nod * .5, yaw * .8, roll); A.turn = { yaw: yaw * .8, pitch: pitch + R.nod * .5 };
     A.torso.rotation.set(pitch * .08, yaw * .22, roll * .18);
     const breath = Math.sin(t * 2.1) * .012;
     A.torso.scale.set(1, 1 + breath, 1);
@@ -1866,6 +1914,7 @@ function frame(now) {
     const air = clamp(R.y / 8);
     A.rArm.rotation.set(sway - air * .25, 0, -.07 - air * .5 - yaw * .05);
     A.lArm.rotation.set(-sway - air * .25, 0, .07 + air * .5 - yaw * .05);
+    leanPose(A);
     stepArms(now, dt); poseArms(A);
     A.rLeg.rotation.x = air * .25; A.lLeg.rotation.x = -air * .15;
     A.hop.position.y = R.y; A.hop.rotation.z = R.tilt;
@@ -1873,7 +1922,7 @@ function frame(now) {
     A.shadow.scale.setScalar(1 / (1 + R.y * .05)); A.shadow.material.opacity = 1 / (1 + R.y * .06);
     // ears spring
     const phys = state.swingOn ? state.physics : 0;
-    const dYaw = (A.head.rotation.y - prevYaw) / Math.max(dt, 1e-3), dPitch = (A.head.rotation.x - prevPitch) / Math.max(dt, 1e-3);
+    const dYaw = (A.turn.yaw - was.yaw) / Math.max(dt, 1e-3), dPitch = (A.turn.pitch - was.pitch) / Math.max(dt, 1e-3);
     for (const e of A.ears) {
       const u = e.userData;
       const target = F.fx.earsDown ? -.55 : 0;
@@ -1882,9 +1931,10 @@ function frame(now) {
       e.rotation.z = u.side * (F.fx.earsDown ? -.35 : 0) * .6 - dYaw * .02 * phys * u.side;
     }
     // tail
+    const drag = clamp((A.torso.position.x - hipsWere) / Math.max(dt, 1e-3) * TAIL_DRAG, -.6, .6) * phys; // the tail stays behind when the hips go sideways
     A.tailSegs.forEach((p, i) => {
       const u = p.userData;
-      const swayT = Math.sin(t * 2.2 - i * .55) * .16 * phys - S.yaw * .3 * phys;
+      const swayT = Math.sin(t * 2.2 - i * .55) * .16 * phys - S.yaw * .3 * phys + drag;
       for (const vy of hopSpeed) { u.v += ((swayT - u.a) * 70 - u.v * 8 - vy * TAIL_KICK * phys) * h; u.a += u.v * h; }
       p.rotation.y = u.a; p.rotation.x = u.rest + (i === 0 ? clamp(R.vy * .006 * phys, -.3, .3) : 0);
     });
@@ -2891,7 +2941,7 @@ $('#talkFile').onchange = async e => {
   toast(t(talkTarget === 'blinkSkin' ? 'Eyes-closed skin set: {0}. Press “Test blink” to see it' : 'Mouth-open skin set: {0}. Press “Test talk” to see it', f.name));
 };
 $('#btnTalkClear').onclick = async () => { state.talkSkin = null; await refreshTalkSkins(); save(); };
-bind('mirror', 'mirror'); bind('invertYaw', 'invertYaw'); bind('invertPitch', 'invertPitch'); bind('sensitivity', 'sensitivity'); bind('smoothing', 'smoothing'); bind('autoBlink', 'autoBlink');
+bind('mirror', 'mirror'); bind('invertYaw', 'invertYaw'); bind('invertPitch', 'invertPitch'); bind('sensitivity', 'sensitivity'); bind('leanOn', 'leanOn'); bind('leanAmount', 'leanAmount'); bind('smoothing', 'smoothing'); bind('autoBlink', 'autoBlink');
 for (const k of ['gazeOn', 'gazeAmount', 'browsOn', 'autoSmile', 'autoSurprised', 'autoAngry', 'autoSad', 'autoSens', 'vowelsOn', 'vowelSens']) bind(k, k);
 bind('armsOn', 'armsOn', () => { if (!state.armsOn) stopPose(); });
 const PERF_HINTS = {
@@ -2966,6 +3016,7 @@ function readAvatarData(data) {
     const v = data[k];
     if (special[k] ? v === null || special[k](v) : v !== null && kind(v) === kind(d)) next[k] = v;
   }
+  if (data.leanOn === undefined) next.invertYaw = false; // see readSettings
   if (typeof data.figuraModeBeforeCC === 'string') next.figuraModeBeforeCC = data.figuraModeBeforeCC;
   next.hotkeys = { ...DEFAULT_HOTKEYS };
   if (isObj(data.hotkeys)) for (const a in DEFAULT_HOTKEYS) if (combo(data.hotkeys[a])) next.hotkeys[a] = data.hotkeys[a];
@@ -3189,7 +3240,7 @@ window.__cubecast = { state, doAction, setBend, triggerExpr, composeFace, applyC
   // checks only: stand-ins for the tracker and the camera, so made-up results run through the real code; null = camera off again
   useTracker(fake) {
     stopPose(); loadPose = fake?.loadPose || (fake?.pose ? async () => fake.pose : loadPoseReal); loadFace = fake?.loadFace || loadFaceReal;
-    if (fake) { faceLandmarker = fake.face; video = fake.video; camRunning = true; lastResultAt = performance.now(); if (fake.pose) { poseLandmarker = fake.pose; poseState = 'ready'; } }
+    if (fake) { faceLandmarker = fake.face; video = fake.video; camRunning = true; restPos = neckAt = null; lastResultAt = performance.now(); if (fake.pose) { poseLandmarker = fake.pose; poseState = 'ready'; } }
     else { stopCamera(); faceLandmarker = null; video = null; }
   } } };
 </script>

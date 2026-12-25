@@ -19,13 +19,13 @@ Sizes: S = small, M = medium, L = large.
 | 1. Face follows the real face | Pupils, brows, automatic Smile / Surprised (Angry / Sad optional) on a CubeCast model; `checks/face_follow.js`. Gains not yet tuned on a real camera |
 | 2. Vowel mouth shapes | From the camera: `MouthA` / `I` / `U` / `E` / `O` while talking, switch + sensitivity in the Camera/mic tab; `checks/vowel_mouths.js`. Tuned on made-up scores, not yet on a real camera |
 | 3. Performance mode | Smoothest / Balanced (default) / Light, or your own mix: frame cap, face and arm tracking rate, sharpness, swinging, tracking on the graphics card or the processor. Movement is now the same at every frame rate; `checks/performance.js`. On the built `.exe` (mid-range gaming PC, fake camera without a face): graphics card 20% → 6% → 3.5%. Not yet measured with a real face or next to a game |
+| 3.1 Body leans with you | Closer: a step in with a small bend; sideways: the body leans, the feet stay; the face keeps the direction of the real head. Switch + strength in the Camera/mic tab, Recenter also sets where you sit; `checks/body_lean.js`. Fixed with it: in Mirror mode the head turned and tilted the opposite way from the eyes and arms. The neck position is an estimate, not yet tried with a real person |
 | 4. Arms follow your hands | MediaPipe Pose, elbow bend, 15 / 30 per second, off by default; `checks/arms_follow.js`. Smoothing not yet tuned on a real camera |
 
 ## Next, in order
 
 | # | Feature | Size | What it means | Why this position |
 |---|---|---|---|---|
-| 3.1 | **Body leans with you** | S–M | Move closer to the screen and the avatar leans in; move or lean sideways and it goes along. Strength slider, and Recenter also sets the resting position. | Seen all the time without pressing anything. The face tracker already returns the head's position (only its rotation is used today), so it should cost little extra. |
 | 3.2 | **Camera shots on hotkeys** | S | Hotkeys glide the view to face / bust / full body or your own saved angle, plus one turn around the avatar. Today the three framing buttons cut at once and only sit in the menu. | Small, and it builds on the hotkey system. |
 | 5 | **Preset gestures** | M | Hotkey plays a short move: wave, clap, peace sign, dance. Works without a camera. | Uses the arm rig from item 4 (done); covers moments the camera can't see. |
 | 5.1 | **Idle moves** | M | When nothing happens for a while: stretch, look around, shift weight from leg to leg. Stops the moment you move or talk; can be switched off. Today there is only breathing, a light arm sway and falling asleep. | Plays through the same system as the gestures in item 5. |
