@@ -768,8 +768,8 @@ html:has(body.stage-mode.bg-transparent){background:transparent}
       <div class="row"><label>Real frame rate</label><span class="lbl" id="perfFps" style="flex:none"></span></div>
       <details class="adv"><summary>Adjust it yourself</summary>
         <div class="row"><label>Drawing</label><select id="fpsCap"><option value="0">Same as the screen</option><option value="60">60 per second</option><option value="30">30 per second</option></select></div>
-        <div class="row"><label>Face tracking</label><select id="faceRate"><option value="0">Every camera picture</option><option value="20">20 per second</option><option value="15">15 per second</option><option value="10">10 per second</option></select></div>
-        <div class="row"><label>Arm tracking</label><select id="armsRate"><option value="30">30 per second</option><option value="15">15 per second</option></select></div>
+        <div class="row"><label>Face tracking</label><select id="faceRate"><option value="0">Every camera picture</option><option value="30">30 per second</option><option value="20">20 per second</option><option value="15">15 per second</option><option value="10">10 per second</option></select></div>
+        <div class="row"><label>Arm tracking</label><select id="armsRate"><option value="30">30 per second</option><option value="20">20 per second</option><option value="15">15 per second</option></select></div>
         <div class="row"><label>Sharpness</label><select id="renderScale"><option value="1">100%</option><option value="0.75">75%</option><option value="0.5">50%</option></select></div>
         <div class="row"><label>Track with</label><select id="trackOn"><option value="gpu">Graphics card</option><option value="cpu">Processor</option></select></div>
         <div class="row"><label><input type="checkbox" id="swingOn"> Hair, ears and tail swing</label></div>
@@ -862,7 +862,7 @@ const DEFAULT_EFFECTS = () => [['hearts', 'Hearts', 'e4', 'rise', 12, 2], ['spar
   .map(([id, name, expr, motion, count, time]) => ({ id, name, key: '', expr, motion, count, time, speed: 1, size: 1, sound: '', soundFile: null, vol: 1 }));
 const PERF = {
   smooth: { fpsCap: 0, faceRate: 0, armsRate: 30, renderScale: 1 },
-  balanced: { fpsCap: 60, faceRate: 20, armsRate: 15, renderScale: 1 },
+  balanced: { fpsCap: 60, faceRate: 30, armsRate: 20, renderScale: 1 },
   light: { fpsCap: 30, faceRate: 15, armsRate: 15, renderScale: .75 },
 };
 const PERF_KEYS = Object.keys(PERF.balanced), COMPUTER_KEYS = [...PERF_KEYS, 'swingOn', 'trackOn', 'vcamSize', 'remote', 'camId', 'micId', 'camWanted', 'micWanted', 'autoDevices', 'theme', 'centre', 'guideDone', 'chars', 'charId', 'charView']; // these belong to the computer, not to the avatar: left out of avatar files
@@ -888,6 +888,7 @@ function loadState() {
 function readSettings(s) {
   const st = { ...structuredClone(DEFAULTS), ...s };
   if (s.fpsCap === undefined) Object.assign(st, PERF.balanced); // saved before performance mode: its arm rate alone would look like the user's own mix
+  if (s.faceRate === 20 && s.armsRate === 15 && s.fpsCap === 60 && s.renderScale === 1) Object.assign(st, PERF.balanced); // "Balanced" as it was before it followed more closely
   if (s.leanOn === undefined) st.invertYaw = false; // saved while the head still turned the wrong way in mirror mode: the tick was there to repair that
   st.expressions = (s.expressions || DEFAULT_EXPRS()).map(withFace);
   st.remote = { ...DEFAULTS.remote, ...s.remote };
@@ -1556,6 +1557,10 @@ function makePacer() {
     next = Math.max(next + want, now); return true;
   };
 }
+// Pixels on the edge of a face are read inside the face (centroid): otherwise colours from next to it in the picture show up as
+// dotted lines. The inside of an open sleeve is lit like its outside, as in the game, not as if the light came from within.
+for (const k of ['uv_pars_vertex', 'uv_pars_fragment']) THREE.ShaderChunk[k] = THREE.ShaderChunk[k].replace('varying vec2 vMapUv;', 'centroid varying vec2 vMapUv;');
+THREE.ShaderChunk.normal_fragment_begin = THREE.ShaderChunk.normal_fragment_begin.replace('\t#ifdef DOUBLE_SIDED\n\t\tnormal *= faceDirection;\n\t#endif\n', '');
 const stageEl = $('#stage');
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
 renderer.localClippingEnabled = true; // pupils are cut off at the edge of the eye
@@ -1633,9 +1638,9 @@ new ResizeObserver(() => {
 const hemi = new THREE.HemisphereLight(0xffffff, 0x444455, 1.6); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffffff, 1.6); scene.add(sun); scene.add(sun.target);
 const LIGHTS = {
-  studio: { sky: 0xffffff, ground: 0x4a4d5e, h: 1.55, dir: 0xffffff, d: 1.7, elev: 40 },
+  studio: { sky: 0xffffff, ground: 0xd0d2dc, h: 1.3, dir: 0xffffff, d: 1.7, elev: 40 },
   dramatic: { sky: 0x8a8fb0, ground: 0x111118, h: 0.55, dir: 0xfff1dc, d: 3.0, elev: 18, side: 70 },
-  cozy: { sky: 0xffe2c2, ground: 0x5a3a2a, h: 1.3, dir: 0xffb46b, d: 1.8, elev: 30 },
+  cozy: { sky: 0xffe2c2, ground: 0xb08468, h: 1.15, dir: 0xffb46b, d: 1.8, elev: 30 },
   night: { sky: 0x6f84d6, ground: 0x10142a, h: 0.9, dir: 0x9fb6ff, d: 1.3, elev: 50 },
   flat: { sky: 0xffffff, ground: 0xffffff, h: 3.0, dir: 0xffffff, d: 0, elev: 40 },
 };
@@ -1873,6 +1878,7 @@ function buildAvatar() {
   head.add(avatar.anchors.head); body.add(avatar.anchors.body);
   for (const l of ['rArm', 'lArm']) { root.add(avatar.anchors[l]); avatar.anchors[l].matrixAutoUpdate = false; } // moved by moveHandAnchors
   for (const o of [torso, head, rArm, lArm, rLeg, lLeg]) o.userData.home = o.position.clone();
+  rArm.scale.z = lArm.scale.z = .985; rLeg.scale.z = .985; lLeg.scale.z = .978; // two fronts in the same plane would take turns showing: the body's always wins, then the right leg's (a model's limbs follow these)
   poseBlend = null;
   scene.add(root);
   buildEars(); buildTail(); updateShadows();
@@ -2068,7 +2074,7 @@ $('#btnTestTalk').onclick = () => testTalkUntil = performance.now() + 2200;
 
 /* ============================ TRACKING ============================ */
 const T = { near: 0, side: 0, yaw: 0, pitch: 0, roll: 0, eyeA: 1, eyeB: 1, mouth: 0, gazeX: 0, gazeY: 0, browA: 0, browB: 0 };     // targets from source
-const S = { near: 0, side: 0, yaw: 0, pitch: 0, roll: 0, eyeA: 1, eyeB: 1, mouth: 0, exPitch: 0, exRoll: 0, gazeX: 0, gazeY: 0, browA: 0, browB: 0 }; // gaze: -1..1, + = screen right / up; brows: -1..1, A = screen left near: + = closer; side: + = screen right
+const S = { near: 0, side: 0, yaw: 0, pitch: 0, roll: 0, eyeA: 1, eyeB: 1, mouth: 0, exPitch: 0, exRoll: 0, gazeX: 0, gazeY: 0, browA: 0, browB: 0, bodyYaw: 0, bodyPitch: 0, bodyRoll: 0 }; // gaze: -1..1, + = screen right / up; brows: -1..1, A = screen left near: + = closer; side: + = screen right
 let faceLandmarker = null, video = null, camStream = null, camRunning = false, lastVideoTime = -1, lastResultAt = -Infinity;
 let faceVisible = false, lastFaceSeen = performance.now(), calib = { yaw: 0, pitch: 0, roll: 0 }, rawHead = { yaw: 0, pitch: 0, roll: 0 };
 const MP_VER = '0.10.14';
@@ -2193,8 +2199,12 @@ function readCamera(now) {
   T.yaw = (rawHead.yaw - calib.yaw) * k * left;
   T.pitch = (rawHead.pitch - calib.pitch) * k * (state.invertPitch ? -1 : 1);
   T.roll = (rawHead.roll - calib.roll) * k * left;
+  for (const a of ['yaw', 'pitch', 'roll', 'near', 'side']) T[a] = steady[a].take(T[a], now);
   const open = v => clamp(1 - (v - .25) / .35);
-  const userL = open(bs.eyeBlinkLeft || 0), userR = open(bs.eyeBlinkRight || 0);
+  // looking down lowers the lids, which is no blink; and a blink of both eyes is not always seen equally on both sides
+  const down = ((bs.eyeLookDownLeft || 0) + (bs.eyeLookDownRight || 0)) / 2, lids = clamp(.45 * down + .3 * Math.max(0, rawHead.pitch - calib.pitch), 0, .45);
+  const lid = v => (v || 0) - lids * (1 - (v || 0)), bL = lid(bs.eyeBlinkLeft), bR = lid(bs.eyeBlinkRight), apart = smoothstep(.3, .55, Math.abs(bL - bR)), both = (bL + bR) / 2;
+  const userL = open(lerp(both, bL, apart)), userR = open(lerp(both, bR, apart));
   // mirror: user's right eye drives the screen-right eye
   if (state.mirror) { T.eyeA = userL; T.eyeB = userR; } else { T.eyeA = userR; T.eyeB = userL; }
   T.mouth = clamp(((bs.jawOpen || 0) - .06) * 2.4 + (bs.mouthFunnel || 0) * .4);
@@ -2226,6 +2236,7 @@ function readFaceScores(bs, eyesOpen) {
   const mir = state.mirror ? 1 : -1, inv = state.invertYaw ? -1 : 1, k = GAZE_GAIN * state.gazeAmount;
   T.gazeX = clamp(-(rawFace.gazeX - restFace.gazeX) * k * mir * inv, -1, 1); // mirror: your left is screen left
   T.gazeY = clamp((rawFace.gazeY - restFace.gazeY) * k, -1, 1);
+  if (eyesOpen >= EYES_CLOSED_BELOW) for (const a of ['gazeX', 'gazeY']) T[a] = steady[a].take(T[a], lastResultAt);
   const browL = clamp((rawFace.browL - restFace.browL) * BROW_GAIN, -1, 1), browR = clamp((rawFace.browR - restFace.browR) * BROW_GAIN, -1, 1);
   if (state.mirror) { T.browA = browL; T.browB = browR; } else { T.browA = browR; T.browB = browL; }
 }
@@ -2290,9 +2301,23 @@ function recallCentre() { // from the last time this camera was used
    copied to the avatar (not positions: its arms are far shorter than yours). Directions are in avatar space:
    +x = screen right, +y = up, +z = toward the viewer. */
 const POSE_JOINTS = { L: [11, 13, 15], R: [12, 14, 16] }; // the user's own left/right: shoulder, elbow, wrist
-const ARM_LOST_AFTER = 300, ARM_DEPTH = .8, ARM_MAX_BACK = -.3, ARM_IN_FRONT = 1.4; // ms; the tracker's depth is its least reliable part, so it counts a little less
+const ARM_LOST_AFTER = 450, ARM_DEPTH = .8, ARM_MAX_BACK = -.3, ARM_IN_FRONT = 1.4; // ms; the tracker's depth is its least reliable part, so it counts a little less
 let poseLandmarker = null, poseState = 'off', lastPoseAt = 0; // poseState: off, loading, ready, failed
-const newArm = () => ({ u: new THREE.Vector3(0, -1, 0), f: new THREE.Vector3(0, -1, 0), tu: new THREE.Vector3(0, -1, 0), tf: new THREE.Vector3(0, -1, 0), seen: -Infinity, w: 0, twist: 0, sign: 1, bent: false }); // u/f: upper arm, forearm (smoothed); tu/tf: last seen; w: 0 = rest pose, 1 = following
+/* The trackers' numbers shake a little even when nobody moves. An average would calm that but also lag behind. This one (the
+   "1 euro" filter) averages over a long time while the value hardly changes and over a very short one while it moves.
+   calm: how much changes per second still counts as still (Hz); quick: how fast it opens up with the speed; shake: the speed that
+   shaking alone seems to have; sure: over how long the speed is measured (Hz). */
+class Steady {
+  constructor(calm, quick, shake, sure = 1.2) { Object.assign(this, { calm, quick, shake, sure, at: 0, x: null, y: 0, v: 0 }); }
+  take(x, now) {
+    const dt = (now - this.at) / 1000, part = hz => 1 - Math.exp(-2 * Math.PI * hz * dt), easy = 2 ** ((.55 - state.smoothing) * 2.5); this.at = now;
+    if (this.x === null || !(dt < .4)) { this.v = 0; return this.x = this.y = x; } // the first one, or after a pause
+    this.v += ((x - this.x) / Math.max(dt, 1e-3) - this.v) * part(this.sure); this.x = x;
+    return this.y += (x - this.y) * part((this.calm + this.quick * Math.max(0, Math.abs(this.v) - this.shake)) * easy);
+  }
+}
+const steady = { yaw: new Steady(.8, 6, .1), pitch: new Steady(.8, 6, .1), roll: new Steady(.8, 6, .1), near: new Steady(.7, 3, .15), side: new Steady(.7, 3, .15), gazeX: new Steady(1.4, 3, .3), gazeY: new Steady(1.4, 3, .3) };
+const newArm = () => ({ calm: [0, 1, 2, 3, 4, 5].map(() => new Steady(.3, 3.2, .6, .45)), mu: new THREE.Vector3(0, -1, 0), mf: new THREE.Vector3(0, -1, 0),  u: new THREE.Vector3(0, -1, 0), f: new THREE.Vector3(0, -1, 0), tu: new THREE.Vector3(0, -1, 0), tf: new THREE.Vector3(0, -1, 0), seen: -Infinity, w: 0, twist: 0, sign: 1, bent: false }); // u/f: upper arm, forearm (smoothed); tu/tf: last seen; w: 0 = rest pose, 1 = following
 const arms = { rArm: newArm(), lArm: newArm() };
 const loadPoseReal = async on => {
   const { vision, files } = await visionFiles();
@@ -2327,29 +2352,34 @@ function readPoseResult(res, now) {
     const limb = (own === 'L') === mirrored ? 'rArm' : 'lArm', a = arms[limb]; // the avatar's right arm is on the left of the screen
     const dir = (v, from, to) => v.set((w[to].x - w[from].x) * sx, w[from].y - w[to].y, (w[from].z - w[to].z) * ARM_DEPTH);
     if (dir(_av, s, e).lengthSq() < 1e-6 || dir(_bv2, e, h).lengthSq() < 1e-6) continue;
-    keepOffBody(a.tu.copy(_av).normalize(), limb); keepOffBody(a.tf.copy(_bv2).normalize(), limb);
+    [_av, _bv2].forEach((d, i) => { d.normalize(); ['x', 'y', 'z'].forEach((k, j) => { d[k] = a.calm[3 * i + j].take(d[k], now); }); });
+    keepOffBody(a.tu.copy(_av).normalize(), limb); keepOffBody(a.tf.copy(_bv2).normalize(), limb, a.tu);
     a.seen = now;
-    if (a.w < .01) { a.u.copy(a.tu); a.f.copy(a.tf); } // starting from rest: no old direction to glide from
+    if (a.w < .01) { a.u.copy(a.tu); a.f.copy(a.tf); a.mu.copy(a.tu); a.mf.copy(a.tf); } // starting from rest: no old direction to glide from
   }
 }
 const _av = new THREE.Vector3(), _bv2 = new THREE.Vector3();
 // The more a piece of the arm points across the body, the more it has to point forward too, or it would go through
 // the chest or head; and nothing points far behind the back.
-function keepOffBody(d, limb) {
-  const across = limb === 'rArm' ? d.x : -d.x;
-  d.z = Math.max(d.z, ARM_MAX_BACK, across * ARM_IN_FRONT); d.normalize();
+const across0 = (d, inward) => -d.x * inward; // how far it points away from the body
+function keepOffBody(d, limb, upper) { // upper: the upper arm's direction when d is the forearm's
+  const inward = limb === 'rArm' ? 1 : -1, across = d.x * inward;
+  if (d.y > 0) { // up beside the head, unless it is held in front of the face: the elbow and the hand must not end up in the head's block
+    const out = upper ? (4 * across0(upper, inward) - .5) / 6 : -.3, most = lerp(out, 1, Math.max(smoothstep(.35, .75, d.z), 1 - smoothstep(0, .35, d.y))); if (across > most) d.x = most * inward;
+  }
+  d.z = Math.max(d.z, ARM_MAX_BACK, d.x * inward * ARM_IN_FRONT); d.normalize();
 }
 function stepArms(now, dt) {
   const active = state.armsOn && state.trackMode === 'camera' && camRunning;
   const glide = (v, to) => { // turn v part of the way to `to`; from exactly opposite, swing round by the front
     const angle = v.angleTo(to); if (angle < 1e-4) { v.copy(to); return; }
     _av.crossVectors(v, to); if (_av.lengthSq() < 1e-6) _av.crossVectors(v, FWD); if (_av.lengthSq() < 1e-6) _av.set(1, 0, 0);
-    v.applyAxisAngle(_av.normalize(), angle * (1 - Math.exp(-lerp(30, 6, state.smoothing) * dt))).normalize();
+    v.applyAxisAngle(_av.normalize(), angle * (1 - Math.exp(-lerp(80, 14, state.smoothing) * dt))).normalize();
   };
   for (const a of Object.values(arms)) {
     const here = active && now - a.seen < ARM_LOST_AFTER;
     a.w = damp(a.w, here ? 1 : 0, here ? 9 : 6, dt); if (!here && a.w < .003) a.w = 0;
-    if (here) { glide(a.u, a.tu); glide(a.f, a.tf); }
+    if (here) { glide(a.mu, a.tu); glide(a.mf, a.tf); glide(a.u, a.mu); glide(a.f, a.mf); } // in two steps: starts and stops softly
   }
 }
 /* The shoulder's rotation and the elbow's angle that make the upper arm point along u and the forearm along f.
@@ -2811,13 +2841,16 @@ function frame(now) { requestAnimationFrame(frame); lastFrameAt = performance.no
 function showFace(A, F, t, dt) { // dt null: only the pose, without a step of the swinging hair
   const appFx = appEffects(F.fx); // a CubeCast model's own Blush/Tears/Sweat/Anger groups replace the built-in ones
   A.stickers.sweat.visible = appFx.sweat; A.stickers.anger.visible = appFx.anger;
-  placeCcFaceStickers(A, appFx);
   if (appFx.sweat) A.stickers.sweat.position.y = 6.6 - ((t * 1.3) % 1) * 1.4;
   if (appFx.anger) A.stickers.anger.scale.setScalar(1 + Math.max(0, Math.sin(t * 8)) * .18);
   const mouthState = F.mouth > .2 ? 1 : 0;
   renderFace(F.eyeA >= .5 ? 1 : 0, F.eyeB >= .5 ? 1 : 0, mouthState, appEffects(F.fx));
   driveFigura(A, F, mouthState, dt);
+  placeCcFaceStickers(A, appFx); // after the model has moved: they go on its eyes
 }
+// follows `to` like a spring that never swings over: no jerk when a new camera picture arrives; the same at every frame rate
+const pull = { yaw: 0, pitch: 0, roll: 0 }; // speeds
+function spring(k, to, w, dt) { const x = S[k] - to, c = pull[k] + w * x, e = Math.exp(-w * dt); S[k] = to + (x + c * dt) * e; pull[k] = (pull[k] - w * c * dt) * e; }
 function drawFrame(now, minimised = false) {
   if (!minimised && !drawPace(now, state.fpsCap) || switching && now - switching < 4000) return; // while characters change, the last picture stays
   const dt = Math.min(.05, (now - tPrev) / 1000); tPrev = now; const t = now / 1000;
@@ -2840,7 +2873,7 @@ function drawFrame(now, minimised = false) {
   if (state.micMouth && micAnalyser) srcMouth = Math.max(srcMouth, micMouth());
   // smoothing
   const lam = lerp(30, 3, state.smoothing);
-  S.yaw = damp(S.yaw, T.yaw, lam, dt); S.pitch = damp(S.pitch, T.pitch, lam, dt); S.roll = damp(S.roll, T.roll, lam, dt);
+  for (const k of ['yaw', 'pitch', 'roll']) spring(k, T[k], lam * 2.1, dt);
   const hipsWere = avatar?.torso.position.x || 0;
   for (const k of ['near', 'side']) S[k] = damp(S[k], state.leanOn && (!playing || playing.idle && k === 'near') ? T[k] : 0, lerp(14, 3, state.smoothing), dt); // a body is slower than a head
   S.eyeA = blinkA; S.eyeB = blinkB; S.mouth = damp(S.mouth, srcMouth, 28, dt);
@@ -2857,8 +2890,12 @@ function drawFrame(now, minimised = false) {
     const yaw = clamp(S.yaw, -1.1, 1.1), pitch = clamp(S.pitch + S.exPitch, -.7, .8), roll = clamp(S.roll + S.exRoll, -.6, .6);
     const was = A.turn;
     for (const o of [A.head, A.rArm, A.lArm]) o.position.copy(o.userData.home); // a gesture moves them
-    A.head.rotation.set(pitch + R.nod * .5, yaw * .8, roll); A.turn = { yaw: yaw * .8, pitch: pitch + R.nod * .5, roll };
-    A.torso.rotation.set(pitch * .08, yaw * .22, roll * .18);
+    // the head turns at once, the body follows a moment later and only part of the way; together they point where the user's head does
+    S.bodyYaw = damp(S.bodyYaw, yaw * .36, 6.5, dt); S.bodyPitch = damp(S.bodyPitch, pitch * .12, 6.5, dt); S.bodyRoll = damp(S.bodyRoll, roll * .24, 6.5, dt);
+    const nod = pitch + R.nod * .5, headTurn = { yaw: yaw - S.bodyYaw, pitch: nod - S.bodyPitch, roll: roll - S.bodyRoll };
+    A.head.rotation.set(headTurn.pitch, headTurn.yaw, headTurn.roll); A.turn = headTurn;
+    A.head.position.y += 2.4 * Math.abs(Math.sin(headTurn.roll)) + .9 * Math.max(0, Math.sin(headTurn.pitch));
+    A.torso.rotation.set(S.bodyPitch, S.bodyYaw, S.bodyRoll);
     const breath = Math.sin(t * 2.1) * .012;
     A.torso.scale.set(1, 1 + breath, 1);
     const sway = Math.sin(t * 1.6) * .035;
@@ -3026,9 +3063,10 @@ async function buildBBModel(json, pngs, modelName, skinMats) {
       const k = ((face.rotation || 0) / 90) % 4;
       const at = j => cyc[(j - k + 4) % 4];
       const [tl, tr, bl] = [at(0), at(1), at(3)];
+      // a hair inside the face, so no edge lands on the next pixel of the picture
       // BoxGeometry's own uv runs 0..1 across the face (s left→right, q bottom→top): map it onto the rectangle
       for (let j = first - n; j < first; j++) {
-        const s = uv.getX(j), q = uv.getY(j);
+        const s = lerp(.002, .998, uv.getX(j)), q = lerp(.002, .998, uv.getY(j));
         uv.setXY(j, (bl[0] + s * (tr[0] - tl[0]) + q * (tl[0] - bl[0])) / T.uw, 1 - (bl[1] + s * (tr[1] - tl[1]) + q * (tl[1] - bl[1])) / T.uh);
       }
       mats.push(T.mat);
@@ -3233,18 +3271,17 @@ function computeFiguraRest() {
 
 /* ---- bending: CubeCast limbs bend smoothly at the elbow and knee ----
    Built once per model load. Every mesh inside a limb group (inner and outer layer, rotated cubes, mesh
-   elements, sub-groups, items) becomes a SkinnedMesh on the limb's two-bone skeleton: the upper bone at
-   the limb's pivot, the lower bone at the bend point (the RightElbow/… locator inside the limb, else the
-   middle of the limb's own cubes). Cubes are cut into 1-unit slices along the limb. A vertex at distance t
-   past the bend point (along the limb, toward its end) follows the lower bone by smoothstep(-z, z, t),
-   z = 1 unit: vertices that touch get the same weights, so nothing opens up at the bend.
-   Each group directly inside the limb hangs from a "carrier" node that turns with the bend as one piece
-   (by the weight at the group's pivot). Swing physics and scripts then move the group as before, on top
-   of the bend, and each mesh is skinned in its carrier's frame (BendMesh): the skin cancels the carrier's
-   turn (bindMatrix = carrier⁻¹ × mesh) and bends from rest, so the smooth bend across the elbow comes
-   from the bones alone. */
+   elements, sub-groups, items) becomes a SkinnedMesh on a row of bones along the limb, one per unit, around the bend
+   point (the RightElbow/... locator inside the limb, else the middle of the limb's own cubes). Cubes are cut into
+   1-unit slices along the limb. The limb bends along an arc, as long as it takes for the inner side not to fold into
+   itself: its radius is at least half the limb's thickness. Everything above and below the arc stays stiff.
+   A vertex between two bones follows both by how near it is: vertices that touch move together, nothing opens up.
+   Each group directly inside the limb hangs from a "carrier" node that turns with the place on the limb where the
+   group's pivot is, as one piece. Swing physics and scripts then move the group as before, on top of the bend, and each
+   mesh is skinned in its carrier's frame (BendMesh): the skin cancels the carrier's turn (bindMatrix = carrier⁻¹ × mesh)
+   and bends from rest, so the bend comes from the bones alone. */
 const BEND_LIMBS = { rArm: ['rightelbow', -1], lArm: ['leftelbow', -1], rLeg: ['rightknee', 1], lLeg: ['leftknee', 1] }; // locator; bends toward -Z (front) or +Z (back)
-const BEND_MAX = 150, BEND_UNIT = 1; // BEND_UNIT: slice thickness and blend half-width in model units, whatever the texture size
+const BEND_MAX = 150, BEND_UNIT = 1, BEND_REACH = 4; // BEND_UNIT: slice thickness and distance between bones in model units, whatever the texture size; BEND_REACH: bones on each side of the bend point
 const smoothstep = (a, b, x) => { const u = clamp((x - a) / (b - a)); return u * u * (3 - 2 * u); };
 // skinned in the frame of the carrier that holds it: bindMatrix = carrier⁻¹ × mesh, so any rotation of the
 // groups between the carrier and the mesh (a swinging ribbon) still shows; the bones then bend it from rest
@@ -3274,7 +3311,10 @@ function buildBendRig(cc, locators, sliceSize) {
     const dir = new THREE.Vector3(0, 0, toward).transformDirection(toLimb), side = dir.addScaledVector(axis, -axis.dot(dir));
     if (side.lengthSq() < 1e-6) side.set(0, 0, toward);
     const hinge = new THREE.Vector3().crossVectors(axis, side).normalize();
-    const weight = p => smoothstep(-z, z, v.copy(p).sub(bend).dot(axis));
+    const along = p => v.copy(p).sub(bend).dot(axis), sideways = new THREE.Vector3().crossVectors(hinge, axis); // sideways: where the end swings to
+    // half the limb's thickness on the inner side (a wide cuff or a held item doesn't make the arm bend like a hose), and how long the arc may get
+    let thick = 0; for (const x of [bb.min.x, bb.max.x]) for (const y of [bb.min.y, bb.max.y]) for (const w of [bb.min.z, bb.max.z]) thick = Math.max(thick, v.set(x, y, w).sub(bend).dot(sideways));
+    const rig = { bend, hinge, axis, sideways, radius: clamp(thick + .1, 1, 3), reach: clamp(Math.min(Math.abs(bb.max[k] - bend[k]), Math.abs(bb.min[k] - bend[k])) - .5, 1, BEND_REACH * z), unit: z };
     const skinned = meshes.map(m => {
       const M = inLimb(m);
       let geo = m.geometry;
@@ -3284,7 +3324,7 @@ function buildBendRig(cc, locators, sliceSize) {
         geo = m.userData.cube.sliced(segs); m.geometry.dispose();
       }
       const P = geo.attributes.position, idx = new Uint16Array(P.count * 4), wt = new Float32Array(P.count * 4), q = new THREE.Vector3();
-      for (let i = 0; i < P.count; i++) { const w = weight(q.fromBufferAttribute(P, i).applyMatrix4(M)); idx[i * 4 + 1] = 1; wt[i * 4] = 1 - w; wt[i * 4 + 1] = w; }
+      for (let i = 0; i < P.count; i++) { const at = clamp(along(q.fromBufferAttribute(P, i).applyMatrix4(M)) / z + BEND_REACH, 0, 2 * BEND_REACH), b = Math.min(Math.floor(at), 2 * BEND_REACH - 1); idx[i * 4] = b; idx[i * 4 + 1] = b + 1; wt[i * 4] = 1 - (at - b); wt[i * 4 + 1] = at - b; }
       geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(idx, 4)); geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(wt, 4));
       const s = new BendMesh(geo, m.material);
       s.name = m.name; s.position.copy(m.position); s.quaternion.copy(m.quaternion); s.scale.copy(m.scale); s.visible = m.visible; s.userData = m.userData;
@@ -3298,17 +3338,17 @@ function buildBendRig(cc, locators, sliceSize) {
       if (!c.isGroup) continue;
       const node = new THREE.Group(); node.name = c.name + ' bend';
       g.children[g.children.indexOf(c)] = node; node.parent = g; c.parent = null; node.add(c);
-      carriers.push({ node, w: weight(c.position) }); // c.position: the group's pivot in the limb's frame
+      carriers.push({ node, at: along(c.position) }); // c.position: the group's pivot in the limb's frame
     }
     for (const s of skinned) { let f = s; while (f.parent !== g) f = f.parent; s.bendFrame = f; }
-    const upper = new THREE.Bone(), lower = new THREE.Bone();
-    upper.name = limb + 'Upper'; lower.name = limb + 'Lower';
-    lower.position.copy(bend); upper.add(lower); g.add(upper);
-    // bones live in the limb's frame: upper at its pivot, lower at the bend point
-    const skeleton = new THREE.Skeleton([upper, lower], [new THREE.Matrix4(), new THREE.Matrix4().makeTranslation(-bend.x, -bend.y, -bend.z)]);
+    // the bones live in the limb's frame; the last one carries everything below the arc and has its origin at the bend point
+    const upper = new THREE.Bone(); upper.name = limb + 'Upper'; g.add(upper);
+    const bones = Array.from({ length: 2 * BEND_REACH + 1 }, (_, i) => { const b = new THREE.Bone(); b.name = limb + i; upper.add(b); return b; }), lower = bones.at(-1); lower.name = limb + 'Lower';
+    const skeleton = new THREE.Skeleton(bones, bones.map((b, i) => { const p = b === lower ? bend : v.copy(bend).addScaledVector(axis, (i - BEND_REACH) * z); return new THREE.Matrix4().makeTranslation(-p.x, -p.y, -p.z); }));
     for (const s of skinned) s.bind(skeleton, new THREE.Matrix4()); // BendMesh sets its bindMatrix every update
     g.updateMatrixWorld(true);
-    cc.bend[limb] = { skeleton, upper, lower, bend, hinge, halfWidth: z, carriers, deg: 0, meshes: skinned };
+    cc.bend[limb] = { ...rig, skeleton, upper, lower, carriers, deg: 0, meshes: skinned };
+    setBend(limb, 0, cc.bend[limb]);
   }
 }
 // straighten every limb (attachFigura: back to rest pose)
@@ -3317,18 +3357,28 @@ function restBendRig() {
   for (const id of ['bendArms', 'bendLegs']) { const el = $('#' + id); el.value = 0; el.nextElementSibling.textContent = '0'; }
 }
 // degrees 0 (straight) to 150: elbows bend forward, knees backward
-const _bq = new THREE.Quaternion(), _bv = new THREE.Vector3();
-function setBend(limb, degrees) {
-  const r = figura?.cc?.bend?.[limb]; if (!r) return;
+// Where the place `t` units past the bend point is when the limb is bent by `a`: sets _bv to its middle, returns how much it has turned
+const _bq = new THREE.Quaternion(), _bv = new THREE.Vector3(), _bp = new THREE.Vector3();
+const arcHalf = (r, a) => Math.min(r.reach, Math.max(r.unit, r.radius * a / 2)); // half the length of the arc
+function arcAt(r, a, t) {
+  const h = arcHalf(r, a), u = clamp(t + h, 0, 2 * h), turn = a * u / (2 * h), R = a > 1e-4 ? 2 * h / a : 0;
+  _bv.copy(r.bend).addScaledVector(r.axis, Math.min(t, -h)); // stiff part above
+  if (R) _bv.addScaledVector(r.axis, R * Math.sin(turn)).addScaledVector(r.sideways, R * (1 - Math.cos(turn))); else _bv.addScaledVector(r.axis, u);
+  if (t > h) _bv.addScaledVector(r.axis, (t - h) * Math.cos(a)).addScaledVector(r.sideways, (t - h) * Math.sin(a)); // stiff part below
+  return turn;
+}
+function setBend(limb, degrees, r = figura?.cc?.bend?.[limb]) {
+  if (!r) return;
   r.deg = clamp(+degrees || 0, 0, BEND_MAX);
-  const a = deg(r.deg);
-  r.lower.quaternion.setFromAxisAngle(r.hinge, a);
-  for (const c of r.carriers) { // turn about the bend point by the share its pivot gets
-    c.node.quaternion.copy(_bq.setFromAxisAngle(r.hinge, a * c.w));
-    c.node.position.copy(r.bend).sub(_bv.copy(r.bend).applyQuaternion(_bq));
-  }
+  const a = deg(r.deg), bones = r.skeleton.bones;
+  const put = (node, t, origin) => { // turns node with the limb at t; origin: the point of the straight limb node stands for
+    _bq.setFromAxisAngle(r.hinge, arcAt(r, a, t)); _bp.copy(r.bend).addScaledVector(r.axis, t).sub(origin).applyQuaternion(_bq); node.quaternion.copy(_bq); node.position.copy(_bv).sub(_bp);
+  };
+  bones.forEach((b, i) => { const t = (i - BEND_REACH) * r.unit; put(b, t, b === r.lower ? r.bend : _bw.copy(r.bend).addScaledVector(r.axis, t)); });
+  for (const c of r.carriers) put(c.node, c.at, _bw.set(0, 0, 0));
   r.upper.parent.updateMatrixWorld(true);
 }
+const _bw = new THREE.Vector3();
 
 const _fm1 = new THREE.Matrix4(), _fm2 = new THREE.Matrix4();
 const figPhys = p => state.figuraPhys?.[p.path] ?? p.autoPhys;
@@ -5220,7 +5270,7 @@ listDevices();
 requestAnimationFrame(frame);
 connectDesktop();
 startDevices();
-window.__cubecast = { state, useChar, showTab, setPage, doAction, remotePress, playGesture, setBend, triggerExpr, composeFace, applyCubeCastFace, appEffects, globalKey, syncGlobalHotkeys, get avatar() { return avatar; }, get figura() { return figura; }, _dbg: { charList, charsIdle: async () => { let q; do { q = wearQueue; await q; } while (q !== wearQueue); }, charPicReady, removeChar, duplicateChar, charFile, libraryFile, finishSwitch, applyStored, camera_on: () => camRunning, storedChar: id => idb.get('char:' + id), storedFigura: () => idb.get('figura'), staleTiles: () => staleTiles().length, freshTiles() { avatarTurn++; }, tileCount: () => tilesDrawn, turn: () => T, recallCentre, forgetCentre() { calib = { yaw: 0, pitch: 0, roll: 0 }; restFace = { ...FACE_NEUTRAL }; restPos = null; calibrated = false; }, get vowel() { return vowelMem.vowel; }, collisionBoxes, boxDepth, THREE, DEFAULTS, TH, readAvatarData, readSettings, makePacer, renderer, camera, controls, readEmote, emoteAt, avatarData, startDevices, stopDevices() { if (camRunning) stopCamera(); if (micStream) stopMic(); }, qrMatrix, idleGap, pickIdle, playEffect, stopEffects, fxRuns: () => fxRuns, fxPlace: (run, i, age) => { fxPlace(run, i, age, 99); return _fp.clone(); }, SOUNDS, synth, soundLog, snapshot, stageSet: () => stageSet, storedScene: () => idb.get('scene'), itemNode, toggleItem, placeItems, setSkin, wear, saveNow, storedAsset: id => idb.get('asset:' + id), gesture: () => playing, storedGestures: () => idb.get('gestures'),
+window.__cubecast = { state, useChar, showTab, setPage, doAction, remotePress, playGesture, setBend, triggerExpr, composeFace, applyCubeCastFace, appEffects, globalKey, syncGlobalHotkeys, get avatar() { return avatar; }, get figura() { return figura; }, _dbg: { bendShare: (r, y) => { const a = deg(r.deg); return a ? arcAt(r, a, (y - r.bend.y) * r.axis.y) / a : 0; }, bendPoint: (limb, y) => { const r = figura.cc.bend[limb]; arcAt(r, deg(r.deg), (y - r.bend.y) * r.axis.y); return _bv.clone(); }, bendEnd: limb => { const r = figura.cc.bend[limb]; arcAt(r, deg(r.deg), 6); return _bv.clone().applyMatrix4(r.upper.parent.matrixWorld); }, charList, charsIdle: async () => { let q; do { q = wearQueue; await q; } while (q !== wearQueue); }, charPicReady, removeChar, duplicateChar, charFile, libraryFile, finishSwitch, applyStored, camera_on: () => camRunning, storedChar: id => idb.get('char:' + id), storedFigura: () => idb.get('figura'), staleTiles: () => staleTiles().length, freshTiles() { avatarTurn++; }, tileCount: () => tilesDrawn, turn: () => T, recallCentre, forgetCentre() { calib = { yaw: 0, pitch: 0, roll: 0 }; restFace = { ...FACE_NEUTRAL }; restPos = null; calibrated = false; }, get vowel() { return vowelMem.vowel; }, collisionBoxes, boxDepth, THREE, DEFAULTS, TH, readAvatarData, readSettings, makePacer, renderer, camera, controls, readEmote, emoteAt, avatarData, startDevices, stopDevices() { if (camRunning) stopCamera(); if (micStream) stopMic(); }, qrMatrix, idleGap, pickIdle, playEffect, stopEffects, fxRuns: () => fxRuns, fxPlace: (run, i, age) => { fxPlace(run, i, age, 99); return _fp.clone(); }, SOUNDS, synth, soundLog, snapshot, stageSet: () => stageSet, storedScene: () => idb.get('scene'), itemNode, toggleItem, placeItems, setSkin, wear, saveNow, storedAsset: id => idb.get('asset:' + id), gesture: () => playing, storedGestures: () => idb.get('gestures'),
   tryEmote(data) { gestures.try = readEmote(data); playGesture('try'); return 'try'; },
   // checks only: stand-ins for the tracker and the camera, so made-up results run through the real code; null = camera off again
   useTracker(fake) {

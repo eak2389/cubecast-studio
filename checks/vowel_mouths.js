@@ -19,7 +19,7 @@
 
   const template = async () => (await fetch('examples/cubecast-template.bbmodel', { cache: 'no-store' })).text();
   const load = async (txt, name = 'cubecast-template.bbmodel') => {
-    if (C.figura) { $('#btnFigRemove').click(); await wait(150); }
+    if (C.figura) { $('#btnFigRemove').click(); await wait(150); await C._dbg.charsIdle(); }
     const dt = new DataTransfer(); dt.items.add(new File([txt], name, { type: 'application/json' }));
     const inp = $('#figFiles'); inp.files = dt.files; inp.dispatchEvent(new Event('change', { bubbles: true }));
     for (let i = 0; i < 60 && !C.figura; i++) await wait(100);
@@ -125,6 +125,6 @@
     return (flipped && S.vowelsOn === was) || `clicking gave ${!was ? 'no change' : S.vowelsOn}`;
   });
 
-  useTracker(null); S.trackMode = 'demo'; $('#btnFigRemove').click(); await wait(150);
+  useTracker(null); S.trackMode = 'demo'; $('#btnFigRemove').click(); await wait(150); await C._dbg.charsIdle();
   return out;
 })()

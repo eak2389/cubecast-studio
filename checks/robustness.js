@@ -16,7 +16,7 @@
   const toastText = () => $('#toast').textContent;
   const template = await (await fetch('examples/cubecast-template.bbmodel', { cache: 'no-store' })).text();
 
-  S.lang = 'en'; S.awayEnabled = false; if (C.figura) { $('#btnFigRemove').click(); await wait(200); }
+  S.lang = 'en'; S.awayEnabled = false; if (C.figura) { $('#btnFigRemove').click(); await wait(200); await C._dbg.charsIdle(); }
   window.confirm = () => true; $('#btnResetKeys').click();
 
   /* ---- model and avatar files ---- */
@@ -42,7 +42,7 @@
     $('#figParts .fsel').click(); const before = shown(); await choose('#figFiles', 'other.bbmodel', template.replaceAll('"Head"', '"Head2"').replaceAll('"name":"cubecast', '"name":"other'), 800);
     return before && !shown() || `box before: ${before}, after another model: ${shown()} (${$('#figOffName').textContent})`;
   });
-  if (C.figura) { $('#btnFigRemove').click(); await wait(200); }
+  if (C.figura) { $('#btnFigRemove').click(); await wait(200); await C._dbg.charsIdle(); }
 
   await check('wrongAvatarFileChangesNothing', async () => {
     const before = JSON.stringify({ ...S, skin: null }), bad = [];

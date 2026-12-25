@@ -30,15 +30,15 @@
   await check('oldSettingsStartBalanced', () => {
     const fresh = D.readSettings({}), old = D.readSettings({ armsRate: 30, earSize: 1.2 }), own = D.readSettings({ fpsCap: 30, faceRate: 0, armsRate: 30, renderScale: .5 });
     const v = s => [s.fpsCap, s.faceRate, s.armsRate, s.renderScale].join();
-    return v(fresh) === '60,20,15,1' && v(old) === '60,20,15,1' && old.earSize === 1.2 && v(own) === '30,0,30,0.5' || [v(fresh), v(old), v(own)].join(' / ');
+    return v(fresh) === '60,30,20,1' && v(old) === '60,30,20,1' && v(D.readSettings({ fpsCap: 60, faceRate: 20, armsRate: 15, renderScale: 1 })) === '60,30,20,1' && old.earSize === 1.2 && v(own) === '30,0,30,0.5' || [v(fresh), v(old), v(own)].join(' / ');
   });
   await check('presetsSetTheValues', () => {
     const got = ['smooth', 'light', 'balanced'].map(p => { press(p); return `${values()}:${lit()}:${$('#fpsCap').value}/${$('#faceRate').value}/${$('#armsRate').value}/${$('#renderScale').value}`; }).join(' ');
-    return got === '0,0,30,1:smooth:0/0/30/1 30,15,15,0.75:light:30/15/15/0.75 60,20,15,1:balanced:60/20/15/1' || got;
+    return got === '0,0,30,1:smooth:0/0/30/1 30,15,15,0.75:light:30/15/15/0.75 60,30,20,1:balanced:60/30/20/1' || got;
   });
   await check('ownMixLightsNoButton', () => {
-    press('balanced'); const a = $('#perfHint').textContent; set('faceRate', '10'); const mixed = lit(), b = $('#perfHint').textContent; set('faceRate', '20');
-    return mixed === '' && a && b && a !== b && lit() === 'balanced' && S.faceRate === 20 || `mixed: "${mixed}", then "${lit()}", ${typeof S.faceRate}`;
+    press('balanced'); const a = $('#perfHint').textContent; set('faceRate', '10'); const mixed = lit(), b = $('#perfHint').textContent; set('faceRate', '30');
+    return mixed === '' && a && b && a !== b && lit() === 'balanced' && S.faceRate === 30 || `mixed: "${mixed}", then "${lit()}", ${typeof S.faceRate}`;
   });
   await check('avatarFileLeavesPerformanceAlone', () => {
     const next = D.readAvatarData({ ...JSON.parse(JSON.stringify(S)), fpsCap: 30, faceRate: 10, armsRate: 30, renderScale: .5, swingOn: false, trackOn: 'cpu' });

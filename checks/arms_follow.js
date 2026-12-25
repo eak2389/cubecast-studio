@@ -37,7 +37,7 @@
   const atRest = limb => off(upperDir(limb), [0, -1, 0]) < 8 && (!rig(limb) || rig(limb).deg < 1);
 
   const loadTemplate = async () => {
-    if (C.figura) { $('#btnFigRemove').click(); await wait(150); }
+    if (C.figura) { $('#btnFigRemove').click(); await wait(150); await C._dbg.charsIdle(); }
     const txt = await (await fetch('examples/cubecast-template.bbmodel', { cache: 'no-store' })).text();
     const dt = new DataTransfer(); dt.items.add(new File([txt], 'cubecast-template.bbmodel', { type: 'application/json' }));
     const inp = $('#figFiles'); inp.files = dt.files; inp.dispatchEvent(new Event('change', { bubbles: true }));
@@ -140,7 +140,7 @@
   });
 
   await check('skinArmStraight', async () => {
-    $('#btnFigRemove').click(); await wait(300); await see({ L: { u: right, f: upw } }); const d = upperDir('rArm'), want = V(-4, 6, 0).normalize();
+    $('#btnFigRemove').click(); await wait(300); await C._dbg.charsIdle(); await see({ L: { u: right, f: upw } }); const d = upperDir('rArm'), want = V(-4, 6, 0).normalize();
     return THREE.MathUtils.radToDeg(d.angleTo(want)) < 8 || show(d);
   });
 

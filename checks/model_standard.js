@@ -10,7 +10,7 @@
   const shown = el => !!el && getComputedStyle(el).display !== 'none'; // the element's own display (its tab may be in the background)
   const skinBoxes = () => { const a = []; C.avatar.root.traverse(o => { if (o.userData.skinMesh) a.push(o); }); return a; };
 
-  const removeModel = async () => { if (C.figura) { $('#btnFigRemove').click(); await wait(150); } };
+  const removeModel = async () => { if (C.figura) { $('#btnFigRemove').click(); await wait(150); await C._dbg.charsIdle(); } };
   const template = async () => JSON.parse(await (await fetch('examples/cubecast-template.bbmodel', { cache: 'no-store' })).text());
   // walk the outliner: fn(node, siblings, index)
   const walk = (nodes, fn) => { for (let i = nodes.length - 1; i >= 0; i--) { if (typeof nodes[i] === 'string') continue; fn(nodes[i], nodes, i); walk(nodes[i].children || [], fn); } };
@@ -128,7 +128,7 @@
         const v = new THREE.Vector3().fromBufferAttribute(P, i); local.push(v.clone()); st.push(v.clone().applyMatrix4(toLimb));
         sk.push(m.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(toLimb));
         uv.push(new THREE.Vector2().fromBufferAttribute(g.attributes.uv, i)); nrm.push(new THREE.Vector3().fromBufferAttribute(g.attributes.normal, i));
-        w.push(g.attributes.skinWeight ? g.attributes.skinWeight.getY(i) : NaN);
+        const sw = g.attributes.skinWeight, si = g.attributes.skinIndex; w.push(sw ? Math.min(1, Math.max(0, ((si.getX(i) - 4) * sw.getX(i) + (si.getY(i) - 4) * sw.getY(i) + 1) / 2)) : NaN); // the place along the row of bones: 0 = a unit above the bend point, 1 = a unit below
       }
       return { mesh: m, st, sk, local, uv, nrm, w };
     });
@@ -362,7 +362,7 @@
       }
       setBend('rArm', 0); swing(30); const s0 = ribbon().sk; setBend('rArm', 90); const v = ribbon();
       for (let i = 0; i < s0.length; i++) {
-        const want = s0[i].clone().sub(rig.bend).applyQuaternion(turn).add(rig.bend);
+        const want = s0[i].clone().sub(rig.bend).applyMatrix4(rig.lower.matrix); // the last bone carries everything below the arc
         if (!near(v.sk[i], want, 1e-4)) return `at 90° vertex ${i} is at ${v.sk[i].toArray()}, the swung ribbon turned with the forearm is ${want.toArray()}`;
         if (!near(v.sk[i], v.st[i], 1e-4)) return `at 90° vertex ${i} shows at ${v.sk[i].toArray()} but its own frame puts it at ${v.st[i].toArray()}: turned twice`;
       }

@@ -9,6 +9,7 @@ Turn a Minecraft skin into a 3D VTuber avatar that follows your face through a w
 - **Live buttons**: every expression, gesture, effect, item, outfit and camera shot on one page, with pictures of your own avatar. Everything else is under **Dress and set up**, with a search field.
 - **Character library** (Character → Library): every skin, 3D model or avatar file you open stays there with its own expressions, items, outfits and ears, last used first. One click, hotkey or phone button changes the character; the camera stays on. Save one character or the whole library as a file.
 - **Bright and dark look**: follows Windows, or choose one (Settings → Look).
+- **Follows you closely**: steady while you sit still, quick when you move; the body turns after the head, and looking down is not taken for a blink.
 - **Arms follow your hands** (Movement → What follows you, off by default): raise a hand into the picture and the avatar raises its arm; a hand the camera can't see rests at its side. Uses more of your graphics card.
 - **Body lean** (Movement → What follows you): move closer and the avatar comes closer, move sideways and it leans along with its feet in place. Set the strength or switch it off; Recenter also remembers where you sit, and is kept for the next time the app opens.
 - **Smoothness** (Settings → Smoothness): Smoothest, Balanced or Light, or set the frame cap, tracking rates, sharpness and swinging yourself. Tracking your face is what costs most; when a game keeps the graphics card full, let the processor do it.

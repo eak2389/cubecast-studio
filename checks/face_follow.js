@@ -20,7 +20,7 @@
   const angry = { browDownLeft: .9, browDownRight: .9 };
 
   const loadTemplate = async () => {
-    if (C.figura) { $('#btnFigRemove').click(); await wait(150); }
+    if (C.figura) { $('#btnFigRemove').click(); await wait(150); await C._dbg.charsIdle(); }
     const txt = await (await fetch('examples/cubecast-template.bbmodel', { cache: 'no-store' })).text();
     const dt = new DataTransfer(); dt.items.add(new File([txt], 'cubecast-template.bbmodel', { type: 'application/json' }));
     const inp = $('#figFiles'); inp.files = dt.files; inp.dispatchEvent(new Event('change', { bubbles: true }));
@@ -193,6 +193,6 @@
     return !bad.length || 'no Thai for ' + bad.join();
   });
 
-  useTracker(null); S.trackMode = 'demo'; $('#btnFigRemove').click(); await wait(150);
+  useTracker(null); S.trackMode = 'demo'; $('#btnFigRemove').click(); await wait(150); await C._dbg.charsIdle();
   return out;
 })()
